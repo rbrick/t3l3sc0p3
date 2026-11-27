@@ -1,0 +1,207 @@
+import {
+  type MountAction,
+  ObservatoryDriver,
+  ObservatoryDriverError,
+  type ObservatoryStatus,
+} from "@t3tools/observatory-core/driver";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+
+/** Every Advanced API v2 response, success or not, comes in this envelope. */
+const Envelope = Schema.Struct({
+  Response: Schema.Unknown,
+  Error: Schema.optional(Schema.String),
+  Success: Schema.Boolean,
+});
+
+const Device = { Connected: Schema.Boolean, Name: Schema.optional(Schema.String) };
+
+const MountInfo = Schema.Struct({
+  ...Device,
+  // ASCOM's ITelescope units, which NINA passes through: RA in hours, the rest in degrees.
+  RightAscension: Schema.Number,
+  Declination: Schema.Number,
+  Altitude: Schema.Number,
+  Azimuth: Schema.Number,
+  SiteLatitude: Schema.Number,
+  SiteLongitude: Schema.Number,
+  SiteElevation: Schema.Number,
+  SideOfPier: Schema.optional(Schema.String),
+  AtPark: Schema.Boolean,
+  TrackingEnabled: Schema.Boolean,
+  Slewing: Schema.Boolean,
+});
+
+const CameraInfo = Schema.Struct({
+  ...Device,
+  Temperature: Schema.optional(Schema.Number),
+  IsExposing: Schema.optional(Schema.Boolean),
+});
+
+const FilterWheelInfo = Schema.Struct({
+  ...Device,
+  AvailableFilters: Schema.optional(Schema.Array(Schema.Struct({ Name: Schema.String }))),
+});
+
+const SafetyMonitorInfo = Schema.Struct({ ...Device, IsSafe: Schema.optional(Schema.Boolean) });
+
+export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
+  const http = yield* HttpClient.HttpClient;
+  const root = `${baseUrl.replace(/\/+$/, "")}/v2/api`;
+
+  const call = (
+    operation: string,
+    path: string,
+    params: Record<string, string | number | boolean> = {},
+  ) =>
+    http
+      .execute(HttpClientRequest.get(`${root}${path}`).pipe(HttpClientRequest.setUrlParams(params)))
+      .pipe(
+        Effect.timeout("30 seconds"),
+        Effect.mapError(
+          (error) =>
+            new ObservatoryDriverError({
+              operation,
+              reason: "unreachable",
+              detail: `NINA did not answer at ${baseUrl} (${String(error)})`,
+            }),
+        ),
+        // NINA reports refusals (mount parked, sequence running) as 4xx with an envelope.
+        Effect.flatMap((response) =>
+          HttpClientResponse.schemaBodyJson(Envelope)(response).pipe(
+            Effect.mapError(
+              () =>
+                new ObservatoryDriverError({
+                  operation,
+                  reason: "unreachable",
+                  detail: `NINA answered HTTP ${response.status} without an Advanced API body. Is the Advanced API plugin installed and on v2?`,
+                }),
+            ),
+          ),
+        ),
+        Effect.flatMap((envelope) =>
+          envelope.Success
+            ? Effect.succeed(envelope.Response)
+            : Effect.fail(
+                new ObservatoryDriverError({
+                  operation,
+                  reason: "refused",
+                  detail: envelope.Error || "NINA refused the request",
+                }),
+              ),
+        ),
+      );
+
+  const read = <A, I>(operation: string, path: string, schema: Schema.Codec<A, I>) =>
+    call(operation, path).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(schema)),
+      Effect.mapError((error) =>
+        error instanceof ObservatoryDriverError
+          ? error
+          : new ObservatoryDriverError({
+              operation,
+              reason: "unreachable",
+              detail: `Unexpected response shape from ${path}: ${String(error)}`,
+            }),
+      ),
+    );
+
+  const status = Effect.all(
+    {
+      mount: read("status", "/equipment/mount/info", MountInfo),
+      camera: read("status", "/equipment/camera/info", CameraInfo),
+      filterWheel: read("status", "/equipment/filterwheel/info", FilterWheelInfo),
+      safety: read("status", "/equipment/safetymonitor/info", SafetyMonitorInfo),
+    },
+    { concurrency: "unbounded" },
+  ).pipe(
+    Effect.map(
+      ({ mount, camera, filterWheel, safety }): ObservatoryStatus => ({
+        driver: "NINA",
+        site: mount.Connected
+          ? {
+              latitudeDeg: mount.SiteLatitude,
+              longitudeDeg: mount.SiteLongitude,
+              elevationM: mount.SiteElevation,
+            }
+          : undefined,
+        mount: {
+          connected: mount.Connected,
+          raDeg: mount.RightAscension * 15,
+          decDeg: mount.Declination,
+          altitudeDeg: mount.Altitude,
+          azimuthDeg: mount.Azimuth,
+          sideOfPier:
+            mount.SideOfPier === "pierEast"
+              ? "east"
+              : mount.SideOfPier === "pierWest"
+                ? "west"
+                : "unknown",
+          parked: mount.AtPark,
+          tracking: mount.TrackingEnabled,
+          slewing: mount.Slewing,
+        },
+        camera: {
+          connected: camera.Connected,
+          name: camera.Name ?? "",
+          temperatureC: camera.Temperature,
+          exposing: camera.IsExposing ?? false,
+        },
+        filters: filterWheel.Connected
+          ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
+          : [],
+        safe: safety.Connected ? safety.IsSafe : undefined,
+      }),
+    ),
+    Effect.withSpan("NinaDriver.status"),
+  );
+
+  const mount = (action: MountAction) => {
+    switch (action.action) {
+      case "park":
+        return call("park", "/equipment/mount/park");
+      case "unpark":
+        return call("unpark", "/equipment/mount/unpark");
+      case "stop":
+        return call("stop slew", "/equipment/mount/slew/stop");
+      case "slew":
+        return call("slew", "/equipment/mount/slew", {
+          ra: action.target.raDeg,
+          dec: action.target.decDeg,
+          center: action.center,
+          waitForResult: false,
+        });
+    }
+  };
+
+  return ObservatoryDriver.of({
+    name: "NINA",
+    sequencing: "templates",
+    status,
+    mount: (action) => mount(action).pipe(Effect.map(String)),
+    listTemplates: read("list templates", "/sequence/list-available", Schema.Array(Schema.String)),
+    readSequence: call("read sequence", "/sequence/state"),
+    prepareSequence: ({ template, target, edits }) =>
+      Effect.gen(function* () {
+        yield* call("load template", "/sequence/load", { sequenceName: template });
+        yield* call("set target", "/sequence/set-target", {
+          name: target.name,
+          ra: target.raDeg,
+          dec: target.decDeg,
+          rotation: 0,
+          index: 0,
+        });
+        for (const edit of edits) {
+          yield* call(`edit ${edit.path}`, "/sequence/edit", {
+            path: edit.path,
+            value: edit.value,
+          });
+        }
+      }),
+    runSequence: (action) =>
+      call(`${action} sequence`, `/sequence/${action}`).pipe(Effect.asVoid),
+  });
+});
