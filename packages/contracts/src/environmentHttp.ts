@@ -72,7 +72,7 @@ import {
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
-import { ObservatoryRigStatus, ObservatoryRigSummary } from "./observatory.ts";
+import { ObservatoryStatus } from "./observatory.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -849,9 +849,9 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
 
 class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
-    HttpApiEndpoint.get("rigs", "/api/observatory/rigs", {
+    HttpApiEndpoint.get("status", "/api/observatory/status", {
       headers: OptionalBearerHeaders,
-      success: Schema.Array(ObservatoryRigSummary),
+      success: ObservatoryStatus,
       error: [
         EnvironmentAuthInvalidError,
         EnvironmentScopeRequiredError,
@@ -861,10 +861,10 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
-    HttpApiEndpoint.get("status", "/api/observatory/rigs/:rig/status", {
+    HttpApiEndpoint.get("detect", "/api/observatory/detect", {
       headers: OptionalBearerHeaders,
-      params: Schema.Struct({ rig: Schema.String }),
-      success: ObservatoryRigStatus,
+      query: Schema.Struct({ provider: Schema.Literal("nina") }),
+      success: Schema.Struct({ paths: Schema.Array(Schema.String) }),
       error: [
         EnvironmentAuthInvalidError,
         EnvironmentScopeRequiredError,

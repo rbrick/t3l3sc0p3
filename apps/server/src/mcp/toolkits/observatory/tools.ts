@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpEnvironmentTarget, OrchestratorMcpFailure } from "@t3tools/contracts";
 import { Target } from "@t3tools/observatory-core/target";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
@@ -15,6 +15,7 @@ const shared = {
     McpInvocationContext.McpInvocationContext,
     ThreadManagementService.ThreadManagementService,
     Observatory.Observatory,
+    PierCamera.PierCamera,
   ],
 };
 
@@ -34,25 +35,20 @@ const FilterRequest = Schema.Struct({
   ),
 });
 
-const RigSelection = {
-  rig: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "Rig id. Required when more than one telescope rig is configured.",
-    }),
-  ),
-};
-
 const StatusTool = Tool.make("t3_observatory_status", {
   ...shared,
   description:
-    "Read the telescope: mount position and park state, camera, filter names, safety monitor, site, and the sequence templates the control software can load. Call before planning or moving anything.",
-  parameters: Schema.Struct(RigSelection),
+    "Read a host's telescope rig (each T3 environment is one rig): which devices are connected, mount position and park state, camera, filter names, safety monitor, site, pier camera, and the sequence templates the control software can load. Starts the control software if it is set to start automatically. Call before planning or moving anything.",
+  parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
   success: Schema.Struct({
-    rig: Schema.Struct({ id: Schema.String, name: Schema.String }),
-    availableRigs: Schema.Array(
-      Schema.Struct({ id: Schema.String, name: Schema.String, hasPierCamera: Schema.Boolean }),
-    ),
     driver: Schema.String,
+    devices: Schema.Array(
+      Schema.Struct({ kind: Schema.String, connected: Schema.Boolean, name: Schema.String }),
+    ),
+    pierCamera: Schema.Struct({
+      state: Schema.Literals(["notConfigured", "online", "offline"]),
+      detail: Schema.optionalKey(Schema.String),
+    }),
     sequencing: Schema.Literals(["templates", "none"]),
     site: Schema.optionalKey(Site),
     mount: Schema.Struct({
@@ -82,28 +78,12 @@ const StatusTool = Tool.make("t3_observatory_status", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const CameraStatusTool = Tool.make("t3_observatory_camera_status", {
-  ...shared,
-  dependencies: [...shared.dependencies, PierCamera.PierCamera],
-  description:
-    "Check whether the rig's pier camera answers, without starting its video. Use to confirm the camera is up before asking someone to look at the rig.",
-  parameters: Schema.Struct(RigSelection),
-  success: Schema.Struct({
-    rig: Schema.String,
-    state: Schema.Literals(["notConfigured", "online", "offline"]),
-    codec: Schema.optionalKey(Schema.String),
-    detail: Schema.optionalKey(Schema.String),
-  }),
-})
-  .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false);
-
 const PlanTool = Tool.make("t3_observatory_plan", {
   ...shared,
   description:
     "Plan a night on one target from the telescope's own site: resolve the name, find astronomical darkness and the longest stretch the target stays above `minAltitudeDeg`, report the Moon, and split that time into frame counts per filter. Changes nothing.",
   parameters: Schema.Struct({
-    ...RigSelection,
+    environmentId: OrchestratorMcpEnvironmentTarget,
     target: Schema.String.annotate({
       description: 'A designation or common name, such as "M42" or "Heart Nebula".',
     }),
@@ -148,7 +128,7 @@ const SequenceReadTool = Tool.make("t3_observatory_sequence_read", {
   ...shared,
   description:
     "Read the sequence loaded in the control software as its native tree. Use it after `t3_observatory_sequence_prepare` loads a template to find the paths of exposure counts and times.",
-  parameters: Schema.Struct(RigSelection),
+  parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
   success: Schema.Struct({ sequence: Schema.Unknown }),
 })
   .annotate(Tool.Readonly, true)
@@ -159,7 +139,6 @@ const SequencePrepareTool = Tool.make("t3_observatory_sequence_prepare", {
   description:
     "Load a sequence template, point its first target at `target`, then apply `edits` in order. Does not start it. Replaces whatever sequence was loaded, so never call it while a sequence runs.",
   parameters: Schema.Struct({
-    ...RigSelection,
     template: Schema.String.annotate({ description: "A name from `templates` in status." }),
     target: Target,
     edits: Schema.optionalKey(
@@ -184,7 +163,6 @@ const SequenceRunTool = Tool.make("t3_observatory_sequence_run", {
   description:
     "Start or stop the loaded sequence. Start moves the telescope and runs unattended, so only start what the user approved; it is refused while the safety monitor reports unsafe.",
   parameters: Schema.Struct({
-    ...RigSelection,
     action: Schema.Literals(["start", "stop"]),
   }),
   success: Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
@@ -197,7 +175,6 @@ const MountTool = Tool.make("t3_observatory_mount", {
   description:
     "Move the mount: park, unpark, stop a slew, or slew to `target` (with `center` to plate solve and center). Only when the user asks.",
   parameters: Schema.Struct({
-    ...RigSelection,
     action: Schema.Literals(["park", "unpark", "stop", "slew"]),
     target: Schema.optionalKey(Target.annotate({ description: "Required for slew." })),
     center: Schema.optionalKey(Schema.Boolean),
@@ -209,7 +186,6 @@ const MountTool = Tool.make("t3_observatory_mount", {
 
 export const ObservatoryToolkit = Toolkit.make(
   StatusTool,
-  CameraStatusTool,
   PlanTool,
   SequenceReadTool,
   SequencePrepareTool,

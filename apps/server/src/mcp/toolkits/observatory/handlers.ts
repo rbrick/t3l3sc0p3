@@ -21,14 +21,13 @@ const toFailure = (error: ObservatoryDriverError | TargetNotFoundError) =>
   });
 
 const withDriver = <A, E, R>(
-  rig: string | undefined,
   use: (
-    driver: Effect.Success<ReturnType<Observatory.Observatory["Service"]["driver"]>>["driver"],
+    driver: Effect.Success<Observatory.Observatory["Service"]["driver"]>,
   ) => Effect.Effect<A, E, R>,
 ) =>
   Observatory.Observatory.pipe(
-    Effect.flatMap((observatory) => observatory.driver(rig)),
-    Effect.flatMap(({ driver }) => use(driver)),
+    Effect.flatMap((observatory) => observatory.driver),
+    Effect.flatMap(use),
   );
 
 const requireTemplates = (driver: { readonly name: string; readonly sequencing: string }) =>
@@ -42,27 +41,29 @@ const requireTemplates = (driver: { readonly name: string; readonly sequencing: 
       );
 
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
-  t3_observatory_status: McpToolAccess.reads(({ rig }) =>
-    Observatory.Observatory.pipe(
-      Effect.flatMap((observatory) =>
-        Effect.all({ selected: observatory.driver(rig), availableRigs: observatory.rigs }),
-      ),
-      Effect.flatMap(({ selected, availableRigs }) =>
+  t3_observatory_status: McpToolAccess.reads(() =>
+    Effect.all({
+      driver: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.driver)),
+      pierCamera: PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
+    }).pipe(
+      Effect.flatMap(({ driver, pierCamera }) =>
         Effect.all({
-          rig: Effect.succeed({ id: selected.id, name: selected.name }),
-          availableRigs: Effect.succeed(availableRigs),
-          status: selected.driver.status,
+          status: driver.status,
           templates:
-            selected.driver.sequencing === "templates"
-              ? selected.driver.listTemplates
+            driver.sequencing === "templates"
+              ? driver.listTemplates
               : Effect.succeed<ReadonlyArray<string>>([]),
-          sequencing: Effect.succeed(selected.driver.sequencing),
+          sequencing: Effect.succeed(driver.sequencing),
+          pierCamera: Effect.succeed(pierCamera),
         }),
       ),
-      Effect.map(({ rig, availableRigs, status, templates, sequencing }) => ({
-        rig,
-        availableRigs,
+      Effect.map(({ status, templates, sequencing, pierCamera }) => ({
         driver: status.driver,
+        devices: status.devices,
+        pierCamera: {
+          state: pierCamera.state,
+          ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
+        },
         sequencing,
         ...(status.site === undefined ? {} : { site: status.site }),
         mount: status.mount,
@@ -85,7 +86,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
   t3_observatory_plan: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const { driver } = yield* observatory.driver(input.rig);
+      const driver = yield* observatory.driver;
       const status = yield* driver.status;
       if (status.site === undefined) {
         return yield* new OrchestratorMcpFailure({
@@ -145,19 +146,17 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
-  t3_observatory_sequence_read: McpToolAccess.reads(({ rig }) =>
-    withDriver(rig, (driver) =>
-      requireTemplates(driver).pipe(Effect.andThen(driver.readSequence)),
-    ).pipe(
+  t3_observatory_sequence_read: McpToolAccess.reads(() =>
+    withDriver((driver) => requireTemplates(driver).pipe(Effect.andThen(driver.readSequence))).pipe(
       Effect.map((sequence) => ({ sequence })),
       Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
     ),
   ),
 
-  t3_observatory_sequence_prepare: McpToolAccess.actsAsCaller(({ rig, template, target, edits }) =>
+  t3_observatory_sequence_prepare: McpToolAccess.actsAsCaller(({ template, target, edits }) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const { driver } = yield* observatory.driver(rig);
+      const driver = yield* observatory.driver;
       yield* requireTemplates(driver);
       yield* driver.prepareSequence({ template, target, edits: edits ?? [] });
     }).pipe(
@@ -166,10 +165,10 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
-  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ rig, action }) =>
+  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action }) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const { driver } = yield* observatory.driver(rig);
+      const driver = yield* observatory.driver;
       yield* requireTemplates(driver);
       if (action === "start" && (yield* driver.status).safe === false) {
         return yield* new OrchestratorMcpFailure({
@@ -182,24 +181,10 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
-  t3_observatory_camera_status: McpToolAccess.reads(({ rig }) =>
+  t3_observatory_mount: McpToolAccess.actsAsCaller(({ action, target, center }) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const selected = yield* observatory.rig(rig);
-      const status = yield* (yield* PierCamera.PierCamera).status(selected.id);
-      return {
-        rig: selected.id,
-        state: status.state,
-        ...(status.state === "online" && status.codec !== undefined ? { codec: status.codec } : {}),
-        ...(status.state === "offline" ? { detail: status.detail } : {}),
-      };
-    }).pipe(Effect.mapError(toFailure)),
-  ),
-
-  t3_observatory_mount: McpToolAccess.actsAsCaller(({ rig, action, target, center }) =>
-    Effect.gen(function* () {
-      const observatory = yield* Observatory.Observatory;
-      const { driver } = yield* observatory.driver(rig);
+      const driver = yield* observatory.driver;
       if (action !== "slew") {
         return yield* driver.mount({ action });
       }

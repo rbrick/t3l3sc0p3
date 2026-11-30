@@ -9,7 +9,6 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -17,7 +16,6 @@ import * as Socket from "effect/socket/Socket";
 
 import { authenticateMediaRequest, failEnvironmentInternal } from "../auth/http.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
-import { requestUrl } from "../requestUrl.ts";
 import * as PierCamera from "./PierCamera.ts";
 
 const MAX_SOCKET_BUFFER_BYTES = 8 * 1024 * 1024;
@@ -57,16 +55,13 @@ export const routeLayer = Layer.unwrap(
       OBSERVATORY_CAMERA_STREAM_PATH,
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
-        const url = requestUrl(request);
-        if (Option.isNone(url)) return HttpServerResponse.text("Bad Request", { status: 400 });
         const session = yield* authenticateMediaRequest(AuthOrchestrationReadScope);
-        const rig = url.value.searchParams.get("rig") ?? undefined;
         const incoming = NodeHttpServerRequest.toIncomingMessage(request);
         delete incoming.headers["sec-websocket-extensions"];
         const transport = incoming.socket;
         const socket = yield* request.upgrade;
         const stream = Effect.scoped(
-          cameras.watch(rig).pipe(
+          cameras.watch.pipe(
             Effect.flatMap((feed) =>
               runPierCameraSocket(
                 socket,
@@ -79,7 +74,7 @@ export const routeLayer = Layer.unwrap(
               ObservatoryDriverError: () =>
                 socket.writer.pipe(
                   Effect.flatMap((writer) =>
-                    writer.write(new Socket.CloseEvent(4404, "rig not found")),
+                    writer.write(new Socket.CloseEvent(4404, "observatory not set up")),
                   ),
                 ),
               PierCameraError: () =>

@@ -61,13 +61,30 @@ describe("NinaDriver", () => {
           body: ok({ ...device, AvailableFilters: [{ Name: "R" }, { Name: "G" }, { Name: "B" }] }),
         },
         "/equipment/safetymonitor/info": { body: ok({ Connected: false }) },
+        "/equipment/focuser/info": { body: ok({ Connected: true, Name: "EAF" }) },
       });
       const status = yield* (yield* driver).status;
+      // Devices whose route this plugin version lacks read as not connected, not as a failure.
+      expect(status.devices.find((entry) => entry.kind === "focuser")).toEqual({
+        kind: "focuser",
+        connected: true,
+        name: "EAF",
+      });
+      expect(status.devices.find((entry) => entry.kind === "dome")?.connected).toBe(false);
+      expect(status.devices.map((entry) => entry.kind)).toHaveLength(11);
       expect(status.mount.raDeg).toBe(82.5);
       expect(status.mount.sideOfPier).toBe("west");
       expect(status.site).toEqual({ latitudeDeg: 40, longitudeDeg: -75, elevationM: 50 });
       expect(status.filters).toEqual(["R", "G", "B"]);
       expect(status.safe).toBeUndefined();
+    }),
+  );
+
+  it.effect("pings the Advanced API's version route", () =>
+    Effect.gen(function* () {
+      const { driver, requests } = driverWith({ "/version": { body: ok("2.2.15.0") } });
+      yield* (yield* driver).ping;
+      expect(requests.map((url) => url.pathname)).toEqual(["/v2/api/version"]);
     }),
   );
 

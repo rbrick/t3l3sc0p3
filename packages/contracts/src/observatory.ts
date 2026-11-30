@@ -11,51 +11,53 @@ export const ObservatoryCameraStreamReady = Schema.Struct({
 });
 export type ObservatoryCameraStreamReady = typeof ObservatoryCameraStreamReady.Type;
 
-export const ObservatoryRigSummary = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  hasPierCamera: Schema.Boolean,
-});
-export type ObservatoryRigSummary = typeof ObservatoryRigSummary.Type;
+export const ObservatoryDeviceKind = Schema.Literals([
+  "mount",
+  "camera",
+  "filterWheel",
+  "focuser",
+  "rotator",
+  "guider",
+  "dome",
+  "flatPanel",
+  "switch",
+  "weather",
+  "safetyMonitor",
+]);
+export type ObservatoryDeviceKind = typeof ObservatoryDeviceKind.Type;
 
-export const ObservatoryRigStatus = Schema.Struct({
-  rig: Schema.Struct({ id: Schema.String, name: Schema.String }),
-  driver: Schema.String,
-  sequencing: Schema.Literals(["templates", "none"]),
-  site: Schema.optionalKey(
+export const ObservatoryPierCameraState = Schema.Struct({
+  state: Schema.Literals(["notConfigured", "online", "offline"]),
+  codec: Schema.optionalKey(Schema.String),
+  detail: Schema.optionalKey(Schema.String),
+});
+
+/** The rig as the control software reports it; `control` explains why the rest may be missing. */
+export const ObservatoryStatus = Schema.Struct({
+  control: Schema.Union([
+    Schema.Struct({ state: Schema.Literal("notConfigured") }),
+    Schema.Struct({ state: Schema.Literal("offline"), detail: Schema.String }),
+    Schema.Struct({ state: Schema.Literal("online"), driver: Schema.String }),
+  ]),
+  devices: Schema.Array(
+    Schema.Struct({ kind: ObservatoryDeviceKind, connected: Schema.Boolean, name: Schema.String }),
+  ),
+  mount: Schema.optionalKey(
     Schema.Struct({
-      latitudeDeg: Schema.Number,
-      longitudeDeg: Schema.Number,
-      elevationM: Schema.Number,
+      altitudeDeg: Schema.Number,
+      azimuthDeg: Schema.Number,
+      parked: Schema.Boolean,
+      tracking: Schema.Boolean,
+      slewing: Schema.Boolean,
     }),
   ),
-  mount: Schema.Struct({
-    connected: Schema.Boolean,
-    raDeg: Schema.Number,
-    decDeg: Schema.Number,
-    altitudeDeg: Schema.Number,
-    azimuthDeg: Schema.Number,
-    sideOfPier: Schema.Literals(["east", "west", "unknown"]),
-    parked: Schema.Boolean,
-    tracking: Schema.Boolean,
-    slewing: Schema.Boolean,
-  }),
-  camera: Schema.Struct({
-    connected: Schema.Boolean,
-    name: Schema.String,
-    temperatureC: Schema.optionalKey(Schema.Number),
-    exposing: Schema.Boolean,
-  }),
-  filters: Schema.Array(Schema.String),
+  camera: Schema.optionalKey(
+    Schema.Struct({ temperatureC: Schema.optionalKey(Schema.Number), exposing: Schema.Boolean }),
+  ),
   safe: Schema.optionalKey(Schema.Boolean),
-  templates: Schema.Array(Schema.String),
-  pierCamera: Schema.Struct({
-    state: Schema.Literals(["notConfigured", "online", "offline"]),
-    codec: Schema.optionalKey(Schema.String),
-    detail: Schema.optionalKey(Schema.String),
-  }),
+  pierCamera: ObservatoryPierCameraState,
 });
-export type ObservatoryRigStatus = typeof ObservatoryRigStatus.Type;
+export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 
 export interface ObservatoryCameraFrame {
   readonly timestamp: number;

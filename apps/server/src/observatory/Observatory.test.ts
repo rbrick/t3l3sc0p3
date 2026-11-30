@@ -1,81 +1,179 @@
-import { expect, it } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { describe, expect, it } from "@effect/vitest";
+import type { ObservatorySettings } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as TestClock from "effect/testing/TestClock";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
+import * as ProcessRunner from "../processRunner.ts";
+import { WindowsVerbatimSpawn } from "../process/windowsVerbatimSpawn.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as Observatory from "./Observatory.ts";
 
-const rigs = [
-  { id: "widefield", name: "Widefield rig", ninaUrl: "http://widefield:1888" },
-  {
-    id: "long-focal",
-    name: "Long focal length rig",
-    ninaUrl: "http://long-focal:1888",
-    pierCameraRtspUrl: "rtsp://long-focal:8554/piercam",
-  },
-];
-
-const layer = Observatory.layer.pipe(
-  Layer.provide(ServerSettings.ServerSettingsService.layerTest({ observatoryRigs: rigs })),
-);
-
-it.effect("requires an explicit rig when multiple rigs are configured", () =>
-  Effect.gen(function* () {
-    const observatory = yield* Observatory.Observatory;
-    const error = yield* observatory.driver().pipe(Effect.flip);
-    expect(error.reason).toBe("notConfigured");
-    expect(error.message).toContain("widefield, long-focal");
-  }).pipe(Effect.provide(layer)),
-);
-
-it.effect("selects a named rig and reports its pier camera capability", () =>
-  Effect.gen(function* () {
-    const observatory = yield* Observatory.Observatory;
-    const selected = yield* observatory.driver("long-focal");
-    expect(selected.id).toBe("long-focal");
-    expect(selected.name).toBe("Long focal length rig");
-    expect(yield* observatory.rigs).toEqual([
-      { id: "widefield", name: "Widefield rig", hasPierCamera: false },
-      { id: "long-focal", name: "Long focal length rig", hasPierCamera: true },
-    ]);
-  }).pipe(Effect.provide(layer)),
-);
-
-it.effect("keeps the legacy single-NINA setting as the default rig", () =>
-  Effect.gen(function* () {
-    const observatory = yield* Observatory.Observatory;
-    const selected = yield* observatory.driver();
-    expect(selected).toMatchObject({ id: "default", name: "Observatory" });
-  }).pipe(
-    Effect.provide(
-      Observatory.layer.pipe(
-        Layer.provide(
-          ServerSettings.ServerSettingsService.layerTest({
-            observatoryNinaUrl: "http://imaging-pc:1888",
-          }),
-        ),
+/** NINA as the host sees it: whether its process runs, and whether its API answers. */
+const fakeHost = (initial: { readonly running: boolean; readonly apiUp: boolean }) => {
+  const state = { ...initial, launched: [] as Array<string> };
+  const http = HttpClient.make((request) =>
+    Effect.sync(() =>
+      HttpClientResponse.fromWeb(
+        request,
+        state.apiUp
+          ? new Response(JSON.stringify({ Response: "2.2.15.0", Success: true }))
+          : new Response("starting", { status: 503 }),
       ),
     ),
-  ),
-);
+  );
+  const processes = ProcessRunner.ProcessRunner.of({
+    run: () =>
+      Effect.sync(() => ({
+        stdout: state.running
+          ? '"NINA.exe","4242","Console","1","812,000 K"\r\n'
+          : "INFO: No tasks.",
+        stderr: "",
+        code: ChildProcessSpawner.ExitCode(0),
+        timedOut: false,
+        stdoutTruncated: false,
+        stderrTruncated: false,
+        stdoutInvalidUtf8: false,
+        stderrInvalidUtf8: false,
+      })),
+  });
+  const spawn = (command: string) =>
+    Effect.sync(() => {
+      state.launched.push(command);
+      state.running = true;
+      state.apiUp = true;
+    });
+  return { state, http, processes, spawn };
+};
 
-it.effect("refuses duplicate rig ids", () =>
-  Effect.gen(function* () {
-    const observatory = yield* Observatory.Observatory;
-    const error = yield* observatory.driver("duplicate").pipe(Effect.flip);
-    expect(error.message).toContain('Rig id "duplicate" is configured more than once');
-  }).pipe(
+const ninaSettings = (nina: Partial<ObservatorySettings["nina"]>): ObservatorySettings => ({
+  provider: "nina",
+  nina: { executablePath: "", port: 1888, autoStart: true, ...nina },
+  pierCameraRtspUrl: "",
+});
+
+const withObservatory = <A, E>(
+  settings: ObservatorySettings,
+  host: ReturnType<typeof fakeHost>,
+  use: (observatory: Observatory.Observatory["Service"]) => Effect.Effect<A, E>,
+  environment: NodeJS.ProcessEnv = {},
+) =>
+  Observatory.Observatory.pipe(
+    Effect.flatMap(use),
     Effect.provide(
-      Observatory.layer.pipe(
-        Layer.provide(
-          ServerSettings.ServerSettingsService.layerTest({
-            observatoryRigs: [
-              { id: "duplicate", name: "First", ninaUrl: "http://first:1888" },
-              { id: "duplicate", name: "Second", ninaUrl: "http://second:1888" },
-            ],
-          }),
-        ),
+      Layer.effect(Observatory.Observatory, Observatory.make).pipe(
+        Layer.provide(ServerSettings.ServerSettingsService.layerTest({ observatory: settings })),
+        Layer.provide(Layer.succeed(HttpClient.HttpClient, host.http)),
+        Layer.provide(Layer.succeed(ProcessRunner.ProcessRunner, host.processes)),
+        Layer.provide(Layer.succeed(WindowsVerbatimSpawn, host.spawn)),
+        Layer.provide(Layer.succeed(HostProcess.Environment, environment)),
+        Layer.provide(NodeServices.layer),
       ),
     ),
-  ),
-);
+  );
+
+/** A stand-in NINA.exe, so the launcher's existence check passes. */
+const fakeExecutable = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  const install = path.join(root, "N.I.N.A. - Nighttime Imaging 'N' Astronomy");
+  yield* fs.makeDirectory(install);
+  const executable = path.join(install, "NINA.exe");
+  yield* fs.writeFileString(executable, "");
+  return { root, executable };
+});
+
+describe("Observatory", () => {
+  it.effect("reports a host with no control software set up", () =>
+    Effect.gen(function* () {
+      const host = fakeHost({ running: false, apiUp: false });
+      const error = yield* withObservatory(
+        { ...ninaSettings({}), provider: "none" },
+        host,
+        (observatory) => Effect.flip(observatory.driver),
+      );
+      expect(error.reason).toBe("notConfigured");
+    }),
+  );
+
+  it.effect("connects to NINA that is already answering without launching it", () =>
+    Effect.gen(function* () {
+      const host = fakeHost({ running: true, apiUp: true });
+      const driver = yield* withObservatory(
+        ninaSettings({}),
+        host,
+        (observatory) => observatory.driver,
+      );
+      expect(driver.name).toBe("NINA");
+      expect(host.state.launched).toEqual([]);
+    }),
+  );
+
+  it.effect("starts NINA when it is down and auto-start is on", () =>
+    Effect.gen(function* () {
+      const { executable } = yield* fakeExecutable;
+      const host = fakeHost({ running: false, apiUp: false });
+      const driver = yield* withObservatory(
+        ninaSettings({ executablePath: executable }),
+        host,
+        (observatory) => observatory.driver,
+      );
+      expect(driver.name).toBe("NINA");
+      expect(host.state.launched).toEqual([executable]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("leaves NINA alone when auto-start is off", () =>
+    Effect.gen(function* () {
+      const { executable } = yield* fakeExecutable;
+      const host = fakeHost({ running: false, apiUp: false });
+      const error = yield* withObservatory(
+        ninaSettings({ executablePath: executable, autoStart: false }),
+        host,
+        (observatory) => Effect.flip(observatory.driver),
+      );
+      expect(error.message).toContain("auto-start");
+      expect(host.state.launched).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("explains a running NINA whose API never answers instead of launching another", () =>
+    Effect.gen(function* () {
+      const { executable } = yield* fakeExecutable;
+      const host = fakeHost({ running: true, apiUp: false });
+      const fiber = yield* withObservatory(
+        ninaSettings({ executablePath: executable, port: 1999 }),
+        host,
+        (observatory) => Effect.flip(observatory.driver),
+      ).pipe(Effect.forkChild);
+      yield* TestClock.adjust("1 minute");
+      const error = yield* Fiber.join(fiber);
+
+      expect(error.message).toContain("Advanced API");
+      expect(error.message).toContain("1999");
+      expect(host.state.launched).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("finds NINA in Program Files", () =>
+    Effect.gen(function* () {
+      const { root, executable } = yield* fakeExecutable;
+      const host = fakeHost({ running: false, apiUp: false });
+      const found = yield* withObservatory(
+        ninaSettings({}),
+        host,
+        (observatory) => observatory.detect("nina"),
+        { ProgramFiles: root },
+      );
+      expect(found).toEqual([executable]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});

@@ -19,8 +19,31 @@ export class ObservatoryDriverError extends Schema.TaggedError<
   }
 }
 
+export const DEVICE_KINDS = [
+  "mount",
+  "camera",
+  "filterWheel",
+  "focuser",
+  "rotator",
+  "guider",
+  "dome",
+  "flatPanel",
+  "switch",
+  "weather",
+  "safetyMonitor",
+] as const;
+export type DeviceKind = (typeof DEVICE_KINDS)[number];
+
+export interface DeviceState {
+  readonly kind: DeviceKind;
+  readonly connected: boolean;
+  /** Empty when the control software has no device of this kind chosen. */
+  readonly name: string;
+}
+
 export interface ObservatoryStatus {
   readonly driver: string;
+  readonly devices: ReadonlyArray<DeviceState>;
   readonly site: Site | undefined;
   readonly mount: {
     readonly connected: boolean;
@@ -65,6 +88,8 @@ export class ObservatoryDriver extends Context.Service<
   {
     readonly name: string;
     readonly sequencing: "templates" | "none";
+    /** Succeeds once the control software answers; fails `unreachable` while it is down. */
+    readonly ping: Effect.Effect<void, ObservatoryDriverError>;
     readonly status: Effect.Effect<ObservatoryStatus, ObservatoryDriverError>;
     readonly mount: (action: MountAction) => Effect.Effect<string, ObservatoryDriverError>;
     readonly listTemplates: Effect.Effect<ReadonlyArray<string>, ObservatoryDriverError>;

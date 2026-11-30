@@ -1,60 +1,18 @@
-import type { ObservatoryRig } from "@t3tools/contracts";
-
-export interface ObservatoryRigDraft {
-  readonly id: string;
-  readonly name: string;
-  readonly ninaUrl: string;
-  readonly pierCameraRtspUrl: string;
+/** A whole-number TCP port, or null when the text is not one. */
+export function parseApiPort(text: string): number | null {
+  const value = text.trim();
+  if (!/^\d+$/.test(value)) return null;
+  const port = Number(value);
+  return port >= 1 && port <= 65_535 ? port : null;
 }
 
-export type ObservatoryRigDraftError = "id" | "name" | "ninaUrl" | "pierCameraRtspUrl";
-
-const hasProtocol = (value: string, protocols: ReadonlySet<string>) => {
+/** Empty clears the pier camera; otherwise only plain RTSP is accepted. */
+export function isPierCameraUrl(text: string): boolean {
+  const value = text.trim();
+  if (value === "") return true;
   try {
-    return protocols.has(new URL(value).protocol);
+    return new URL(value).protocol === "rtsp:";
   } catch {
     return false;
   }
-};
-
-export function observatoryRigDraftError(
-  draft: ObservatoryRigDraft,
-): ObservatoryRigDraftError | null {
-  if (draft.id.trim() === "") return "id";
-  if (draft.name.trim() === "") return "name";
-  if (!hasProtocol(draft.ninaUrl.trim(), new Set(["http:", "https:"]))) return "ninaUrl";
-  const camera = draft.pierCameraRtspUrl.trim();
-  if (camera !== "" && !hasProtocol(camera, new Set(["rtsp:", "rtsps:"]))) {
-    return "pierCameraRtspUrl";
-  }
-  return null;
 }
-
-export function observatoryRigFromDraft(draft: ObservatoryRigDraft): ObservatoryRig {
-  const camera = draft.pierCameraRtspUrl.trim();
-  return {
-    id: draft.id.trim(),
-    name: draft.name.trim(),
-    ninaUrl: draft.ninaUrl.trim(),
-    ...(camera === "" ? {} : { pierCameraRtspUrl: camera }),
-  };
-}
-
-export function saveObservatoryRig(
-  rigs: ReadonlyArray<ObservatoryRig>,
-  originalId: string | null,
-  rig: ObservatoryRig,
-): ReadonlyArray<ObservatoryRig> {
-  const withoutOriginal =
-    originalId === null ? rigs : rigs.filter((candidate) => candidate.id !== originalId);
-  const duplicate = withoutOriginal.findIndex((candidate) => candidate.id === rig.id);
-  if (duplicate === -1) return [...withoutOriginal, rig];
-  return withoutOriginal.map((candidate, index) => (index === duplicate ? rig : candidate));
-}
-
-export const observatoryRigDraft = (rig?: ObservatoryRig): ObservatoryRigDraft => ({
-  id: rig?.id ?? "",
-  name: rig?.name ?? "",
-  ninaUrl: rig?.ninaUrl ?? "",
-  pierCameraRtspUrl: rig?.pierCameraRtspUrl ?? "",
-});

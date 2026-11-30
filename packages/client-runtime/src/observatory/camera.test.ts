@@ -13,10 +13,9 @@ describe("observatory camera client", () => {
     expect(
       observatoryCameraStreamUrl({
         httpBaseUrl: "https://observatory.example/base",
-        rigId: "wide field",
         ticket: "secret",
       }),
-    ).toBe("wss://observatory.example/ws/observatory/camera?rig=wide+field&wsTicket=secret");
+    ).toBe("wss://observatory.example/ws/observatory/camera?wsTicket=secret");
   });
 
   it("decodes metadata and binary frames", () => {

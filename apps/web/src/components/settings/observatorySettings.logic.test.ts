@@ -1,49 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import {
-  observatoryRigDraftError,
-  observatoryRigFromDraft,
-  saveObservatoryRig,
-} from "./observatorySettings.logic.ts";
+import { isPierCameraUrl, parseApiPort } from "./observatorySettings.logic.ts";
 
-const draft = {
-  id: "  widefield  ",
-  name: " Widefield rig ",
-  ninaUrl: " http://imaging-pc:1888 ",
-  pierCameraRtspUrl: " rtsp://camera:8554/piercam ",
-};
-
-describe("observatory rig settings", () => {
-  it("normalizes a valid rig", () => {
-    expect(observatoryRigDraftError(draft)).toBeNull();
-    expect(observatoryRigFromDraft(draft)).toEqual({
-      id: "widefield",
-      name: "Widefield rig",
-      ninaUrl: "http://imaging-pc:1888",
-      pierCameraRtspUrl: "rtsp://camera:8554/piercam",
-    });
+describe("observatory settings", () => {
+  it("accepts only whole-number ports in range", () => {
+    expect(parseApiPort(" 1888 ")).toBe(1888);
+    expect(parseApiPort("0")).toBeNull();
+    expect(parseApiPort("65536")).toBeNull();
+    expect(parseApiPort("18.8")).toBeNull();
+    expect(parseApiPort("")).toBeNull();
   });
 
-  it("requires the expected protocols", () => {
-    expect(observatoryRigDraftError({ ...draft, ninaUrl: "rtsp://nina" })).toBe("ninaUrl");
-    expect(observatoryRigDraftError({ ...draft, pierCameraRtspUrl: "http://camera" })).toBe(
-      "pierCameraRtspUrl",
-    );
-  });
-
-  it("replaces an edited rig without leaving its old id behind", () => {
-    expect(
-      saveObservatoryRig(
-        [
-          { id: "old", name: "Old", ninaUrl: "http://old:1888" },
-          { id: "other", name: "Other", ninaUrl: "http://other:1888" },
-        ],
-        "old",
-        { id: "new", name: "New", ninaUrl: "http://new:1888" },
-      ),
-    ).toEqual([
-      { id: "other", name: "Other", ninaUrl: "http://other:1888" },
-      { id: "new", name: "New", ninaUrl: "http://new:1888" },
-    ]);
+  it("accepts an empty or rtsp:// pier camera address", () => {
+    expect(isPierCameraUrl("")).toBe(true);
+    expect(isPierCameraUrl(" rtsp://127.0.0.1:8554/piercam ")).toBe(true);
+    expect(isPierCameraUrl("rtsps://camera/piercam")).toBe(false);
+    expect(isPierCameraUrl("http://camera")).toBe(false);
   });
 });

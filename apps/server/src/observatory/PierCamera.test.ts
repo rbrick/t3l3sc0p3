@@ -1,4 +1,6 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import { DEFAULT_OBSERVATORY_SETTINGS } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -79,22 +81,15 @@ const fakeCamera = Effect.acquireRelease(
   ({ server }) => Effect.callback<void>((resume) => void server.close(() => resume(Effect.void))),
 );
 
-const cameraLayer = (cameraUrl: string) =>
+const cameraLayer = (pierCameraRtspUrl: string) =>
   PierCamera.layer.pipe(
     Layer.provideMerge(Observatory.layer),
     Layer.provide(
       ServerSettings.ServerSettingsService.layerTest({
-        observatoryRigs: [
-          {
-            id: "piercam",
-            name: "Pier",
-            ninaUrl: "http://nina:1888",
-            pierCameraRtspUrl: cameraUrl,
-          },
-          { id: "bare", name: "No camera", ninaUrl: "http://nina:1888" },
-        ],
+        observatory: { ...DEFAULT_OBSERVATORY_SETTINGS, pierCameraRtspUrl },
       }),
     ),
+    Layer.provide(NodeServices.layer),
   );
 
 const firstUnit = (feed: PierCamera.PierCameraFeed) =>
@@ -105,12 +100,13 @@ const withCamera = <A, E>(
     pier: PierCamera.PierCamera["Service"],
     camera: Effect.Success<typeof fakeCamera>,
   ) => Effect.Effect<A, E>,
+  configured = true,
 ) =>
   Effect.gen(function* () {
     const camera = yield* fakeCamera;
     return yield* PierCamera.PierCamera.pipe(
       Effect.flatMap((pier) => use(pier, camera)),
-      Effect.provide(cameraLayer(`rtsp://127.0.0.1:${camera.port}/piercam`)),
+      Effect.provide(cameraLayer(configured ? `rtsp://127.0.0.1:${camera.port}/piercam` : "")),
     );
   }).pipe(Effect.scoped);
 
@@ -118,8 +114,7 @@ describe("PierCamera", () => {
   it.live("reports a reachable camera's codec without playing it", () =>
     withCamera((pier) =>
       Effect.gen(function* () {
-        expect(yield* pier.status("piercam")).toEqual({ state: "online", codec: "avc1.42C01F" });
-        expect(yield* pier.status("bare")).toEqual({ state: "notConfigured" });
+        expect(yield* pier.status).toEqual({ state: "online", codec: "avc1.42C01F" });
       }),
     ),
   );
@@ -130,7 +125,7 @@ describe("PierCamera", () => {
         yield* Effect.callback<void>(
           (resume) => void camera.server.close(() => resume(Effect.void)),
         );
-        expect(yield* pier.status("piercam")).toMatchObject({
+        expect(yield* pier.status).toMatchObject({
           state: "offline",
           reason: "unreachable",
         });
@@ -141,11 +136,11 @@ describe("PierCamera", () => {
   it.live("shares one camera connection and starts late viewers at the last keyframe", () =>
     withCamera((pier, camera) =>
       Effect.gen(function* () {
-        const first = yield* pier.watch("piercam");
+        const first = yield* pier.watch;
         expect(first.codec).toBe("avc1.42C01F");
         expect((yield* firstUnit(first)).keyframe).toBe(true);
 
-        const late = yield* pier.watch("piercam");
+        const late = yield* pier.watch;
         const replayed = yield* Stream.runCollect(Stream.take(late.units, 2));
         expect(replayed.map((unit) => unit.keyframe)).toEqual([true, false]);
         expect(camera.connections()).toBe(1);
@@ -153,12 +148,15 @@ describe("PierCamera", () => {
     ),
   );
 
-  it.live("refuses to stream a rig without a pier camera", () =>
-    withCamera((pier) =>
-      Effect.gen(function* () {
-        const error = yield* pier.watch("bare").pipe(Effect.flip);
-        expect(error._tag === "PierCameraError" && error.reason).toBe("unsupported");
-      }).pipe(Effect.scoped),
+  it.live("reports and refuses a rig without a pier camera", () =>
+    withCamera(
+      (pier) =>
+        Effect.gen(function* () {
+          expect(yield* pier.status).toEqual({ state: "notConfigured" });
+          const error = yield* pier.watch.pipe(Effect.flip);
+          expect(error._tag === "PierCameraError" && error.reason).toBe("unsupported");
+        }).pipe(Effect.scoped),
+      false,
     ),
   );
 });

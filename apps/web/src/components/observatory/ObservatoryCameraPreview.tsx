@@ -16,10 +16,8 @@ const errorState = (code: "connection" | "metadata" | "frame"): CameraState =>
 
 export function ObservatoryCameraPreview({
   environmentId,
-  rigId,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly rigId: string;
 }) {
   const prepared = usePreparedConnection(environmentId);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -48,7 +46,7 @@ export function ObservatoryCameraPreview({
       firstTimestamp ??= extended;
       return Math.round(((extended - firstTimestamp) * 1_000_000) / OBSERVATORY_CAMERA_TIMESCALE);
     };
-    void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value, rigId), {
+    void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value), {
       signal: abort.signal,
     })
       .then((url) => {
@@ -104,7 +102,7 @@ export function ObservatoryCameraPreview({
       abort.abort();
       if (decoder?.state !== "closed") decoder?.close();
     };
-  }, [prepared, rigId, supported]);
+  }, [prepared, supported]);
 
   return (
     <div className="relative aspect-video overflow-hidden rounded-lg border border-border/60 bg-black">

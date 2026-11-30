@@ -35,11 +35,13 @@ export interface PierCameraFeed {
 export class PierCamera extends Context.Service<
   PierCamera,
   {
-    readonly status: (rigId?: string) => Effect.Effect<PierCameraStatus, ObservatoryDriverError>;
+    readonly status: Effect.Effect<PierCameraStatus, ObservatoryDriverError>;
     /** One camera connection per address, shared by every viewer and closed shortly after the last leaves. */
-    readonly watch: (
-      rigId?: string,
-    ) => Effect.Effect<PierCameraFeed, PierCameraError | ObservatoryDriverError, Scope.Scope>;
+    readonly watch: Effect.Effect<
+      PierCameraFeed,
+      PierCameraError | ObservatoryDriverError,
+      Scope.Scope
+    >;
   }
 >()("t3/observatory/PierCamera") {}
 
@@ -85,14 +87,6 @@ const dial = (url: string): Effect.Effect<Socket.Socket, PierCameraError> => {
   );
 };
 
-const cameraUrl = Effect.fnUntraced(function* (
-  observatory: Observatory.Observatory["Service"],
-  rigId?: string,
-) {
-  const rig = yield* observatory.rig(rigId);
-  return rig.pierCameraRtspUrl;
-});
-
 const make = Effect.gen(function* () {
   const observatory = yield* Observatory.Observatory;
 
@@ -130,9 +124,11 @@ const make = Effect.gen(function* () {
     }),
   });
 
-  const status: PierCamera["Service"]["status"] = Effect.fn("PierCamera.status")(function* (rigId) {
-    const url = yield* cameraUrl(observatory, rigId);
-    if (url === undefined) return { state: "notConfigured" } as const;
+  const cameraUrl = observatory.settings.pipe(Effect.map((settings) => settings.pierCameraRtspUrl));
+
+  const status: PierCamera["Service"]["status"] = Effect.gen(function* () {
+    const url = yield* cameraUrl;
+    if (url === "") return { state: "notConfigured" } as const;
     return yield* dial(url).pipe(
       Effect.flatMap((socket) => RtspSession.probe(url, socket)),
       Effect.scoped,
@@ -155,9 +151,9 @@ const make = Effect.gen(function* () {
     );
   });
 
-  const watch: PierCamera["Service"]["watch"] = Effect.fn("PierCamera.watch")(function* (rigId) {
-    const url = yield* cameraUrl(observatory, rigId);
-    if (url === undefined) {
+  const watch: PierCamera["Service"]["watch"] = Effect.gen(function* () {
+    const url = yield* cameraUrl;
+    if (url === "") {
       return yield* new PierCameraError({
         reason: "unsupported",
         detail: "This rig has no pier camera configured.",

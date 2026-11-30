@@ -1407,13 +1407,39 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
 });
 
-export const ObservatoryRig = Schema.Struct({
-  id: TrimmedString.check(Schema.isMinLength(1)),
-  name: TrimmedString.check(Schema.isMinLength(1)),
-  ninaUrl: TrimmedString.check(Schema.isMinLength(1)),
-  pierCameraRtspUrl: Schema.optionalKey(TrimmedString.check(Schema.isMinLength(1))),
+export const ObservatoryProviderKind = Schema.Literals(["none", "nina"]);
+export type ObservatoryProviderKind = typeof ObservatoryProviderKind.Type;
+
+const NINA_DEFAULT_API_PORT = 1888;
+
+/** This host is the rig: one control provider, plus an optional pier camera. */
+export const ObservatorySettings = Schema.Struct({
+  provider: ObservatoryProviderKind.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("none" as const)),
+  ),
+  nina: Schema.Struct({
+    /** NINA.exe on this host. Empty means T3 never launches NINA itself. */
+    executablePath: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+    /** The Advanced API plugin's port. */
+    port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })).pipe(
+      Schema.withDecodingDefaultKey(Effect.succeed(NINA_DEFAULT_API_PORT)),
+    ),
+    autoStart: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
+  }).pipe(
+    Schema.withDecodingDefaultKey(
+      Effect.succeed({ executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true }),
+    ),
+  ),
+  /** Empty when the rig has no pier camera. */
+  pierCameraRtspUrl: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
 });
-export type ObservatoryRig = typeof ObservatoryRig.Type;
+export type ObservatorySettings = typeof ObservatorySettings.Type;
+
+export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
+  provider: "none",
+  nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
+  pierCameraRtspUrl: "",
+};
 
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
@@ -1453,11 +1479,8 @@ export const ServerSettings = Schema.Struct({
   enableAgentBrowserAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** Lets clients reach this machine's loopback ports over `/api/preview/tunnel`. */
   enablePreviewTunnel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  /** NINA's Advanced API origin, such as `http://imaging-pc:1888`. Empty turns observatory tools off. */
-  observatoryNinaUrl: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
-  /** Named telescope rigs. When populated, agents must select a rig before controlling hardware. */
-  observatoryRigs: Schema.Array(ObservatoryRig).pipe(
-    Schema.withDecodingDefault(Effect.succeed([])),
+  observatory: ObservatorySettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_OBSERVATORY_SETTINGS)),
   ),
   cloudSpeechCredentials: CloudSpeechCredentials.pipe(
     Schema.withDecodingDefault(Effect.succeed({ openai: "", xai: "", openrouter: "" })),
@@ -1929,8 +1952,7 @@ export const ServerSettingsPatch = Schema.Struct({
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),
-  observatoryNinaUrl: Schema.optionalKey(TrimmedString),
-  observatoryRigs: Schema.optionalKey(Schema.Array(ObservatoryRig)),
+  observatory: Schema.optionalKey(ObservatorySettings),
   cloudSpeechCredentials: Schema.optionalKey(
     Schema.Struct({
       openai: Schema.optionalKey(SettingsSecretValue),
@@ -2095,8 +2117,7 @@ export function requiredScopesForServerSettingsPatch(
     if (
       key === "requireConnectDeviceApproval" ||
       key === "enablePreviewTunnel" ||
-      key === "observatoryNinaUrl" ||
-      key === "observatoryRigs"
+      key === "observatory"
     ) {
       changesAccess = true;
     } else if (

@@ -1,4 +1,6 @@
 import {
+  type DeviceKind,
+  type DeviceState,
   type MountAction,
   ObservatoryDriver,
   ObservatoryDriverError,
@@ -47,7 +49,19 @@ const FilterWheelInfo = Schema.Struct({
 });
 
 const SafetyMonitorInfo = Schema.Struct({ ...Device, IsSafe: Schema.optional(Schema.Boolean) });
+const DeviceInfo = Schema.Struct(Device);
 const isObservatoryDriverError = Schema.is(ObservatoryDriverError);
+
+/** Devices read only for their connection state, by Advanced API equipment path. */
+const OTHER_DEVICES: ReadonlyArray<readonly [DeviceKind, string]> = [
+  ["focuser", "focuser"],
+  ["rotator", "rotator"],
+  ["guider", "guider"],
+  ["dome", "dome"],
+  ["flatPanel", "flatdevice"],
+  ["switch", "switch"],
+  ["weather", "weather"],
+];
 
 export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
   const http = yield* HttpClient.HttpClient;
@@ -116,11 +130,37 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
       camera: read("status", "/equipment/camera/info", CameraInfo),
       filterWheel: read("status", "/equipment/filterwheel/info", FilterWheelInfo),
       safety: read("status", "/equipment/safetymonitor/info", SafetyMonitorInfo),
+      others: Effect.forEach(
+        OTHER_DEVICES,
+        ([kind, path]) =>
+          read("status", `/equipment/${path}/info`, DeviceInfo).pipe(
+            Effect.map((info): DeviceState => ({
+              kind,
+              connected: info.Connected,
+              name: info.Name ?? "",
+            })),
+            // An older plugin without this route should not hide the devices it does report.
+            Effect.catchTags({
+              ObservatoryDriverError: (error) =>
+                error.reason === "unreachable" && error.detail.startsWith("NINA did not answer")
+                  ? Effect.fail(error)
+                  : Effect.succeed<DeviceState>({ kind, connected: false, name: "" }),
+            }),
+          ),
+        { concurrency: "unbounded" },
+      ),
     },
     { concurrency: "unbounded" },
   ).pipe(
-    Effect.map(({ mount, camera, filterWheel, safety }): ObservatoryStatus => ({
+    Effect.map(({ mount, camera, filterWheel, safety, others }): ObservatoryStatus => ({
       driver: "NINA",
+      devices: [
+        { kind: "mount", connected: mount.Connected, name: mount.Name ?? "" },
+        { kind: "camera", connected: camera.Connected, name: camera.Name ?? "" },
+        { kind: "filterWheel", connected: filterWheel.Connected, name: filterWheel.Name ?? "" },
+        ...others,
+        { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
+      ],
       site: mount.Connected
         ? {
             latitudeDeg: mount.SiteLatitude,
@@ -179,6 +219,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
   return ObservatoryDriver.of({
     name: "NINA",
     sequencing: "templates",
+    ping: read("ping", "/version", Schema.String).pipe(Effect.asVoid),
     status,
     mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
     listTemplates: read("list templates", "/sequence/list-available", Schema.Array(Schema.String)),
