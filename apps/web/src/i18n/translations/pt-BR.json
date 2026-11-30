@@ -13106,5 +13106,48 @@
   "8c667c8c87ccf202": "{name} foi carregada no NINA. Inicie quando o equipamento estiver pronto.",
   "eaec50b0e4f01ce9": "Sequências",
   "7a4e5e17bc86fd03": "Iniciar",
-  "abdb6ea1489092c1": "Ainda não há sequências salvas. Peça a um agente para planejar um alvo e salvar a sequência, e ela aparecerá aqui."
+  "abdb6ea1489092c1": "Ainda não há sequências salvas. Peça a um agente para planejar um alvo e salvar a sequência, e ela aparecerá aqui.",
+  "c065b056924bf163": "Abrir observatório",
+  "12fe4de224d767df": "Parar câmera do pilar",
+  "144fd81295ec7830": "Assistir câmera do pilar",
+  "959d1da32197ed55": "Não foi possível acessar este ambiente.",
+  "ddeab46560c5c17a": "Iniciando o NINA…",
+  "7562dea296314c25": "Iniciar o NINA",
+  "2252c202442904ae": [
+    "Em andamento: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "30ee3df47c0ae36b": [
+    "Todos os ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " dispositivos conectados"
+  ],
+  "4bbf6bbcf35b2e7b": [
+    "Desconectados: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5a1ec45e81d079c2": "Observatório",
+  "49ad767bddabff9a": [
+    "Ainda não há equipamentos. Configure um em",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações › Dispositivos › Telescópio"
+    },
+    " ",
+    "em cada computador que controla um telescópio."
+  ]
 }

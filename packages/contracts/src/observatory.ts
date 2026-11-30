@@ -55,6 +55,21 @@ export const ObservatoryStatus = Schema.Struct({
     Schema.Struct({ temperatureC: Schema.optionalKey(Schema.Number), exposing: Schema.Boolean }),
   ),
   safe: Schema.optionalKey(Schema.Boolean),
+  sequence: Schema.optionalKey(
+    Schema.Struct({ running: Schema.Boolean, runningPath: Schema.Array(Schema.String) }),
+  ),
+  latestImage: Schema.optionalKey(
+    Schema.Struct({
+      index: Schema.Int,
+      imageType: Schema.String,
+      takenAt: Schema.String,
+      targetName: Schema.String,
+      filter: Schema.String,
+      exposureSec: Schema.Number,
+      hfr: Schema.optionalKey(Schema.Number),
+      stars: Schema.optionalKey(Schema.Number),
+    }),
+  ),
   pierCamera: ObservatoryPierCameraState,
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
@@ -63,6 +78,8 @@ export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 export const ObservatorySequenceCommand = Schema.Union([
   Schema.Struct({ action: Schema.Literal("load"), name: Schema.String }),
   Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
+  /** Opens the control software itself, even with auto-start off. */
+  Schema.Struct({ action: Schema.Literal("launch") }),
 ]);
 export type ObservatorySequenceCommand = typeof ObservatorySequenceCommand.Type;
 

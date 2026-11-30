@@ -60,6 +60,21 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
         filters: status.filters,
         ...(status.safe === undefined ? {} : { safe: status.safe }),
         savedSequences: settings.sequences.map((sequence) => sequence.name),
+        ...(status.sequence?.running === true ? { runningPath: status.sequence.runningPath } : {}),
+        ...(status.latestImage === undefined
+          ? {}
+          : {
+              latestImage: {
+                takenAt: status.latestImage.takenAt,
+                targetName: status.latestImage.targetName,
+                filter: status.latestImage.filter,
+                exposureSec: status.latestImage.exposureSec,
+                ...(status.latestImage.hfr === undefined ? {} : { hfr: status.latestImage.hfr }),
+                ...(status.latestImage.stars === undefined
+                  ? {}
+                  : { stars: status.latestImage.stars }),
+              },
+            }),
       })),
       Effect.mapError(toFailure),
     ),

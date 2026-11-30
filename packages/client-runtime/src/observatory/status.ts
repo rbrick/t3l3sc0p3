@@ -60,3 +60,16 @@ export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observato
     });
   },
 );
+
+/** A downscaled JPEG of one frame from `latestImage`, as base64. */
+export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(function* (
+  prepared: PreparedConnection,
+  index: number,
+) {
+  return yield* executeAuthenticatedEnvironmentHttpRequest({
+    ...(yield* request(prepared)),
+    method: "GET",
+    url: (urls) => urls.image({ query: { index } }),
+    request: ({ client, headers }) => client.image({ headers, query: { index } }),
+  });
+});

@@ -53,11 +53,12 @@ export const make = Effect.gen(function* () {
     return found;
   }).pipe(Effect.withSpan("NinaProvider.detect"));
 
-  const launch: ObservatoryProvider["launch"] = Effect.fn("NinaProvider.launch")(function* ({
-    nina,
-  }) {
+  const launch: ObservatoryProvider["launch"] = Effect.fn("NinaProvider.launch")(function* (
+    { nina },
+    requested,
+  ) {
     if (yield* isRunning) return "alreadyRunning" as const;
-    if (nina.executablePath === "" || !nina.autoStart) {
+    if (nina.executablePath === "" || (!nina.autoStart && !requested)) {
       return yield* new ObservatoryDriverError({
         operation: "start NINA",
         reason: "unreachable",

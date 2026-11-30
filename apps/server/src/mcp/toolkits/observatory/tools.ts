@@ -76,6 +76,21 @@ const StatusTool = Tool.make("t3_observatory_status", {
       Schema.Boolean.annotate({ description: "Absent when no safety monitor is connected." }),
     ),
     savedSequences: Schema.Array(Schema.String),
+    runningPath: Schema.optionalKey(
+      Schema.Array(Schema.String).annotate({
+        description: "What the sequencer is running now, outermost first. Absent when idle.",
+      }),
+    ),
+    latestImage: Schema.optionalKey(
+      Schema.Struct({
+        takenAt: Schema.String,
+        targetName: Schema.String,
+        filter: Schema.String,
+        exposureSec: Schema.Number,
+        hfr: Schema.optionalKey(Schema.Number),
+        stars: Schema.optionalKey(Schema.Number),
+      }),
+    ),
   }),
 })
   .annotate(Tool.Readonly, true)

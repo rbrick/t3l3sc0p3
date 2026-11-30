@@ -229,7 +229,12 @@ export function ObservatorySettings() {
       />
       {usesNina || hasCamera ? (
         <div className="grid gap-3 px-2 pt-1 pb-3 lg:grid-cols-2">
-          {usesNina ? <ObservatoryRigStatusView environmentId={environmentId} /> : null}
+          {usesNina ? (
+            <ObservatoryRigStatusView
+              key={JSON.stringify([observatory.provider, observatory.nina])}
+              environmentId={environmentId}
+            />
+          ) : null}
           {usesNina ? (
             <ObservatorySequences
               environmentId={environmentId}

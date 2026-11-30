@@ -9,7 +9,11 @@ import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
-import { annotateEnvironmentRequest, requireEnvironmentScope } from "../auth/http.ts";
+import {
+  annotateEnvironmentRequest,
+  failEnvironmentInvalidRequest,
+  requireEnvironmentScope,
+} from "../auth/http.ts";
 import * as Observatory from "./Observatory.ts";
 import * as PierCamera from "./PierCamera.ts";
 
@@ -31,7 +35,8 @@ const readStatus = Effect.gen(function* () {
   if (settings._tag === "None" || settings.value.provider === "none") {
     return { control: { state: "notConfigured" }, devices: [], pierCamera: camera } as const;
   }
-  return yield* observatory.driver.pipe(
+  // Reading status never launches the software: a dashboard refreshing would reopen a closed NINA.
+  return yield* observatory.connected.pipe(
     Effect.flatMap((driver) => driver.status),
     Effect.map((status): ObservatoryStatus => ({
       control: { state: "online", driver: status.driver },
@@ -50,12 +55,36 @@ const readStatus = Effect.gen(function* () {
           : { temperatureC: status.camera.temperatureC }),
       },
       ...(status.safe === undefined ? {} : { safe: status.safe }),
+      ...(status.sequence === undefined ? {} : { sequence: status.sequence }),
+      ...(status.latestImage === undefined
+        ? {}
+        : {
+            latestImage: {
+              index: status.latestImage.index,
+              imageType: status.latestImage.imageType,
+              takenAt: status.latestImage.takenAt,
+              targetName: status.latestImage.targetName,
+              filter: status.latestImage.filter,
+              exposureSec: status.latestImage.exposureSec,
+              ...(status.latestImage.hfr === undefined ? {} : { hfr: status.latestImage.hfr }),
+              ...(status.latestImage.stars === undefined
+                ? {}
+                : { stars: status.latestImage.stars }),
+            },
+          }),
       pierCamera: camera,
     })),
     Effect.catchTags({
       ObservatoryDriverError: (error) =>
         Effect.succeed<ObservatoryStatus>({
-          control: { state: "offline", detail: error.detail },
+          control: {
+            state: "offline",
+            // Status never launches; the usual cause of "unreachable" is simply that it is closed.
+            detail:
+              error.reason === "unreachable" && error.operation === "ping"
+                ? `${settings.value.provider === "nina" ? "NINA" : "The control software"} is not running, or its Advanced API plugin is off.`
+                : error.detail,
+          },
           devices: [],
           pierCamera: camera,
         }),
@@ -91,34 +120,50 @@ export const layer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "image",
+        Effect.fn("environment.observatory.image")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* observatory.connected.pipe(
+            Effect.flatMap((driver) => driver.image(args.query.index)),
+            Effect.map((jpeg) => ({ jpegBase64: Buffer.from(jpeg).toString("base64") })),
+            Effect.catchTags({
+              ObservatoryDriverError: () => failEnvironmentInvalidRequest("invalid_command"),
+            }),
+          );
+        }),
+      )
+      .handle(
         "sequence",
         Effect.fn("environment.observatory.sequence")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
           const command = args.payload;
           return yield* (
-            command.action === "load"
-              ? observatory.loadSequence({ saved: command.name })
-              : observatory.driver.pipe(
-                  Effect.tap((driver) =>
-                    command.action === "start"
-                      ? driver.status.pipe(
-                          Effect.flatMap((status) =>
-                            status.safe === false
-                              ? Effect.fail(
-                                  new ObservatoryDriverError({
-                                    operation: "start sequence",
-                                    reason: "refused",
-                                    detail: "The safety monitor reports unsafe conditions.",
-                                  }),
-                                )
-                              : Effect.void,
-                          ),
-                        )
-                      : Effect.void,
-                  ),
-                  Effect.flatMap((driver) => driver.runSequence(command.action)),
-                )
+            command.action === "launch"
+              ? observatory.start
+              : command.action === "load"
+                ? observatory.loadSequence({ saved: command.name })
+                : observatory.driver.pipe(
+                    Effect.tap((driver) =>
+                      command.action === "start"
+                        ? driver.status.pipe(
+                            Effect.flatMap((status) =>
+                              status.safe === false
+                                ? Effect.fail(
+                                    new ObservatoryDriverError({
+                                      operation: "start sequence",
+                                      reason: "refused",
+                                      detail: "The safety monitor reports unsafe conditions.",
+                                    }),
+                                  )
+                                : Effect.void,
+                            ),
+                          )
+                        : Effect.void,
+                    ),
+                    Effect.flatMap((driver) => driver.runSequence(command.action)),
+                  )
           ).pipe(
             Effect.as({ ok: true } as const),
             Effect.catchTags({

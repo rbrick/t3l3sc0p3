@@ -13113,5 +13113,48 @@
   "8c667c8c87ccf202": "{name} är inläst i NINA. Starta den när riggen är redo.",
   "eaec50b0e4f01ce9": "Sekvenser",
   "7a4e5e17bc86fd03": "Starta",
-  "abdb6ea1489092c1": "Inga sparade sekvenser än. Be en agent planera ett mål och spara sekvensen, så visas den här."
+  "abdb6ea1489092c1": "Inga sparade sekvenser än. Be en agent planera ett mål och spara sekvensen, så visas den här.",
+  "c065b056924bf163": "Öppna observatoriet",
+  "12fe4de224d767df": "Stoppa pelarkameran",
+  "144fd81295ec7830": "Titta på pelarkameran",
+  "959d1da32197ed55": "Det gick inte att nå den här miljön.",
+  "ddeab46560c5c17a": "Startar NINA…",
+  "7562dea296314c25": "Starta NINA",
+  "2252c202442904ae": [
+    "Kör: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "30ee3df47c0ae36b": [
+    "Alla ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " enheter anslutna"
+  ],
+  "4bbf6bbcf35b2e7b": [
+    "Frånkopplade: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5a1ec45e81d079c2": "Observatorium",
+  "49ad767bddabff9a": [
+    "Inga riggar än. Konfigurera en under",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar › Enheter › Teleskop"
+    },
+    " ",
+    "på varje dator som styr ett teleskop."
+  ]
 }

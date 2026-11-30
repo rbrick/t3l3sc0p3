@@ -65,6 +65,7 @@ import {
   ArrowLeftIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
+  TelescopeIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
@@ -1800,6 +1801,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:observatory",
+    searchTerms: ["observatory", "telescope", "rig", "rigs", "nina", "astro", "sky", "imaging"],
+    title: gt("Open observatory"),
+    icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/observatory" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

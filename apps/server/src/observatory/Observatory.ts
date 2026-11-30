@@ -30,6 +30,10 @@ export class Observatory extends Context.Service<
     readonly settings: Effect.Effect<ObservatorySettings, ObservatoryDriverError>;
     /** The control software's driver, started first when auto-start allows it. */
     readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    /** The driver only if the software already answers; for status reads that must not launch it. */
+    readonly connected: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    /** Starts the software because a person asked, even with auto-start off. */
+    readonly start: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     /** Adds the sequence, or replaces the saved one with the same name. */
     readonly saveSequence: (
       sequence: ObservatorySequence,
@@ -102,14 +106,15 @@ export const make = Effect.gen(function* () {
   const startAndConnect = Effect.fn("Observatory.startAndConnect")(function* (
     provider: ObservatoryProvider,
     current: ObservatorySettings,
+    requested: boolean,
   ): Effect.fn.Return<ObservatoryDriver["Service"], ObservatoryDriverError> {
     // Another caller may have started it while this one waited for the permit.
     const ready = yield* Effect.option(connected(provider, current));
     if (Option.isSome(ready)) return ready.value;
-    return yield* waitForApi(provider, current, yield* provider.launch(current));
+    return yield* waitForApi(provider, current, yield* provider.launch(current, requested));
   });
 
-  const driver = Effect.gen(function* () {
+  const configured = Effect.gen(function* () {
     const current = yield* settings;
     if (current.provider === "none") {
       return yield* new ObservatoryDriverError({
@@ -118,12 +123,24 @@ export const make = Effect.gen(function* () {
         detail: "No telescope control software is set up on this host. Choose one in Settings.",
       });
     }
-    const provider = providers[current.provider];
+    return { current, provider: providers[current.provider] };
+  });
+
+  const connectedDriver = configured.pipe(
+    Effect.flatMap(({ current, provider }) => connected(provider, current)),
+    Effect.withSpan("Observatory.connected"),
+  );
+
+  const launching = Effect.fn("Observatory.launching")(function* (requested: boolean) {
+    const { current, provider } = yield* configured;
     const first = yield* Effect.result(connected(provider, current));
     if (first._tag === "Success") return first.success;
     if (first.failure.reason !== "unreachable") return yield* first.failure;
-    return yield* starting.withPermits(1)(startAndConnect(provider, current));
-  }).pipe(Effect.withSpan("Observatory.driver"));
+    return yield* starting.withPermits(1)(startAndConnect(provider, current, requested));
+  });
+
+  const driver = launching(false);
+  const start = launching(true);
 
   const settingsUnavailable = () =>
     new ObservatoryDriverError({
@@ -170,6 +187,8 @@ export const make = Effect.gen(function* () {
   return Observatory.of({
     settings,
     driver,
+    connected: connectedDriver,
+    start,
     saveSequence,
     loadSequence,
     detect: Effect.fn("Observatory.detect")((kind) => providers[kind].detect),

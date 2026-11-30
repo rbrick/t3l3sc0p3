@@ -13106,5 +13106,48 @@
   "8c667c8c87ccf202": "{name} est chargée dans NINA. Démarrez-la quand l'installation est prête.",
   "eaec50b0e4f01ce9": "Séquences",
   "7a4e5e17bc86fd03": "Démarrer",
-  "abdb6ea1489092c1": "Aucune séquence enregistrée pour l'instant. Demandez à un agent de planifier une cible et d'enregistrer la séquence : elle apparaîtra ici."
+  "abdb6ea1489092c1": "Aucune séquence enregistrée pour l'instant. Demandez à un agent de planifier une cible et d'enregistrer la séquence : elle apparaîtra ici.",
+  "c065b056924bf163": "Ouvrir l'observatoire",
+  "12fe4de224d767df": "Arrêter la caméra de pilier",
+  "144fd81295ec7830": "Regarder la caméra de pilier",
+  "959d1da32197ed55": "Impossible de joindre cet environnement.",
+  "ddeab46560c5c17a": "Démarrage de NINA…",
+  "7562dea296314c25": "Démarrer NINA",
+  "2252c202442904ae": [
+    "En cours : ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "30ee3df47c0ae36b": [
+    "Les ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " appareils sont connectés"
+  ],
+  "4bbf6bbcf35b2e7b": [
+    "Déconnectés : ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5a1ec45e81d079c2": "Observatoire",
+  "49ad767bddabff9a": [
+    "Aucune installation pour l'instant. Configurez-en une dans",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Réglages › Appareils › Télescope"
+    },
+    " ",
+    "sur chaque ordinateur qui pilote un télescope."
+  ]
 }

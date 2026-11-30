@@ -12,6 +12,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
+import { imageSummary, sequenceActivity } from "./NinaActivity.ts";
 import { toNinaSequenceJson } from "./NinaSequence.ts";
 
 /** Every Advanced API v2 response, success or not, comes in this envelope. */
@@ -130,6 +131,16 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
       ),
     );
 
+  const latestImage = call("count images", "/image-history", { count: true }).pipe(
+    Effect.flatMap((count) =>
+      typeof count === "number" && count > 0
+        ? call("read image", "/image-history", { index: count - 1 }).pipe(
+            Effect.map((entry) => imageSummary(count - 1, entry)),
+          )
+        : Effect.undefined,
+    ),
+  );
+
   const status = Effect.all(
     {
       mount: read("status", "/equipment/mount/info", MountInfo),
@@ -155,52 +166,70 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
           ),
         { concurrency: "unbounded" },
       ),
+      // Neither is worth failing status over: the sequencer may be uninitialized or no frame taken.
+      sequence: call("read sequence", "/sequence/json").pipe(
+        Effect.map(sequenceActivity),
+        Effect.orElseSucceed(() => undefined),
+      ),
+      latestImage: latestImage.pipe(Effect.orElseSucceed(() => undefined)),
     },
     { concurrency: "unbounded" },
   ).pipe(
-    Effect.map(({ mount, camera, filterWheel, safety, others }): ObservatoryStatus => ({
-      driver: "NINA",
-      devices: [
-        { kind: "mount", connected: mount.Connected, name: mount.Name ?? "" },
-        { kind: "camera", connected: camera.Connected, name: camera.Name ?? "" },
-        { kind: "filterWheel", connected: filterWheel.Connected, name: filterWheel.Name ?? "" },
-        ...others,
-        { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
-      ],
-      site: mount.Connected
-        ? {
-            latitudeDeg: mount.SiteLatitude,
-            longitudeDeg: mount.SiteLongitude,
-            elevationM: mount.SiteElevation,
-          }
-        : undefined,
-      mount: {
-        connected: mount.Connected,
-        raDeg: mount.RightAscension * 15,
-        decDeg: mount.Declination,
-        altitudeDeg: mount.Altitude,
-        azimuthDeg: mount.Azimuth,
-        sideOfPier:
-          mount.SideOfPier === "pierEast"
-            ? "east"
-            : mount.SideOfPier === "pierWest"
-              ? "west"
-              : "unknown",
-        parked: mount.AtPark,
-        tracking: mount.TrackingEnabled,
-        slewing: mount.Slewing,
-      },
-      camera: {
-        connected: camera.Connected,
-        name: camera.Name ?? "",
-        temperatureC: camera.Temperature,
-        exposing: camera.IsExposing ?? false,
-      },
-      filters: filterWheel.Connected
-        ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
-        : [],
-      safe: safety.Connected ? safety.IsSafe : undefined,
-    })),
+    Effect.map(
+      ({
+        mount,
+        camera,
+        filterWheel,
+        safety,
+        others,
+        sequence,
+        latestImage,
+      }): ObservatoryStatus => ({
+        driver: "NINA",
+        devices: [
+          { kind: "mount", connected: mount.Connected, name: mount.Name ?? "" },
+          { kind: "camera", connected: camera.Connected, name: camera.Name ?? "" },
+          { kind: "filterWheel", connected: filterWheel.Connected, name: filterWheel.Name ?? "" },
+          ...others,
+          { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
+        ],
+        site: mount.Connected
+          ? {
+              latitudeDeg: mount.SiteLatitude,
+              longitudeDeg: mount.SiteLongitude,
+              elevationM: mount.SiteElevation,
+            }
+          : undefined,
+        mount: {
+          connected: mount.Connected,
+          raDeg: mount.RightAscension * 15,
+          decDeg: mount.Declination,
+          altitudeDeg: mount.Altitude,
+          azimuthDeg: mount.Azimuth,
+          sideOfPier:
+            mount.SideOfPier === "pierEast"
+              ? "east"
+              : mount.SideOfPier === "pierWest"
+                ? "west"
+                : "unknown",
+          parked: mount.AtPark,
+          tracking: mount.TrackingEnabled,
+          slewing: mount.Slewing,
+        },
+        camera: {
+          connected: camera.Connected,
+          name: camera.Name ?? "",
+          temperatureC: camera.Temperature,
+          exposing: camera.IsExposing ?? false,
+        },
+        filters: filterWheel.Connected
+          ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
+          : [],
+        safe: safety.Connected ? safety.IsSafe : undefined,
+        sequence,
+        latestImage,
+      }),
+    ),
     Effect.withSpan("NinaDriver.status"),
   );
 
@@ -228,6 +257,50 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     status,
     mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
     readSequence: call("read sequence", "/sequence/state"),
+    image: Effect.fn("ObservatoryDriver.image")(function* (index) {
+      const response = yield* http
+        .execute(
+          HttpClientRequest.get(`${root}/image/${index}`).pipe(
+            HttpClientRequest.setUrlParams({
+              stream: true,
+              resize: true,
+              scale: 0.25,
+              quality: 75,
+              autoPrepare: true,
+            }),
+          ),
+        )
+        .pipe(
+          Effect.timeout("30 seconds"),
+          Effect.mapError(
+            (error) =>
+              new ObservatoryDriverError({
+                operation: "read image",
+                reason: "unreachable",
+                detail: `NINA did not answer at ${baseUrl} (${String(error)})`,
+              }),
+          ),
+        );
+      if (response.status !== 200) {
+        return yield* new ObservatoryDriverError({
+          operation: "read image",
+          reason: "refused",
+          detail: `NINA has no image ${index} (HTTP ${response.status}).`,
+        });
+      }
+      return new Uint8Array(
+        yield* response.arrayBuffer.pipe(
+          Effect.mapError(
+            () =>
+              new ObservatoryDriverError({
+                operation: "read image",
+                reason: "unreachable",
+                detail: "NINA's image download was cut off.",
+              }),
+          ),
+        ),
+      );
+    }),
     loadSequence: Effect.fn("ObservatoryDriver.loadSequence")(function* (sequence) {
       const wheel = yield* read("read filters", "/equipment/filterwheel/info", FilterWheelInfo);
       const filters = (wheel.AvailableFilters ?? []).map((filter, position) => ({

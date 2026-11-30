@@ -1,0 +1,76 @@
+import { describe, expect, it } from "@effect/vitest";
+
+import { imageSummary, sequenceActivity } from "./NinaActivity.ts";
+
+describe("sequenceActivity", () => {
+  it("follows running containers down to the running instruction", () => {
+    expect(
+      sequenceActivity([
+        { Name: "Start", Status: "FINISHED", Items: [] },
+        {
+          Name: "Targets",
+          Status: "RUNNING",
+          Items: [
+            { Name: "M31", Status: "FINISHED", Items: [] },
+            {
+              Name: "M42",
+              Status: "RUNNING",
+              Items: [
+                { Name: "Center", Status: "FINISHED" },
+                {
+                  Name: "Smart Exposure",
+                  Status: "RUNNING",
+                  Items: [{ Name: "Take Exposure", Status: "RUNNING" }],
+                },
+              ],
+            },
+          ],
+        },
+        { GlobalTriggers: [] },
+      ]),
+    ).toEqual({
+      running: true,
+      runningPath: ["Targets", "M42", "Smart Exposure", "Take Exposure"],
+    });
+  });
+
+  it("reports an idle sequencer and ignores shapes it does not know", () => {
+    expect(sequenceActivity([{ Name: "Start", Status: "CREATED", Items: [] }])).toEqual({
+      running: false,
+      runningPath: [],
+    });
+    expect(sequenceActivity({ unexpected: true })).toBeUndefined();
+  });
+});
+
+describe("imageSummary", () => {
+  const entry = {
+    ExposureTime: 120,
+    ImageType: "LIGHT",
+    Filter: "Ha",
+    Date: "2026-11-30T03:12:00",
+    TargetName: "M42",
+    HFR: 2.31,
+    Stars: 812,
+  };
+
+  it("reads the entry whether or not it comes wrapped in a list", () => {
+    const expected = {
+      index: 41,
+      imageType: "LIGHT",
+      takenAt: "2026-11-30T03:12:00",
+      targetName: "M42",
+      filter: "Ha",
+      exposureSec: 120,
+      hfr: 2.31,
+      stars: 812,
+    };
+    expect(imageSummary(41, entry)).toEqual(expected);
+    expect(imageSummary(41, [entry])).toEqual(expected);
+  });
+
+  it("gives up on an entry without an exposure time", () => {
+    expect(imageSummary(0, { Filter: "L" })).toBeUndefined();
+    expect(imageSummary(0, "nothing")).toBeUndefined();
+  });
+});

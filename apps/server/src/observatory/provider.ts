@@ -12,9 +12,13 @@ export interface ObservatoryProvider {
   readonly connect: (
     settings: ObservatorySettings,
   ) => Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError, HttpClient.HttpClient>;
-  /** Starts the control software unless it is already running; fails when settings forbid it. */
+  /**
+   * Starts the control software unless it is already running. Fails when settings forbid it,
+   * unless a person asked (`requested`), which overrides auto-start being off.
+   */
   readonly launch: (
     settings: ObservatorySettings,
+    requested: boolean,
   ) => Effect.Effect<"started" | "alreadyRunning", ObservatoryDriverError>;
   /** Shown when the software runs but its API never answers. */
   readonly apiHint: (settings: ObservatorySettings) => string;

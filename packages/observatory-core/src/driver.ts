@@ -65,6 +65,28 @@ export interface ObservatoryStatus {
   readonly filters: ReadonlyArray<string>;
   /** Undefined when no safety monitor is connected; unattended runs should then be refused. */
   readonly safe: boolean | undefined;
+  /** Undefined when the sequencer could not be read. */
+  readonly sequence: SequenceActivity | undefined;
+  /** The most recent frame this session, if any. */
+  readonly latestImage: ImageSummary | undefined;
+}
+
+export interface SequenceActivity {
+  readonly running: boolean;
+  /** Names from the outermost running container down to the running instruction. */
+  readonly runningPath: ReadonlyArray<string>;
+}
+
+export interface ImageSummary {
+  /** Pass to `image` to fetch the frame. */
+  readonly index: number;
+  readonly imageType: string;
+  readonly takenAt: string;
+  readonly targetName: string;
+  readonly filter: string;
+  readonly exposureSec: number;
+  readonly hfr: number | undefined;
+  readonly stars: number | undefined;
 }
 
 export type MountAction =
@@ -105,6 +127,8 @@ export class ObservatoryDriver extends Context.Service<
     readonly loadSequence: (
       sequence: ImagingSequence,
     ) => Effect.Effect<void, ObservatoryDriverError>;
+    /** A stretched, downscaled JPEG of a frame from `latestImage`. */
+    readonly image: (index: number) => Effect.Effect<Uint8Array, ObservatoryDriverError>;
     readonly runSequence: (action: "start" | "stop") => Effect.Effect<void, ObservatoryDriverError>;
   }
 >()("@t3tools/observatory-core/driver/ObservatoryDriver") {}

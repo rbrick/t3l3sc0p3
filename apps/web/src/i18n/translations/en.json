@@ -13114,5 +13114,48 @@
   "8c667c8c87ccf202": "{name} is loaded in NINA. Start it when the rig is ready.",
   "eaec50b0e4f01ce9": "Sequences",
   "7a4e5e17bc86fd03": "Start",
-  "abdb6ea1489092c1": "No saved sequences yet. Ask an agent to plan a target and save the sequence, and it appears here."
+  "abdb6ea1489092c1": "No saved sequences yet. Ask an agent to plan a target and save the sequence, and it appears here.",
+  "c065b056924bf163": "Open observatory",
+  "12fe4de224d767df": "Stop pier camera",
+  "144fd81295ec7830": "Watch pier camera",
+  "959d1da32197ed55": "This environment could not be reached.",
+  "ddeab46560c5c17a": "Starting NINA…",
+  "7562dea296314c25": "Start NINA",
+  "2252c202442904ae": [
+    "Running ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "30ee3df47c0ae36b": [
+    "All ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " devices connected"
+  ],
+  "4bbf6bbcf35b2e7b": [
+    "Disconnected: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5a1ec45e81d079c2": "Observatory",
+  "49ad767bddabff9a": [
+    "No rigs yet. Set one up in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings › Devices › Telescope"
+    },
+    " ",
+    "on each computer that runs a telescope."
+  ]
 }

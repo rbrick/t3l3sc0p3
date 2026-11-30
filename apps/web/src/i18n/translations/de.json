@@ -13106,5 +13106,48 @@
   "8c667c8c87ccf202": "{name} ist in NINA geladen. Starte sie, wenn die Anlage bereit ist.",
   "eaec50b0e4f01ce9": "Sequenzen",
   "7a4e5e17bc86fd03": "Starten",
-  "abdb6ea1489092c1": "Noch keine gespeicherten Sequenzen. Bitte einen Agenten, ein Ziel zu planen und die Sequenz zu speichern, dann erscheint sie hier."
+  "abdb6ea1489092c1": "Noch keine gespeicherten Sequenzen. Bitte einen Agenten, ein Ziel zu planen und die Sequenz zu speichern, dann erscheint sie hier.",
+  "c065b056924bf163": "Observatorium öffnen",
+  "12fe4de224d767df": "Säulenkamera beenden",
+  "144fd81295ec7830": "Säulenkamera ansehen",
+  "959d1da32197ed55": "Diese Umgebung ist nicht erreichbar.",
+  "ddeab46560c5c17a": "NINA wird gestartet…",
+  "7562dea296314c25": "NINA starten",
+  "2252c202442904ae": [
+    "Läuft: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "30ee3df47c0ae36b": [
+    "Alle ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " Geräte verbunden"
+  ],
+  "4bbf6bbcf35b2e7b": [
+    "Getrennt: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "5a1ec45e81d079c2": "Observatorium",
+  "49ad767bddabff9a": [
+    "Noch keine Anlagen. Richte sie unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen › Geräte › Teleskop"
+    },
+    " ",
+    "auf jedem Computer ein, der ein Teleskop steuert."
+  ]
 }
