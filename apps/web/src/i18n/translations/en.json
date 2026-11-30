@@ -13064,5 +13064,10 @@
   "68cd1b6ec5c9d192": "Save rig",
   "b12fbc128739f2db": "Add rig",
   "2ed184fb1c9b569b": "Connect each telescope to its NINA Advanced API. Agents select a rig explicitly before moving hardware or running a sequence.",
-  "7be451d17529e183": "No telescope rigs configured."
+  "7be451d17529e183": "No telescope rigs configured.",
+  "cbc007e30176b42c": "Connecting to pier camera…",
+  "f19f5a4ef774c79d": "This browser cannot decode the pier camera stream.",
+  "73cfec3fa1af4ff4": "The pier camera is unavailable.",
+  "afe87e6303f199f0": "Stop watching {name}",
+  "bdacc1ee84976185": "Watch {name}"
 }

@@ -13056,5 +13056,10 @@
   "68cd1b6ec5c9d192": "Salvar equipamento",
   "b12fbc128739f2db": "Adicionar equipamento",
   "2ed184fb1c9b569b": "Conecte cada telescópio à sua NINA Advanced API. Os agentes selecionam explicitamente um equipamento antes de mover o hardware ou executar uma sequência.",
-  "7be451d17529e183": "Nenhum equipamento de telescópio configurado."
+  "7be451d17529e183": "Nenhum equipamento de telescópio configurado.",
+  "cbc007e30176b42c": "Conectando à câmera da montagem…",
+  "f19f5a4ef774c79d": "Este navegador não consegue decodificar a transmissão da câmera da montagem.",
+  "73cfec3fa1af4ff4": "A câmera da montagem está indisponível.",
+  "afe87e6303f199f0": "Parar de assistir {name}",
+  "bdacc1ee84976185": "Assistir {name}"
 }

@@ -13056,5 +13056,10 @@
   "68cd1b6ec5c9d192": "Enregistrer la configuration",
   "b12fbc128739f2db": "Ajouter une configuration",
   "2ed184fb1c9b569b": "Connectez chaque télescope à son API avancée NINA. Les agents sélectionnent explicitement une configuration avant de déplacer le matériel ou de lancer une séquence.",
-  "7be451d17529e183": "Aucune configuration de télescope."
+  "7be451d17529e183": "Aucune configuration de télescope.",
+  "cbc007e30176b42c": "Connexion à la caméra de la monture…",
+  "f19f5a4ef774c79d": "Ce navigateur ne peut pas décoder le flux de la caméra de la monture.",
+  "73cfec3fa1af4ff4": "La caméra de la monture est indisponible.",
+  "afe87e6303f199f0": "Arrêter de regarder {name}",
+  "bdacc1ee84976185": "Regarder {name}"
 }

@@ -13056,5 +13056,10 @@
   "68cd1b6ec5c9d192": "Rig speichern",
   "b12fbc128739f2db": "Rig hinzufügen",
   "2ed184fb1c9b569b": "Verbinde jedes Teleskop mit seiner NINA Advanced API. Agenten wählen ein Rig ausdrücklich aus, bevor sie Hardware bewegen oder eine Sequenz starten.",
-  "7be451d17529e183": "Keine Teleskop-Rigs konfiguriert."
+  "7be451d17529e183": "Keine Teleskop-Rigs konfiguriert.",
+  "cbc007e30176b42c": "Verbindung mit der Montierungskamera wird hergestellt…",
+  "f19f5a4ef774c79d": "Dieser Browser kann den Stream der Montierungskamera nicht dekodieren.",
+  "73cfec3fa1af4ff4": "Die Montierungskamera ist nicht verfügbar.",
+  "afe87e6303f199f0": "Anzeige von {name} beenden",
+  "bdacc1ee84976185": "{name} ansehen"
 }

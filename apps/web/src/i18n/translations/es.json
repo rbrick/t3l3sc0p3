@@ -13051,5 +13051,10 @@
   "68cd1b6ec5c9d192": "Guardar equipo",
   "b12fbc128739f2db": "Añadir equipo",
   "2ed184fb1c9b569b": "Conecta cada telescopio a su NINA Advanced API. Los agentes seleccionan un equipo explícitamente antes de mover el hardware o ejecutar una secuencia.",
-  "7be451d17529e183": "No hay equipos de telescopio configurados."
+  "7be451d17529e183": "No hay equipos de telescopio configurados.",
+  "cbc007e30176b42c": "Conectando con la cámara de la montura…",
+  "f19f5a4ef774c79d": "Este navegador no puede decodificar la transmisión de la cámara de la montura.",
+  "73cfec3fa1af4ff4": "La cámara de la montura no está disponible.",
+  "afe87e6303f199f0": "Dejar de ver {name}",
+  "bdacc1ee84976185": "Ver {name}"
 }

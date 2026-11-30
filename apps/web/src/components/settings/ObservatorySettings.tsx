@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { T, useGT } from "gt-react";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { AuthAccessWriteScope, type ObservatoryRig } from "@t3tools/contracts";
 
 import { useEnvironmentsWithScope } from "../../state/session";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import { ObservatoryCameraPreview } from "../observatory/ObservatoryCameraPreview";
 import { SettingsGroup } from "./SettingsGroup";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
@@ -139,7 +140,10 @@ export function ObservatorySettings() {
     connectedEnvironments.length > 0 &&
     connectedEnvironments.every((environment) => writable.has(environment.environmentId));
   const [editing, setEditing] = useState<EditingRig | null>(null);
+  const [viewingRigId, setViewingRigId] = useState<string | null>(null);
   const rigs = settings.observatoryRigs;
+  const previewEnvironmentId =
+    connectedEnvironments.length === 1 ? connectedEnvironments[0]!.environmentId : null;
 
   const save = () => {
     if (editing === null || observatoryRigDraftError(editing.draft) !== null) return;
@@ -189,43 +193,64 @@ export function ObservatorySettings() {
       ) : (
         <SettingsGroup variant="plain" className="px-2 pb-2">
           {rigs.map((rig) => (
-            <SettingsRow
-              key={rig.id}
-              serverScoped
-              settingKeys={["observatoryRigs"]}
-              title={rig.name}
-              description={
-                <span className="grid gap-0.5 font-mono text-xs">
-                  <span>{rig.id}</span>
-                  <span>{rig.ninaUrl}</span>
-                  {rig.pierCameraRtspUrl ? <span>{rig.pierCameraRtspUrl}</span> : null}
-                </span>
-              }
-              control={
-                <span className="flex gap-1">
-                  <Button
-                    size="icon-sm"
-                    variant="ghost-muted"
-                    disabled={!canWrite || editing !== null}
-                    aria-label={gt("Edit {name}", { name: rig.name })}
-                    onClick={() =>
-                      setEditing({ originalId: rig.id, draft: observatoryRigDraft(rig) })
-                    }
-                  >
-                    <PencilIcon />
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost-muted"
-                    disabled={!canWrite || editing !== null}
-                    aria-label={gt("Remove {name}", { name: rig.name })}
-                    onClick={() => remove(rig.id)}
-                  >
-                    <Trash2Icon />
-                  </Button>
-                </span>
-              }
-            />
+            <Fragment key={rig.id}>
+              <SettingsRow
+                serverScoped
+                settingKeys={["observatoryRigs"]}
+                title={rig.name}
+                description={
+                  <span className="grid gap-0.5 font-mono text-xs">
+                    <span>{rig.id}</span>
+                    <span>{rig.ninaUrl}</span>
+                    {rig.pierCameraRtspUrl ? <span>{rig.pierCameraRtspUrl}</span> : null}
+                  </span>
+                }
+                control={
+                  <span className="flex gap-1">
+                    <Button
+                      size="icon-sm"
+                      variant="ghost-muted"
+                      disabled={
+                        rig.pierCameraRtspUrl === undefined || previewEnvironmentId === null
+                      }
+                      aria-label={
+                        viewingRigId === rig.id
+                          ? gt("Stop watching {name}", { name: rig.name })
+                          : gt("Watch {name}", { name: rig.name })
+                      }
+                      onClick={() => setViewingRigId(viewingRigId === rig.id ? null : rig.id)}
+                    >
+                      {viewingRigId === rig.id ? <EyeOffIcon /> : <EyeIcon />}
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost-muted"
+                      disabled={!canWrite || editing !== null}
+                      aria-label={gt("Edit {name}", { name: rig.name })}
+                      onClick={() =>
+                        setEditing({ originalId: rig.id, draft: observatoryRigDraft(rig) })
+                      }
+                    >
+                      <PencilIcon />
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost-muted"
+                      disabled={!canWrite || editing !== null}
+                      aria-label={gt("Remove {name}", { name: rig.name })}
+                      onClick={() => remove(rig.id)}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </span>
+                }
+              />
+              {viewingRigId === rig.id && previewEnvironmentId !== null ? (
+                <div className="px-2 pb-3">
+                  <ObservatoryCameraPreview environmentId={previewEnvironmentId} rigId={rig.id} />
+                </div>
+              ) : null}
+            </Fragment>
           ))}
         </SettingsGroup>
       )}

@@ -75,6 +75,10 @@
       "types": "./src/device/stream.ts",
       "default": "./src/device/stream.ts"
     },
+    "./observatory/camera": {
+      "types": "./src/observatory/camera.ts",
+      "default": "./src/observatory/camera.ts"
+    },
     "./device/hub-access": {
       "types": "./src/device/hubAccess.ts",
       "default": "./src/device/hubAccess.ts"

@@ -13063,5 +13063,10 @@
   "68cd1b6ec5c9d192": "Spara rigg",
   "b12fbc128739f2db": "Lägg till rigg",
   "2ed184fb1c9b569b": "Anslut varje teleskop till dess NINA Advanced API. Agenter väljer uttryckligen en rigg innan de flyttar maskinvara eller kör en sekvens.",
-  "7be451d17529e183": "Inga teleskopriggar är konfigurerade."
+  "7be451d17529e183": "Inga teleskopriggar är konfigurerade.",
+  "cbc007e30176b42c": "Ansluter till monteringskameran…",
+  "f19f5a4ef774c79d": "Den här webbläsaren kan inte avkoda monteringskamerans ström.",
+  "73cfec3fa1af4ff4": "Monteringskameran är inte tillgänglig.",
+  "afe87e6303f199f0": "Sluta visa {name}",
+  "bdacc1ee84976185": "Visa {name}"
 }
