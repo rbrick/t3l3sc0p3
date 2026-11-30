@@ -272,6 +272,16 @@
       }
     },
     {
+      "name": "astronomy-engine",
+      "version": "2.1.19",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/cosinekitty/astronomy",
+      "generatedNotice": {
+        "licenseId": "MIT",
+        "copyrights": ["Copyright (c) 2019-2023 Don Cross"]
+      }
+    },
+    {
       "name": "xml-naming",
       "version": "0.1.0",
       "sourceUrl": "https://github.com/NaturalIntelligence/xml-naming",
