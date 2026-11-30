@@ -1,3 +1,4 @@
+// @effect-diagnostics globalDate:off - astronomy-engine accepts and returns native Date values.
 import * as Astronomy from "astronomy-engine";
 
 import type { Target } from "./target.ts";
@@ -96,7 +97,13 @@ export const planNight = (input: {
   };
   for (let t = darkStart.getTime(); t <= darkEnd.getTime(); t += SAMPLE_MINUTES * MINUTE_MS) {
     const at = new Date(t);
-    const { altitude } = Astronomy.Horizon(at, observer, target.raDeg / 15, target.decDeg, "normal");
+    const { altitude } = Astronomy.Horizon(
+      at,
+      observer,
+      target.raDeg / 15,
+      target.decDeg,
+      "normal",
+    );
     if (altitude >= minAltitudeDeg) {
       runStart ??= at;
       runPeak = Math.max(runPeak, altitude);

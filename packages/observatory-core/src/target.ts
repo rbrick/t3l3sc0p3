@@ -12,12 +12,12 @@ export const Target = Schema.Struct({
 });
 export type Target = typeof Target.Type;
 
-export class TargetNotFoundError extends Schema.TaggedError<TargetNotFoundError>()(
-  "TargetNotFoundError",
-  { name: Schema.String, detail: Schema.String },
-) {
+export class TargetNotFoundError extends Schema.TaggedError<
+  TargetNotFoundError,
+  { readonly brand: unique symbol }
+>()("TargetNotFoundError", { targetName: Schema.String, detail: Schema.String }) {
   override get message(): string {
-    return `Could not resolve "${this.name}": ${this.detail}`;
+    return `Could not resolve "${this.targetName}": ${this.detail}`;
   }
 }
 
@@ -44,12 +44,16 @@ export const resolveTarget = Effect.fn("ObservatoryTarget.resolve")(function* (n
       Effect.flatMap((response) => response.text),
       Effect.timeout("10 seconds"),
       Effect.mapError(
-        (error) => new TargetNotFoundError({ name, detail: `lookup failed (${String(error)})` }),
+        (error) =>
+          new TargetNotFoundError({
+            targetName: name,
+            detail: `lookup failed (${String(error)})`,
+          }),
       ),
     );
   const position = parseSesame(body);
   if (position === undefined) {
-    return yield* new TargetNotFoundError({ name, detail: "no catalog match" });
+    return yield* new TargetNotFoundError({ targetName: name, detail: "no catalog match" });
   }
   return { name: query, ...position } satisfies Target;
 });

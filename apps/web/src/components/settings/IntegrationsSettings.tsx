@@ -121,6 +121,7 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { BrowserImportWizard, type WizardTarget } from "./BrowserImportWizard";
 import type { ImportOutcome } from "./browserImportWizard.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ObservatorySettings } from "./ObservatorySettings";
 
 const FILL_VALUE = "fill";
 const RESPONSIVE_VALUE = "responsive";
@@ -1738,6 +1739,7 @@ export function BrowserSettingsPanel() {
 export function DevicesSettingsPanel() {
   return (
     <SettingsPageContainer>
+      <ObservatorySettings />
       <DeviceIntegrationSettings />
     </SettingsPageContainer>
   );

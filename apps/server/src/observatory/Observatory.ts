@@ -1,7 +1,4 @@
-import {
-  type ObservatoryDriver,
-  ObservatoryDriverError,
-} from "@t3tools/observatory-core/driver";
+import { type ObservatoryDriver, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as NinaDriver from "@t3tools/observatory-nina/NinaDriver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -14,7 +11,20 @@ export class Observatory extends Context.Service<
   Observatory,
   {
     /** The configured control backend, read from settings on each call so edits apply at once. */
-    readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    readonly driver: (
+      rigId?: string,
+    ) => Effect.Effect<
+      { readonly id: string; readonly name: string; readonly driver: ObservatoryDriver["Service"] },
+      ObservatoryDriverError
+    >;
+    readonly rigs: Effect.Effect<
+      ReadonlyArray<{
+        readonly id: string;
+        readonly name: string;
+        readonly hasPierCamera: boolean;
+      }>,
+      ObservatoryDriverError
+    >;
     /** For target lookups, which leave the tailnet for CDS. */
     readonly http: HttpClient.HttpClient;
   }
@@ -23,7 +33,7 @@ export class Observatory extends Context.Service<
 const make = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService;
   const http = yield* HttpClient.HttpClient;
-  const driver = settings.getSettings.pipe(
+  const configuredRigs = settings.getSettings.pipe(
     Effect.mapError(
       () =>
         new ObservatoryDriverError({
@@ -32,21 +42,68 @@ const make = Effect.gen(function* () {
           detail: "Server settings are unavailable.",
         }),
     ),
-    Effect.flatMap(({ observatoryNinaUrl }) =>
-      observatoryNinaUrl === ""
-        ? Effect.fail(
-            new ObservatoryDriverError({
-              operation: "connect",
-              reason: "notConfigured",
-              detail:
-                "No observatory is configured. Set `observatoryNinaUrl` in server settings to NINA's Advanced API origin, such as http://imaging-pc:1888.",
-            }),
-          )
-        : NinaDriver.make(observatoryNinaUrl),
+    Effect.map(({ observatoryNinaUrl, observatoryRigs }) =>
+      observatoryRigs.length > 0
+        ? observatoryRigs
+        : observatoryNinaUrl === ""
+          ? []
+          : [{ id: "default", name: "Observatory", ninaUrl: observatoryNinaUrl }],
     ),
-    Effect.provideService(HttpClient.HttpClient, http),
+    Effect.flatMap((items) => {
+      const duplicate = items.find(
+        (rig, index) => items.findIndex((candidate) => candidate.id === rig.id) !== index,
+      );
+      return duplicate === undefined
+        ? Effect.succeed(items)
+        : Effect.fail(
+            new ObservatoryDriverError({
+              operation: "read settings",
+              reason: "notConfigured",
+              detail: `Rig id "${duplicate.id}" is configured more than once.`,
+            }),
+          );
+    }),
   );
-  return Observatory.of({ driver, http });
+  const rigs = configuredRigs.pipe(
+    Effect.map((items) =>
+      items.map((rig) => ({
+        id: rig.id,
+        name: rig.name,
+        hasPierCamera: rig.pierCameraRtspUrl !== undefined,
+      })),
+    ),
+  );
+  const driver = Effect.fn("Observatory.driver")(function* (rigId?: string) {
+    const items = yield* configuredRigs;
+    if (items.length === 0) {
+      return yield* new ObservatoryDriverError({
+        operation: "connect",
+        reason: "notConfigured",
+        detail: "No telescope rigs are configured.",
+      });
+    }
+    const rig =
+      rigId === undefined
+        ? items.length === 1
+          ? items[0]
+          : undefined
+        : items.find((item) => item.id === rigId);
+    if (rig === undefined) {
+      return yield* new ObservatoryDriverError({
+        operation: "select rig",
+        reason: "notConfigured",
+        detail:
+          rigId === undefined
+            ? `Choose a rig: ${items.map((item) => item.id).join(", ")}.`
+            : `Rig "${rigId}" is not configured. Available rigs: ${items.map((item) => item.id).join(", ")}.`,
+      });
+    }
+    const nina = yield* NinaDriver.make(rig.ninaUrl).pipe(
+      Effect.provideService(HttpClient.HttpClient, http),
+    );
+    return { id: rig.id, name: rig.name, driver: nina };
+  });
+  return Observatory.of({ driver, rigs, http });
 });
 
 export const layer = Layer.effect(Observatory, make).pipe(Layer.provide(FetchHttpClient.layer));

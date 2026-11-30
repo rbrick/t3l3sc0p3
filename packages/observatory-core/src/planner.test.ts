@@ -1,3 +1,4 @@
+// @effect-diagnostics globalDate:off - astronomy-engine plans are expressed with native Date values.
 import { describe, expect, it } from "@effect/vitest";
 
 import { allocateExposures, planNight } from "./planner.ts";

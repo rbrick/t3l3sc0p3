@@ -13043,5 +13043,18 @@
   "95435f0b59cb2193": "Audiovorschau",
   "4a12506938295127": "Gib zuerst {field} ein.",
   "5807c08e225c6b3d": "Herunterladen",
-  "0d50b5bfe7151ece": "Datei konnte nicht heruntergeladen werden"
+  "0d50b5bfe7151ece": "Datei konnte nicht heruntergeladen werden",
+  "36e9665bf024eabb": "Weitwinkel-Rig",
+  "59e0e9697949106a": "Teleskop-Rigs",
+  "272965a313e1710a": "Es sind unterschiedliche Rigs konfiguriert",
+  "fbae09bbc7f954b0": "Wähle eine Umgebung aus, um ihre Teleskop-Rigs zu bearbeiten.",
+  "9675766c67686457": "Rig-ID",
+  "f57c2b80e263c4fb": "NINA Advanced API-URL",
+  "5fc71ff47ea9de2f": "RTSP-URL der Montierungskamera",
+  "5ba365c411767739": "Optional. Halte diesen Stream privat; T3 leitet ihn über authentifizierten Zugriff weiter.",
+  "6900922540417fd0": "Rig-IDs müssen eindeutig sein.",
+  "68cd1b6ec5c9d192": "Rig speichern",
+  "b12fbc128739f2db": "Rig hinzufügen",
+  "2ed184fb1c9b569b": "Verbinde jedes Teleskop mit seiner NINA Advanced API. Agenten wählen ein Rig ausdrücklich aus, bevor sie Hardware bewegen oder eine Sequenz starten.",
+  "7be451d17529e183": "Keine Teleskop-Rigs konfiguriert."
 }

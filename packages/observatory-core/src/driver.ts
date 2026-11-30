@@ -5,15 +5,15 @@ import * as Schema from "effect/Schema";
 import type { Site } from "./planner.ts";
 import type { Target } from "./target.ts";
 
-export class ObservatoryDriverError extends Schema.TaggedError<ObservatoryDriverError>()(
-  "ObservatoryDriverError",
-  {
-    operation: Schema.String,
-    detail: Schema.String,
-    /** Unreachable means the control software is off or the network is down, not a refusal. */
-    reason: Schema.Literals(["unreachable", "refused", "notConfigured"]),
-  },
-) {
+export class ObservatoryDriverError extends Schema.TaggedError<
+  ObservatoryDriverError,
+  { readonly brand: unique symbol }
+>()("ObservatoryDriverError", {
+  operation: Schema.String,
+  detail: Schema.String,
+  /** Unreachable means the control software is off or the network is down, not a refusal. */
+  reason: Schema.Literals(["unreachable", "refused", "notConfigured"]),
+}) {
   override get message(): string {
     return `${this.operation}: ${this.detail}`;
   }

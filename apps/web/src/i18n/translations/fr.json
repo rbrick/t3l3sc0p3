@@ -13043,5 +13043,18 @@
   "95435f0b59cb2193": "Aperçu audio",
   "4a12506938295127": "Saisissez d’abord {field}.",
   "5807c08e225c6b3d": "Télécharger",
-  "0d50b5bfe7151ece": "Impossible de télécharger le fichier"
+  "0d50b5bfe7151ece": "Impossible de télécharger le fichier",
+  "36e9665bf024eabb": "Configuration grand champ",
+  "59e0e9697949106a": "Configurations de télescope",
+  "272965a313e1710a": "Des configurations différentes sont définies",
+  "fbae09bbc7f954b0": "Sélectionnez un environnement pour modifier ses configurations de télescope.",
+  "9675766c67686457": "ID de la configuration",
+  "f57c2b80e263c4fb": "URL de l’API avancée NINA",
+  "5fc71ff47ea9de2f": "URL RTSP de la caméra du pilier",
+  "5ba365c411767739": "Facultatif. Gardez ce flux privé ; T3 le transmettra via un accès authentifié.",
+  "6900922540417fd0": "Les ID de configuration doivent être uniques.",
+  "68cd1b6ec5c9d192": "Enregistrer la configuration",
+  "b12fbc128739f2db": "Ajouter une configuration",
+  "2ed184fb1c9b569b": "Connectez chaque télescope à son API avancée NINA. Les agents sélectionnent explicitement une configuration avant de déplacer le matériel ou de lancer une séquence.",
+  "7be451d17529e183": "Aucune configuration de télescope."
 }

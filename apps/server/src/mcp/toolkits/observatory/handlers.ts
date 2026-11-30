@@ -1,3 +1,4 @@
+// @effect-diagnostics globalDateInEffect:off - astronomy-engine's public API uses native Date values.
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import type { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import { allocateExposures, planNight } from "@t3tools/observatory-core/planner";
@@ -19,13 +20,14 @@ const toFailure = (error: ObservatoryDriverError | TargetNotFoundError) =>
   });
 
 const withDriver = <A, E, R>(
+  rig: string | undefined,
   use: (
-    driver: Effect.Success<Observatory.Observatory["Service"]["driver"]>,
+    driver: Effect.Success<ReturnType<Observatory.Observatory["Service"]["driver"]>>["driver"],
   ) => Effect.Effect<A, E, R>,
 ) =>
   Observatory.Observatory.pipe(
-    Effect.flatMap((observatory) => observatory.driver),
-    Effect.flatMap(use),
+    Effect.flatMap((observatory) => observatory.driver(rig)),
+    Effect.flatMap(({ driver }) => use(driver)),
   );
 
 const requireTemplates = (driver: { readonly name: string; readonly sequencing: string }) =>
@@ -39,18 +41,26 @@ const requireTemplates = (driver: { readonly name: string; readonly sequencing: 
       );
 
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
-  t3_observatory_status: McpToolAccess.reads(() =>
-    withDriver((driver) =>
-      Effect.all({
-        status: driver.status,
-        templates:
-          driver.sequencing === "templates"
-            ? driver.listTemplates
-            : Effect.succeed<ReadonlyArray<string>>([]),
-        sequencing: Effect.succeed(driver.sequencing),
-      }),
-    ).pipe(
-      Effect.map(({ status, templates, sequencing }) => ({
+  t3_observatory_status: McpToolAccess.reads(({ rig }) =>
+    Observatory.Observatory.pipe(
+      Effect.flatMap((observatory) =>
+        Effect.all({ selected: observatory.driver(rig), availableRigs: observatory.rigs }),
+      ),
+      Effect.flatMap(({ selected, availableRigs }) =>
+        Effect.all({
+          rig: Effect.succeed({ id: selected.id, name: selected.name }),
+          availableRigs: Effect.succeed(availableRigs),
+          status: selected.driver.status,
+          templates:
+            selected.driver.sequencing === "templates"
+              ? selected.driver.listTemplates
+              : Effect.succeed<ReadonlyArray<string>>([]),
+          sequencing: Effect.succeed(selected.driver.sequencing),
+        }),
+      ),
+      Effect.map(({ rig, availableRigs, status, templates, sequencing }) => ({
+        rig,
+        availableRigs,
         driver: status.driver,
         sequencing,
         ...(status.site === undefined ? {} : { site: status.site }),
@@ -74,7 +84,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
   t3_observatory_plan: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const driver = yield* observatory.driver;
+      const { driver } = yield* observatory.driver(input.rig);
       const status = yield* driver.status;
       if (status.site === undefined) {
         return yield* new OrchestratorMcpFailure({
@@ -134,46 +144,49 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
-  t3_observatory_sequence_read: McpToolAccess.reads(() =>
-    withDriver((driver) =>
+  t3_observatory_sequence_read: McpToolAccess.reads(({ rig }) =>
+    withDriver(rig, (driver) =>
       requireTemplates(driver).pipe(Effect.andThen(driver.readSequence)),
     ).pipe(
       Effect.map((sequence) => ({ sequence })),
-      Effect.catchTag("ObservatoryDriverError", (error) => Effect.fail(toFailure(error))),
+      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
     ),
   ),
 
-  t3_observatory_sequence_prepare: McpToolAccess.actsAsCaller(({ template, target, edits }) =>
-    withDriver((driver) =>
-      requireTemplates(driver).pipe(
-        Effect.andThen(driver.prepareSequence({ template, target, edits: edits ?? [] })),
-      ),
-    ).pipe(
-      Effect.as({ prepared: true }),
-      Effect.catchTag("ObservatoryDriverError", (error) => Effect.fail(toFailure(error))),
-    ),
-  ),
-
-  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action }) =>
-    withDriver((driver) =>
-      Effect.gen(function* () {
-        yield* requireTemplates(driver);
-        if (action === "start" && (yield* driver.status).safe === false) {
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: "The safety monitor reports unsafe conditions; the sequence was not started.",
-          });
-        }
-        yield* driver.runSequence(action);
-        return { action };
-      }),
-    ).pipe(Effect.catchTag("ObservatoryDriverError", (error) => Effect.fail(toFailure(error)))),
-  ),
-
-  t3_observatory_mount: McpToolAccess.actsAsCaller(({ action, target, center }) =>
+  t3_observatory_sequence_prepare: McpToolAccess.actsAsCaller(({ rig, template, target, edits }) =>
     Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const { driver } = yield* observatory.driver(rig);
+      yield* requireTemplates(driver);
+      yield* driver.prepareSequence({ template, target, edits: edits ?? [] });
+    }).pipe(
+      Effect.as({ prepared: true }),
+      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
+    ),
+  ),
+
+  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ rig, action }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const { driver } = yield* observatory.driver(rig);
+      yield* requireTemplates(driver);
+      if (action === "start" && (yield* driver.status).safe === false) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "The safety monitor reports unsafe conditions; the sequence was not started.",
+        });
+      }
+      yield* driver.runSequence(action);
+      return { action };
+    }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
+  ),
+
+  t3_observatory_mount: McpToolAccess.actsAsCaller(({ rig, action, target, center }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const { driver } = yield* observatory.driver(rig);
       if (action !== "slew") {
-        return yield* withDriver((driver) => driver.mount({ action }));
+        return yield* driver.mount({ action });
       }
       if (target === undefined) {
         return yield* new OrchestratorMcpFailure({
@@ -181,12 +194,10 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
           message: "A slew needs `target`.",
         });
       }
-      return yield* withDriver((driver) =>
-        driver.mount({ action, target, center: center ?? false }),
-      );
+      return yield* driver.mount({ action, target, center: center ?? false });
     }).pipe(
       Effect.map((result) => ({ result })),
-      Effect.catchTag("ObservatoryDriverError", (error) => Effect.fail(toFailure(error))),
+      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
     ),
   ),
 });

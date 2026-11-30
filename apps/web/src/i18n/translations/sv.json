@@ -13050,5 +13050,18 @@
   "95435f0b59cb2193": "Ljudförhandsvisning",
   "4a12506938295127": "Ange {field} först.",
   "5807c08e225c6b3d": "Ladda ned",
-  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen"
+  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
+  "36e9665bf024eabb": "Vidvinkelrigg",
+  "59e0e9697949106a": "Teleskopriggar",
+  "272965a313e1710a": "Olika riggar är konfigurerade",
+  "fbae09bbc7f954b0": "Välj en miljö för att redigera dess teleskopriggar.",
+  "9675766c67686457": "Rigg-ID",
+  "f57c2b80e263c4fb": "URL till NINA Advanced API",
+  "5fc71ff47ea9de2f": "RTSP-URL för pirens kamera",
+  "5ba365c411767739": "Valfritt. Håll strömmen privat; T3 förmedlar den via autentiserad åtkomst.",
+  "6900922540417fd0": "Rigg-ID:n måste vara unika.",
+  "68cd1b6ec5c9d192": "Spara rigg",
+  "b12fbc128739f2db": "Lägg till rigg",
+  "2ed184fb1c9b569b": "Anslut varje teleskop till dess NINA Advanced API. Agenter väljer uttryckligen en rigg innan de flyttar maskinvara eller kör en sekvens.",
+  "7be451d17529e183": "Inga teleskopriggar är konfigurerade."
 }

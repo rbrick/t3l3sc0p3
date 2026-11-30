@@ -47,6 +47,7 @@ const FilterWheelInfo = Schema.Struct({
 });
 
 const SafetyMonitorInfo = Schema.Struct({ ...Device, IsSafe: Schema.optional(Schema.Boolean) });
+const isObservatoryDriverError = Schema.is(ObservatoryDriverError);
 
 export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
   const http = yield* HttpClient.HttpClient;
@@ -99,7 +100,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     call(operation, path).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(schema)),
       Effect.mapError((error) =>
-        error instanceof ObservatoryDriverError
+        isObservatoryDriverError(error)
           ? error
           : new ObservatoryDriverError({
               operation,
@@ -118,44 +119,42 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     },
     { concurrency: "unbounded" },
   ).pipe(
-    Effect.map(
-      ({ mount, camera, filterWheel, safety }): ObservatoryStatus => ({
-        driver: "NINA",
-        site: mount.Connected
-          ? {
-              latitudeDeg: mount.SiteLatitude,
-              longitudeDeg: mount.SiteLongitude,
-              elevationM: mount.SiteElevation,
-            }
-          : undefined,
-        mount: {
-          connected: mount.Connected,
-          raDeg: mount.RightAscension * 15,
-          decDeg: mount.Declination,
-          altitudeDeg: mount.Altitude,
-          azimuthDeg: mount.Azimuth,
-          sideOfPier:
-            mount.SideOfPier === "pierEast"
-              ? "east"
-              : mount.SideOfPier === "pierWest"
-                ? "west"
-                : "unknown",
-          parked: mount.AtPark,
-          tracking: mount.TrackingEnabled,
-          slewing: mount.Slewing,
-        },
-        camera: {
-          connected: camera.Connected,
-          name: camera.Name ?? "",
-          temperatureC: camera.Temperature,
-          exposing: camera.IsExposing ?? false,
-        },
-        filters: filterWheel.Connected
-          ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
-          : [],
-        safe: safety.Connected ? safety.IsSafe : undefined,
-      }),
-    ),
+    Effect.map(({ mount, camera, filterWheel, safety }): ObservatoryStatus => ({
+      driver: "NINA",
+      site: mount.Connected
+        ? {
+            latitudeDeg: mount.SiteLatitude,
+            longitudeDeg: mount.SiteLongitude,
+            elevationM: mount.SiteElevation,
+          }
+        : undefined,
+      mount: {
+        connected: mount.Connected,
+        raDeg: mount.RightAscension * 15,
+        decDeg: mount.Declination,
+        altitudeDeg: mount.Altitude,
+        azimuthDeg: mount.Azimuth,
+        sideOfPier:
+          mount.SideOfPier === "pierEast"
+            ? "east"
+            : mount.SideOfPier === "pierWest"
+              ? "west"
+              : "unknown",
+        parked: mount.AtPark,
+        tracking: mount.TrackingEnabled,
+        slewing: mount.Slewing,
+      },
+      camera: {
+        connected: camera.Connected,
+        name: camera.Name ?? "",
+        temperatureC: camera.Temperature,
+        exposing: camera.IsExposing ?? false,
+      },
+      filters: filterWheel.Connected
+        ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
+        : [],
+      safe: safety.Connected ? safety.IsSafe : undefined,
+    })),
     Effect.withSpan("NinaDriver.status"),
   );
 
@@ -181,27 +180,31 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     name: "NINA",
     sequencing: "templates",
     status,
-    mount: (action) => mount(action).pipe(Effect.map(String)),
+    mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
     listTemplates: read("list templates", "/sequence/list-available", Schema.Array(Schema.String)),
     readSequence: call("read sequence", "/sequence/state"),
-    prepareSequence: ({ template, target, edits }) =>
-      Effect.gen(function* () {
-        yield* call("load template", "/sequence/load", { sequenceName: template });
-        yield* call("set target", "/sequence/set-target", {
-          name: target.name,
-          ra: target.raDeg,
-          dec: target.decDeg,
-          rotation: 0,
-          index: 0,
+    prepareSequence: Effect.fn("ObservatoryDriver.prepareSequence")(function* ({
+      template,
+      target,
+      edits,
+    }) {
+      yield* call("load template", "/sequence/load", { sequenceName: template });
+      yield* call("set target", "/sequence/set-target", {
+        name: target.name,
+        ra: target.raDeg,
+        dec: target.decDeg,
+        rotation: 0,
+        index: 0,
+      });
+      for (const edit of edits) {
+        yield* call(`edit ${edit.path}`, "/sequence/edit", {
+          path: edit.path,
+          value: edit.value,
         });
-        for (const edit of edits) {
-          yield* call(`edit ${edit.path}`, "/sequence/edit", {
-            path: edit.path,
-            value: edit.value,
-          });
-        }
-      }),
-    runSequence: (action) =>
+      }
+    }),
+    runSequence: Effect.fn("ObservatoryDriver.runSequence")((action) =>
       call(`${action} sequence`, `/sequence/${action}`).pipe(Effect.asVoid),
+    ),
   });
 });

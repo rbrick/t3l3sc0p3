@@ -1407,6 +1407,14 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
 });
 
+export const ObservatoryRig = Schema.Struct({
+  id: TrimmedString.check(Schema.isMinLength(1)),
+  name: TrimmedString.check(Schema.isMinLength(1)),
+  ninaUrl: TrimmedString.check(Schema.isMinLength(1)),
+  pierCameraRtspUrl: Schema.optionalKey(TrimmedString.check(Schema.isMinLength(1))),
+});
+export type ObservatoryRig = typeof ObservatoryRig.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1447,6 +1455,10 @@ export const ServerSettings = Schema.Struct({
   enablePreviewTunnel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** NINA's Advanced API origin, such as `http://imaging-pc:1888`. Empty turns observatory tools off. */
   observatoryNinaUrl: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Named telescope rigs. When populated, agents must select a rig before controlling hardware. */
+  observatoryRigs: Schema.Array(ObservatoryRig).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   cloudSpeechCredentials: CloudSpeechCredentials.pipe(
     Schema.withDecodingDefault(Effect.succeed({ openai: "", xai: "", openrouter: "" })),
   ),
@@ -1918,6 +1930,7 @@ export const ServerSettingsPatch = Schema.Struct({
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),
   observatoryNinaUrl: Schema.optionalKey(TrimmedString),
+  observatoryRigs: Schema.optionalKey(Schema.Array(ObservatoryRig)),
   cloudSpeechCredentials: Schema.optionalKey(
     Schema.Struct({
       openai: Schema.optionalKey(SettingsSecretValue),
@@ -2082,7 +2095,8 @@ export function requiredScopesForServerSettingsPatch(
     if (
       key === "requireConnectDeviceApproval" ||
       key === "enablePreviewTunnel" ||
-      key === "observatoryNinaUrl"
+      key === "observatoryNinaUrl" ||
+      key === "observatoryRigs"
     ) {
       changesAccess = true;
     } else if (

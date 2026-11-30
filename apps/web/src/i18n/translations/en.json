@@ -13051,5 +13051,18 @@
   "95435f0b59cb2193": "Audio preview",
   "4a12506938295127": "Enter the {field} first.",
   "5807c08e225c6b3d": "Download",
-  "0d50b5bfe7151ece": "Could not download file"
+  "0d50b5bfe7151ece": "Could not download file",
+  "36e9665bf024eabb": "Widefield rig",
+  "59e0e9697949106a": "Telescope rigs",
+  "272965a313e1710a": "Different rigs are configured",
+  "fbae09bbc7f954b0": "Select one environment to edit its telescope rigs.",
+  "9675766c67686457": "Rig ID",
+  "f57c2b80e263c4fb": "NINA Advanced API URL",
+  "5fc71ff47ea9de2f": "Pier camera RTSP URL",
+  "5ba365c411767739": "Optional. Keep this stream private; T3 will proxy it through authenticated access.",
+  "6900922540417fd0": "Rig IDs must be unique.",
+  "68cd1b6ec5c9d192": "Save rig",
+  "b12fbc128739f2db": "Add rig",
+  "2ed184fb1c9b569b": "Connect each telescope to its NINA Advanced API. Agents select a rig explicitly before moving hardware or running a sequence.",
+  "7be451d17529e183": "No telescope rigs configured."
 }

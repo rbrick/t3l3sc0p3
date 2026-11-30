@@ -13038,5 +13038,18 @@
   "95435f0b59cb2193": "Vista previa de audio",
   "4a12506938295127": "Introduce primero {field}.",
   "5807c08e225c6b3d": "Descargar",
-  "0d50b5bfe7151ece": "No se pudo descargar el archivo"
+  "0d50b5bfe7151ece": "No se pudo descargar el archivo",
+  "36e9665bf024eabb": "Equipo de campo amplio",
+  "59e0e9697949106a": "Equipos de telescopio",
+  "272965a313e1710a": "Hay equipos diferentes configurados",
+  "fbae09bbc7f954b0": "Selecciona un entorno para editar sus equipos de telescopio.",
+  "9675766c67686457": "ID del equipo",
+  "f57c2b80e263c4fb": "URL de NINA Advanced API",
+  "5fc71ff47ea9de2f": "URL RTSP de la cámara del muelle",
+  "5ba365c411767739": "Opcional. Mantén esta transmisión privada; T3 la canalizará mediante acceso autenticado.",
+  "6900922540417fd0": "Los ID de equipo deben ser únicos.",
+  "68cd1b6ec5c9d192": "Guardar equipo",
+  "b12fbc128739f2db": "Añadir equipo",
+  "2ed184fb1c9b569b": "Conecta cada telescopio a su NINA Advanced API. Los agentes seleccionan un equipo explícitamente antes de mover el hardware o ejecutar una secuencia.",
+  "7be451d17529e183": "No hay equipos de telescopio configurados."
 }

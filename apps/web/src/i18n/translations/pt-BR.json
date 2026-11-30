@@ -13043,5 +13043,18 @@
   "95435f0b59cb2193": "Prévia de áudio",
   "4a12506938295127": "Informe primeiro {field}.",
   "5807c08e225c6b3d": "Baixar",
-  "0d50b5bfe7151ece": "Não foi possível baixar o arquivo"
+  "0d50b5bfe7151ece": "Não foi possível baixar o arquivo",
+  "36e9665bf024eabb": "Equipamento de campo amplo",
+  "59e0e9697949106a": "Equipamentos de telescópio",
+  "272965a313e1710a": "Há equipamentos diferentes configurados",
+  "fbae09bbc7f954b0": "Selecione um ambiente para editar seus equipamentos de telescópio.",
+  "9675766c67686457": "ID do equipamento",
+  "f57c2b80e263c4fb": "URL da NINA Advanced API",
+  "5fc71ff47ea9de2f": "URL RTSP da câmera do píer",
+  "5ba365c411767739": "Opcional. Mantenha esta transmissão privada; o T3 fará o proxy por acesso autenticado.",
+  "6900922540417fd0": "Os IDs dos equipamentos devem ser exclusivos.",
+  "68cd1b6ec5c9d192": "Salvar equipamento",
+  "b12fbc128739f2db": "Adicionar equipamento",
+  "2ed184fb1c9b569b": "Conecte cada telescópio à sua NINA Advanced API. Os agentes selecionam explicitamente um equipamento antes de mover o hardware ou executar uma sequência.",
+  "7be451d17529e183": "Nenhum equipamento de telescópio configurado."
 }
