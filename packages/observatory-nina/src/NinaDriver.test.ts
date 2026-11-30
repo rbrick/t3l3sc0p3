@@ -9,9 +9,12 @@ const ok = (Response: unknown) => ({ Response, Error: "", StatusCode: 200, Succe
 
 const fakeNina = (routes: Record<string, { status?: number; body: unknown }>) => {
   const requests: Array<URL> = [];
+  const bodies: Array<string> = [];
   const client = HttpClient.make((request, url) =>
     Effect.sync(() => {
       requests.push(url);
+      if (request.body._tag === "Uint8Array")
+        bodies.push(new TextDecoder().decode(request.body.body));
       const route = routes[url.pathname.replace("/v2/api", "")];
       return HttpClientResponse.fromWeb(
         request,
@@ -21,13 +24,14 @@ const fakeNina = (routes: Record<string, { status?: number; body: unknown }>) =>
       );
     }),
   );
-  return { client, requests };
+  return { client, requests, bodies };
 };
 
 const driverWith = (routes: Parameters<typeof fakeNina>[0]) => {
   const nina = fakeNina(routes);
   return {
     requests: nina.requests,
+    bodies: nina.bodies,
     driver: NinaDriver.make("http://imaging-pc:1888/").pipe(
       Effect.provideService(HttpClient.HttpClient, nina.client),
     ),
@@ -104,23 +108,46 @@ describe("NinaDriver", () => {
     }),
   );
 
-  it.effect("loads the template, sets the target, then applies edits in order", () =>
+  const sequence = {
+    name: "M42 RGB",
+    target: { name: "M42", raDeg: 83.8221, decDeg: -5.3911 },
+    exposures: [{ filter: "R", exposureSec: 120, count: 10 }],
+    autofocus: true,
+    center: true,
+    park: true,
+  };
+  const wheel = {
+    "/equipment/filterwheel/info": {
+      body: ok({ Connected: true, AvailableFilters: [{ Name: "L" }, { Name: "R" }] }),
+    },
+  };
+
+  it.effect("loads a generated sequence with the filter wheel's own positions", () =>
     Effect.gen(function* () {
-      const { driver, requests } = driverWith({
-        "/sequence/load": { body: ok("Sequence updated") },
-        "/sequence/set-target": { body: ok("Target updated") },
-        "/sequence/edit": { body: ok("Updated setting") },
+      const { driver, requests, bodies } = driverWith({
+        ...wheel,
+        "/sequence/load": { body: ok("Sequence loaded") },
       });
-      yield* (yield* driver).prepareSequence({
-        template: "RGB-Template",
-        target: { name: "M42", raDeg: 83.8, decDeg: -5.4 },
-        edits: [{ path: "Imaging-Items-0-Items-2-ExposureTime", value: "120" }],
-      });
-      expect(requests.map((url) => `${url.pathname}?${url.searchParams}`)).toEqual([
-        "/v2/api/sequence/load?sequenceName=RGB-Template",
-        "/v2/api/sequence/set-target?name=M42&ra=83.8&dec=-5.4&rotation=0&index=0",
-        "/v2/api/sequence/edit?path=Imaging-Items-0-Items-2-ExposureTime&value=120",
+      yield* (yield* driver).loadSequence(sequence);
+      expect(requests.map((url) => url.pathname)).toEqual([
+        "/v2/api/equipment/filterwheel/info",
+        "/v2/api/sequence/load",
       ]);
+      expect(bodies[0]).toContain('"_name": "R"');
+      expect(bodies[0]).toContain('"_position": 1');
+    }),
+  );
+
+  it.effect("refuses a sequence naming a filter NINA does not have", () =>
+    Effect.gen(function* () {
+      const { driver, requests } = driverWith(wheel);
+      const error = yield* (yield* driver)
+        .loadSequence({ ...sequence, exposures: [{ filter: "Ha", exposureSec: 300, count: 4 }] })
+        .pipe(Effect.flip);
+      expect(error.reason).toBe("refused");
+      expect(error.message).toContain("no Ha");
+      expect(error.message).toContain("L, R");
+      expect(requests).toHaveLength(1);
     }),
   );
 

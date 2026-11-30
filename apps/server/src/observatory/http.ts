@@ -1,9 +1,11 @@
 import {
   AuthAccessWriteScope,
+  AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
   type ObservatoryStatus,
 } from "@t3tools/contracts";
+import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
@@ -86,6 +88,44 @@ export const layer = HttpApiBuilder.group(
           // Only someone who can change these settings needs to see install paths on the host.
           yield* requireEnvironmentScope(AuthAccessWriteScope);
           return { paths: yield* observatory.detect(args.query.provider) };
+        }),
+      )
+      .handle(
+        "sequence",
+        Effect.fn("environment.observatory.sequence")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          const command = args.payload;
+          return yield* (
+            command.action === "load"
+              ? observatory.loadSequence({ saved: command.name })
+              : observatory.driver.pipe(
+                  Effect.tap((driver) =>
+                    command.action === "start"
+                      ? driver.status.pipe(
+                          Effect.flatMap((status) =>
+                            status.safe === false
+                              ? Effect.fail(
+                                  new ObservatoryDriverError({
+                                    operation: "start sequence",
+                                    reason: "refused",
+                                    detail: "The safety monitor reports unsafe conditions.",
+                                  }),
+                                )
+                              : Effect.void,
+                          ),
+                        )
+                      : Effect.void,
+                  ),
+                  Effect.flatMap((driver) => driver.runSequence(command.action)),
+                )
+          ).pipe(
+            Effect.as({ ok: true } as const),
+            Effect.catchTags({
+              ObservatoryDriverError: (error) =>
+                Effect.succeed({ ok: false, detail: error.detail } as const),
+            }),
+          );
         }),
       );
   }),

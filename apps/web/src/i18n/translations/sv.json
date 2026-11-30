@@ -13105,5 +13105,13 @@
   "832563c77532e712": "Pelarkamera",
   "eeeaf19ec823ac44": "Valfri RTSP-adress till en kamera som bevakar riggen. Adressen stannar på den här datorn; tittare får videon via T3.",
   "be839737007dc964": "Den här datorn är en teleskoprigg. T3 styr den via NINA, så att agenter och alla anslutna T3-appar kan kontrollera den, planera nätter och köra sekvenser.",
-  "ea53f6a7b9064130": "Sök"
+  "ea53f6a7b9064130": "Sök",
+  "8f36bc755e61582c": "Det gick inte att nå riggen.",
+  "426054ed1563e3fa": "Sekvensen har startats.",
+  "64126f56536ebc57": "Sekvensen har stoppats.",
+  "1547e5e8a691d40a": "Läs in {name} i NINA",
+  "8c667c8c87ccf202": "{name} är inläst i NINA. Starta den när riggen är redo.",
+  "eaec50b0e4f01ce9": "Sekvenser",
+  "7a4e5e17bc86fd03": "Starta",
+  "abdb6ea1489092c1": "Inga sparade sekvenser än. Be en agent planera ett mål och spara sekvensen, så visas den här."
 }

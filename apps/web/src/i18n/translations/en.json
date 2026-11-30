@@ -13106,5 +13106,13 @@
   "832563c77532e712": "Pier camera",
   "eeeaf19ec823ac44": "Optional RTSP address of a camera watching the rig. The address stays on this computer; viewers get the video through T3.",
   "be839737007dc964": "This computer is a telescope rig. T3 runs it through NINA, so agents and every connected T3 app can check it, plan nights, and run sequences.",
-  "ea53f6a7b9064130": "Find"
+  "ea53f6a7b9064130": "Find",
+  "8f36bc755e61582c": "The rig could not be reached.",
+  "426054ed1563e3fa": "Sequence started.",
+  "64126f56536ebc57": "Sequence stopped.",
+  "1547e5e8a691d40a": "Load {name} into NINA",
+  "8c667c8c87ccf202": "{name} is loaded in NINA. Start it when the rig is ready.",
+  "eaec50b0e4f01ce9": "Sequences",
+  "7a4e5e17bc86fd03": "Start",
+  "abdb6ea1489092c1": "No saved sequences yet. Ask an agent to plan a target and save the sequence, and it appears here."
 }

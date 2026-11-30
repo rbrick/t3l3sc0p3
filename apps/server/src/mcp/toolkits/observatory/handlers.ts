@@ -30,41 +30,23 @@ const withDriver = <A, E, R>(
     Effect.flatMap(use),
   );
 
-const requireTemplates = (driver: { readonly name: string; readonly sequencing: string }) =>
-  driver.sequencing === "templates"
-    ? Effect.void
-    : Effect.fail(
-        new OrchestratorMcpFailure({
-          code: "capability_denied",
-          message: `${driver.name} has no sequencer to load templates into.`,
-        }),
-      );
-
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
   t3_observatory_status: McpToolAccess.reads(() =>
     Effect.all({
       driver: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.driver)),
+      settings: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.settings)),
       pierCamera: PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
     }).pipe(
-      Effect.flatMap(({ driver, pierCamera }) =>
-        Effect.all({
-          status: driver.status,
-          templates:
-            driver.sequencing === "templates"
-              ? driver.listTemplates
-              : Effect.succeed<ReadonlyArray<string>>([]),
-          sequencing: Effect.succeed(driver.sequencing),
-          pierCamera: Effect.succeed(pierCamera),
-        }),
+      Effect.flatMap(({ driver, settings, pierCamera }) =>
+        driver.status.pipe(Effect.map((status) => ({ status, settings, pierCamera }))),
       ),
-      Effect.map(({ status, templates, sequencing, pierCamera }) => ({
+      Effect.map(({ status, settings, pierCamera }) => ({
         driver: status.driver,
         devices: status.devices,
         pierCamera: {
           state: pierCamera.state,
           ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
         },
-        sequencing,
         ...(status.site === undefined ? {} : { site: status.site }),
         mount: status.mount,
         camera: {
@@ -77,7 +59,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
         },
         filters: status.filters,
         ...(status.safe === undefined ? {} : { safe: status.safe }),
-        templates,
+        savedSequences: settings.sequences.map((sequence) => sequence.name),
       })),
       Effect.mapError(toFailure),
     ),
@@ -147,29 +129,31 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
   ),
 
   t3_observatory_sequence_read: McpToolAccess.reads(() =>
-    withDriver((driver) => requireTemplates(driver).pipe(Effect.andThen(driver.readSequence))).pipe(
+    withDriver((driver) => driver.readSequence).pipe(
       Effect.map((sequence) => ({ sequence })),
       Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
     ),
   ),
 
-  t3_observatory_sequence_prepare: McpToolAccess.actsAsCaller(({ template, target, edits }) =>
+  t3_observatory_sequence_load: McpToolAccess.actsAsCaller(({ saved, sequence, save }) =>
     Effect.gen(function* () {
+      if ((saved === undefined) === (sequence === undefined)) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Give exactly one of `saved` or `sequence`.",
+        });
+      }
       const observatory = yield* Observatory.Observatory;
-      const driver = yield* observatory.driver;
-      yield* requireTemplates(driver);
-      yield* driver.prepareSequence({ template, target, edits: edits ?? [] });
-    }).pipe(
-      Effect.as({ prepared: true }),
-      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
-    ),
+      const loaded = yield* observatory.loadSequence(sequence ?? { saved: saved ?? "" });
+      if (save === true && sequence !== undefined) yield* observatory.saveSequence(sequence);
+      return { loaded: loaded.name };
+    }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
   t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action }) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
       const driver = yield* observatory.driver;
-      yield* requireTemplates(driver);
       if (action === "start" && (yield* driver.status).safe === false) {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",

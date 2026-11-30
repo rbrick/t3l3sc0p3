@@ -13098,5 +13098,13 @@
   "832563c77532e712": "Caméra de pilier",
   "eeeaf19ec823ac44": "Adresse RTSP facultative d'une caméra qui surveille l'installation. L'adresse reste sur cet ordinateur ; les spectateurs reçoivent la vidéo via T3.",
   "be839737007dc964": "Cet ordinateur est une installation de télescope. T3 la pilote via NINA, pour que les agents et chaque app T3 connectée puissent la vérifier, planifier des nuits et lancer des séquences.",
-  "ea53f6a7b9064130": "Rechercher"
+  "ea53f6a7b9064130": "Rechercher",
+  "8f36bc755e61582c": "Impossible de joindre l'installation.",
+  "426054ed1563e3fa": "Séquence démarrée.",
+  "64126f56536ebc57": "Séquence arrêtée.",
+  "1547e5e8a691d40a": "Charger {name} dans NINA",
+  "8c667c8c87ccf202": "{name} est chargée dans NINA. Démarrez-la quand l'installation est prête.",
+  "eaec50b0e4f01ce9": "Séquences",
+  "7a4e5e17bc86fd03": "Démarrer",
+  "abdb6ea1489092c1": "Aucune séquence enregistrée pour l'instant. Demandez à un agent de planifier une cible et d'enregistrer la séquence : elle apparaîtra ici."
 }

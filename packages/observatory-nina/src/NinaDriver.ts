@@ -12,6 +12,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
+import { toNinaSequenceJson } from "./NinaSequence.ts";
+
 /** Every Advanced API v2 response, success or not, comes in this envelope. */
 const Envelope = Schema.Struct({
   Response: Schema.Unknown,
@@ -67,48 +69,52 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
   const http = yield* HttpClient.HttpClient;
   const root = `${baseUrl.replace(/\/+$/, "")}/v2/api`;
 
+  const send = (operation: string, request: HttpClientRequest.HttpClientRequest) =>
+    http.execute(request).pipe(
+      Effect.timeout("30 seconds"),
+      Effect.mapError(
+        (error) =>
+          new ObservatoryDriverError({
+            operation,
+            reason: "unreachable",
+            detail: `NINA did not answer at ${baseUrl} (${String(error)})`,
+          }),
+      ),
+      // NINA reports refusals (mount parked, sequence running) as 4xx with an envelope.
+      Effect.flatMap((response) =>
+        HttpClientResponse.schemaBodyJson(Envelope)(response).pipe(
+          Effect.mapError(
+            () =>
+              new ObservatoryDriverError({
+                operation,
+                reason: "unreachable",
+                detail: `NINA answered HTTP ${response.status} without an Advanced API body. Is the Advanced API plugin installed and on v2?`,
+              }),
+          ),
+        ),
+      ),
+      Effect.flatMap((envelope) =>
+        envelope.Success
+          ? Effect.succeed(envelope.Response)
+          : Effect.fail(
+              new ObservatoryDriverError({
+                operation,
+                reason: "refused",
+                detail: envelope.Error || "NINA refused the request",
+              }),
+            ),
+      ),
+    );
+
   const call = (
     operation: string,
     path: string,
     params: Record<string, string | number | boolean> = {},
   ) =>
-    http
-      .execute(HttpClientRequest.get(`${root}${path}`).pipe(HttpClientRequest.setUrlParams(params)))
-      .pipe(
-        Effect.timeout("30 seconds"),
-        Effect.mapError(
-          (error) =>
-            new ObservatoryDriverError({
-              operation,
-              reason: "unreachable",
-              detail: `NINA did not answer at ${baseUrl} (${String(error)})`,
-            }),
-        ),
-        // NINA reports refusals (mount parked, sequence running) as 4xx with an envelope.
-        Effect.flatMap((response) =>
-          HttpClientResponse.schemaBodyJson(Envelope)(response).pipe(
-            Effect.mapError(
-              () =>
-                new ObservatoryDriverError({
-                  operation,
-                  reason: "unreachable",
-                  detail: `NINA answered HTTP ${response.status} without an Advanced API body. Is the Advanced API plugin installed and on v2?`,
-                }),
-            ),
-          ),
-        ),
-        Effect.flatMap((envelope) =>
-          envelope.Success
-            ? Effect.succeed(envelope.Response)
-            : Effect.fail(
-                new ObservatoryDriverError({
-                  operation,
-                  reason: "refused",
-                  detail: envelope.Error || "NINA refused the request",
-                }),
-              ),
-        ),
-      );
+    send(
+      operation,
+      HttpClientRequest.get(`${root}${path}`).pipe(HttpClientRequest.setUrlParams(params)),
+    );
 
   const read = <A, I>(operation: string, path: string, schema: Schema.Codec<A, I>) =>
     call(operation, path).pipe(
@@ -218,31 +224,34 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
 
   return ObservatoryDriver.of({
     name: "NINA",
-    sequencing: "templates",
     ping: read("ping", "/version", Schema.String).pipe(Effect.asVoid),
     status,
     mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
-    listTemplates: read("list templates", "/sequence/list-available", Schema.Array(Schema.String)),
     readSequence: call("read sequence", "/sequence/state"),
-    prepareSequence: Effect.fn("ObservatoryDriver.prepareSequence")(function* ({
-      template,
-      target,
-      edits,
-    }) {
-      yield* call("load template", "/sequence/load", { sequenceName: template });
-      yield* call("set target", "/sequence/set-target", {
-        name: target.name,
-        ra: target.raDeg,
-        dec: target.decDeg,
-        rotation: 0,
-        index: 0,
-      });
-      for (const edit of edits) {
-        yield* call(`edit ${edit.path}`, "/sequence/edit", {
-          path: edit.path,
-          value: edit.value,
+    loadSequence: Effect.fn("ObservatoryDriver.loadSequence")(function* (sequence) {
+      const wheel = yield* read("read filters", "/equipment/filterwheel/info", FilterWheelInfo);
+      const filters = (wheel.AvailableFilters ?? []).map((filter, position) => ({
+        name: filter.Name,
+        position,
+      }));
+      const missing = sequence.exposures.flatMap((row) =>
+        row.filter !== undefined && !filters.some((filter) => filter.name === row.filter)
+          ? [row.filter]
+          : [],
+      );
+      if (missing.length > 0) {
+        return yield* new ObservatoryDriverError({
+          operation: "load sequence",
+          reason: "refused",
+          detail: `NINA's filter wheel has no ${missing.join(", ")}. Its filters: ${filters.map((filter) => filter.name).join(", ") || "none"}.`,
         });
       }
+      yield* send(
+        "load sequence",
+        HttpClientRequest.post(`${root}/sequence/load`).pipe(
+          HttpClientRequest.bodyText(toNinaSequenceJson(sequence, filters), "application/json"),
+        ),
+      );
     }),
     runSequence: Effect.fn("ObservatoryDriver.runSequence")((action) =>
       call(`${action} sequence`, `/sequence/${action}`).pipe(Effect.asVoid),

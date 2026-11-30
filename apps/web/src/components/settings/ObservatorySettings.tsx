@@ -2,7 +2,11 @@ import { useState } from "react";
 import { T, useGT } from "gt-react";
 import { SearchIcon } from "lucide-react";
 import { detectObservatoryProvider } from "@t3tools/client-runtime/observatory/status";
-import { AuthAccessWriteScope, type ObservatorySettings as Settings } from "@t3tools/contracts";
+import {
+  AuthAccessWriteScope,
+  AuthOrchestrationOperateScope,
+  type ObservatorySettings as Settings,
+} from "@t3tools/contracts";
 
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
@@ -11,6 +15,7 @@ import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { ObservatoryCameraPreview } from "../observatory/ObservatoryCameraPreview";
 import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
+import { ObservatorySequences } from "../observatory/ObservatorySequences";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import {
@@ -74,6 +79,8 @@ export function ObservatorySettings() {
   const environmentId =
     connectedEnvironments.length === 1 ? connectedEnvironments[0]!.environmentId : null;
   const canWrite = environmentId !== null && writable.has(environmentId);
+  const operable = useEnvironmentsWithScope(connectedEnvironments, AuthOrchestrationOperateScope);
+  const canOperate = environmentId !== null && operable.has(environmentId);
   const prepared = usePreparedConnection(environmentId);
   const [find, setFind] = useState<FindState>("idle");
 
@@ -223,6 +230,17 @@ export function ObservatorySettings() {
       {usesNina || hasCamera ? (
         <div className="grid gap-3 px-2 pt-1 pb-3 lg:grid-cols-2">
           {usesNina ? <ObservatoryRigStatusView environmentId={environmentId} /> : null}
+          {usesNina ? (
+            <ObservatorySequences
+              environmentId={environmentId}
+              sequences={observatory.sequences}
+              canOperate={canOperate}
+              canEdit={canWrite}
+              onDelete={(name) =>
+                save({ sequences: observatory.sequences.filter((saved) => saved.name !== name) })
+              }
+            />
+          ) : null}
           {hasCamera ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
         </div>
       ) : null}

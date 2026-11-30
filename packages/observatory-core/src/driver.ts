@@ -73,33 +73,38 @@ export type MountAction =
   | { readonly action: "stop" }
   | { readonly action: "slew"; readonly target: Target; readonly center: boolean };
 
-export interface SequenceEdit {
-  /** A driver-specific path into the loaded sequence, as `readSequence` shows it. */
-  readonly path: string;
-  readonly value: string;
+/** One target's imaging run, independent of any control program's sequence format. */
+export interface ImagingSequence {
+  readonly name: string;
+  readonly target: Target & { readonly positionAngleDeg?: number };
+  readonly exposures: ReadonlyArray<{
+    readonly filter?: string;
+    readonly exposureSec: number;
+    readonly count: number;
+    readonly gain?: number;
+    readonly binning?: number;
+  }>;
+  readonly coolToC?: number;
+  readonly autofocus: boolean;
+  readonly center: boolean;
+  readonly ditherEvery?: number;
+  readonly park: boolean;
 }
 
-/**
- * One control backend (NINA, Ekos, INDI, ASCOM Alpaca, ASIAIR). Backends without a sequencer
- * declare `sequencing: "none"`; the server then refuses sequence work instead of emulating it.
- */
+/** One control backend (NINA today; Ekos, INDI, ASCOM Alpaca or ASIAIR would each be one more). */
 export class ObservatoryDriver extends Context.Service<
   ObservatoryDriver,
   {
     readonly name: string;
-    readonly sequencing: "templates" | "none";
     /** Succeeds once the control software answers; fails `unreachable` while it is down. */
     readonly ping: Effect.Effect<void, ObservatoryDriverError>;
     readonly status: Effect.Effect<ObservatoryStatus, ObservatoryDriverError>;
     readonly mount: (action: MountAction) => Effect.Effect<string, ObservatoryDriverError>;
-    readonly listTemplates: Effect.Effect<ReadonlyArray<string>, ObservatoryDriverError>;
     readonly readSequence: Effect.Effect<unknown, ObservatoryDriverError>;
-    /** Loads `template`, points it at `target`, then applies `edits` in order. Does not start it. */
-    readonly prepareSequence: (input: {
-      readonly template: string;
-      readonly target: Target;
-      readonly edits: ReadonlyArray<SequenceEdit>;
-    }) => Effect.Effect<void, ObservatoryDriverError>;
+    /** Replaces the loaded sequence with `sequence`, built in the backend's own format. Does not start it. */
+    readonly loadSequence: (
+      sequence: ImagingSequence,
+    ) => Effect.Effect<void, ObservatoryDriverError>;
     readonly runSequence: (action: "start" | "stop") => Effect.Effect<void, ObservatoryDriverError>;
   }
 >()("@t3tools/observatory-core/driver/ObservatoryDriver") {}

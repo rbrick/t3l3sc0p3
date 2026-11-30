@@ -1,4 +1,8 @@
-import type { ObservatoryProviderKind, ObservatorySettings } from "@t3tools/contracts";
+import type {
+  ObservatoryProviderKind,
+  ObservatorySequence,
+  ObservatorySettings,
+} from "@t3tools/contracts";
 import { type ObservatoryDriver, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -26,6 +30,14 @@ export class Observatory extends Context.Service<
     readonly settings: Effect.Effect<ObservatorySettings, ObservatoryDriverError>;
     /** The control software's driver, started first when auto-start allows it. */
     readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    /** Adds the sequence, or replaces the saved one with the same name. */
+    readonly saveSequence: (
+      sequence: ObservatorySequence,
+    ) => Effect.Effect<void, ObservatoryDriverError>;
+    /** Loads a sequence into the control software without starting it. */
+    readonly loadSequence: (
+      sequence: ObservatorySequence | { readonly saved: string },
+    ) => Effect.Effect<ObservatorySequence, ObservatoryDriverError>;
     /** Where a provider's software is installed on this host, best first. */
     readonly detect: (
       kind: Exclude<ObservatoryProviderKind, "none">,
@@ -113,9 +125,53 @@ export const make = Effect.gen(function* () {
     return yield* starting.withPermits(1)(startAndConnect(provider, current));
   }).pipe(Effect.withSpan("Observatory.driver"));
 
+  const settingsUnavailable = () =>
+    new ObservatoryDriverError({
+      operation: "save sequence",
+      reason: "notConfigured",
+      detail: "Server settings could not be saved.",
+    });
+
+  const saveSequence = Effect.fn("Observatory.saveSequence")(function* (
+    sequence: ObservatorySequence,
+  ) {
+    const current = yield* settings;
+    yield* serverSettings
+      .updateSettings({
+        observatory: {
+          ...current,
+          sequences: [
+            ...current.sequences.filter((saved) => saved.name !== sequence.name),
+            sequence,
+          ],
+        },
+      })
+      .pipe(Effect.mapError(settingsUnavailable));
+  });
+
+  const loadSequence = Effect.fn("Observatory.loadSequence")(function* (
+    input: ObservatorySequence | { readonly saved: string },
+  ) {
+    const sequence =
+      "saved" in input
+        ? (yield* settings).sequences.find((saved) => saved.name === input.saved)
+        : input;
+    if (sequence === undefined) {
+      return yield* new ObservatoryDriverError({
+        operation: "load sequence",
+        reason: "refused",
+        detail: `No saved sequence is named "${"saved" in input ? input.saved : ""}".`,
+      });
+    }
+    yield* (yield* driver).loadSequence(sequence);
+    return sequence;
+  });
+
   return Observatory.of({
     settings,
     driver,
+    saveSequence,
+    loadSequence,
     detect: Effect.fn("Observatory.detect")((kind) => providers[kind].detect),
     http,
   });

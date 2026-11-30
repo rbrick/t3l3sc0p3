@@ -1,4 +1,8 @@
-import { OrchestratorMcpEnvironmentTarget, OrchestratorMcpFailure } from "@t3tools/contracts";
+import {
+  ObservatorySequence,
+  OrchestratorMcpEnvironmentTarget,
+  OrchestratorMcpFailure,
+} from "@t3tools/contracts";
 import { Target } from "@t3tools/observatory-core/target";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
@@ -38,7 +42,7 @@ const FilterRequest = Schema.Struct({
 const StatusTool = Tool.make("t3_observatory_status", {
   ...shared,
   description:
-    "Read a host's telescope rig (each T3 environment is one rig): which devices are connected, mount position and park state, camera, filter names, safety monitor, site, pier camera, and the sequence templates the control software can load. Starts the control software if it is set to start automatically. Call before planning or moving anything.",
+    "Read a host's telescope rig (each T3 environment is one rig): which devices are connected, mount position and park state, camera, filter names, safety monitor, site, pier camera, and the names of saved sequences. Starts the control software if it is set to start automatically. Call before planning or moving anything.",
   parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
   success: Schema.Struct({
     driver: Schema.String,
@@ -49,7 +53,6 @@ const StatusTool = Tool.make("t3_observatory_status", {
       state: Schema.Literals(["notConfigured", "online", "offline"]),
       detail: Schema.optionalKey(Schema.String),
     }),
-    sequencing: Schema.Literals(["templates", "none"]),
     site: Schema.optionalKey(Site),
     mount: Schema.Struct({
       connected: Schema.Boolean,
@@ -72,7 +75,7 @@ const StatusTool = Tool.make("t3_observatory_status", {
     safe: Schema.optionalKey(
       Schema.Boolean.annotate({ description: "Absent when no safety monitor is connected." }),
     ),
-    templates: Schema.Array(Schema.String),
+    savedSequences: Schema.Array(Schema.String),
   }),
 })
   .annotate(Tool.Readonly, true)
@@ -127,33 +130,32 @@ const PlanTool = Tool.make("t3_observatory_plan", {
 const SequenceReadTool = Tool.make("t3_observatory_sequence_read", {
   ...shared,
   description:
-    "Read the sequence loaded in the control software as its native tree. Use it after `t3_observatory_sequence_prepare` loads a template to find the paths of exposure counts and times.",
+    "Read the sequence loaded in the control software as its native tree, with each item's progress.",
   parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
   success: Schema.Struct({ sequence: Schema.Unknown }),
 })
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const SequencePrepareTool = Tool.make("t3_observatory_sequence_prepare", {
+const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
   ...shared,
   description:
-    "Load a sequence template, point its first target at `target`, then apply `edits` in order. Does not start it. Replaces whatever sequence was loaded, so never call it while a sequence runs.",
+    "Build a sequence for one target (unpark, optional cooling, slew or plate-solve center, optional autofocus, frames per filter with optional dither, then optional warm and park) and load it into the control software without starting it. Give `saved` to load a saved sequence, or `sequence` to load a new one, adding `save` to keep it for reuse. Replaces whatever was loaded, so never call it while a sequence runs.",
   parameters: Schema.Struct({
-    template: Schema.String.annotate({ description: "A name from `templates` in status." }),
-    target: Target,
-    edits: Schema.optionalKey(
-      Schema.Array(
-        Schema.Struct({
-          path: Schema.String.annotate({
-            description:
-              'A path into the tree from `t3_observatory_sequence_read`, such as "Imaging-Items-0-Items-2-ExposureTime".',
-          }),
-          value: Schema.String,
-        }),
-      ),
+    saved: Schema.optionalKey(
+      Schema.String.annotate({ description: "A name from `savedSequences` in status." }),
+    ),
+    sequence: Schema.optionalKey(
+      ObservatorySequence.annotate({
+        description:
+          "Use `t3_observatory_plan` for the target's coordinates and frame counts, and filter names from status.",
+      }),
+    ),
+    save: Schema.optionalKey(
+      Schema.Boolean.annotate({ description: "Also save `sequence` under its name." }),
     ),
   }),
-  success: Schema.Struct({ prepared: Schema.Boolean }),
+  success: Schema.Struct({ loaded: Schema.String }),
 })
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
@@ -188,7 +190,7 @@ export const ObservatoryToolkit = Toolkit.make(
   StatusTool,
   PlanTool,
   SequenceReadTool,
-  SequencePrepareTool,
+  SequenceLoadTool,
   SequenceRunTool,
   MountTool,
 );

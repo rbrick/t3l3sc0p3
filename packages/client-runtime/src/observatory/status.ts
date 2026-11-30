@@ -1,3 +1,4 @@
+import type { ObservatorySequenceCommand } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -19,7 +20,6 @@ const request = (prepared: PreparedConnection) =>
       prepared,
       ...auth,
       group: "observatory" as const,
-      method: "GET" as const,
       timeoutMs: STATUS_TIMEOUT_MS,
     })),
   );
@@ -30,6 +30,7 @@ export const getObservatoryStatus = Effect.fn("clientRuntime.observatory.getStat
 ) {
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
+    method: "GET",
     url: (urls) => urls.status(),
     request: ({ client, headers }) => client.status({ headers }),
   });
@@ -42,7 +43,20 @@ export const detectObservatoryProvider = Effect.fn("clientRuntime.observatory.de
 ) {
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
+    method: "GET",
     url: (urls) => urls.detect({ query: { provider } }),
     request: ({ client, headers }) => client.detect({ headers, query: { provider } }),
   });
 });
+
+/** Loads a saved sequence, or starts or stops the loaded one; refusals come back as `detail`. */
+export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observatory.sequence")(
+  function* (prepared: PreparedConnection, command: ObservatorySequenceCommand) {
+    return yield* executeAuthenticatedEnvironmentHttpRequest({
+      ...(yield* request(prepared)),
+      method: "POST",
+      url: (urls) => urls.sequence(),
+      request: ({ client, headers }) => client.sequence({ headers, payload: command }),
+    });
+  },
+);

@@ -1412,6 +1412,38 @@ export type ObservatoryProviderKind = typeof ObservatoryProviderKind.Type;
 
 const NINA_DEFAULT_API_PORT = 1888;
 
+/** A reusable imaging plan for one target, which the control provider turns into its own sequence. */
+export const ObservatorySequence = Schema.Struct({
+  name: TrimmedString.check(Schema.isMinLength(1)),
+  target: Schema.Struct({
+    name: TrimmedString.check(Schema.isMinLength(1)),
+    raDeg: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 360 })),
+    decDeg: Schema.Number.check(Schema.isBetween({ minimum: -90, maximum: 90 })),
+    positionAngleDeg: Schema.optionalKey(
+      Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 360 })),
+    ),
+  }),
+  exposures: Schema.Array(
+    Schema.Struct({
+      /** A filter wheel name; omit without a filter wheel. */
+      filter: Schema.optionalKey(TrimmedString.check(Schema.isMinLength(1))),
+      exposureSec: Schema.Number.check(Schema.isGreaterThan(0)),
+      count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+      gain: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+      binning: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))),
+    }),
+  ).check(Schema.isMinLength(1)),
+  /** Cools at the start and warms after the run; omit for an uncooled camera. */
+  coolToC: Schema.optionalKey(Schema.Number.check(Schema.isBetween({ minimum: -50, maximum: 30 }))),
+  autofocus: Schema.Boolean,
+  /** Plate-solve and center on the target; otherwise only slew to it. */
+  center: Schema.Boolean,
+  /** Dither after this many frames; omit to never dither. */
+  ditherEvery: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
+  park: Schema.Boolean,
+});
+export type ObservatorySequence = typeof ObservatorySequence.Type;
+
 /** This host is the rig: one control provider, plus an optional pier camera. */
 export const ObservatorySettings = Schema.Struct({
   provider: ObservatoryProviderKind.pipe(
@@ -1432,6 +1464,10 @@ export const ObservatorySettings = Schema.Struct({
   ),
   /** Empty when the rig has no pier camera. */
   pierCameraRtspUrl: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  /** Saved sequences, unique by name. */
+  sequences: Schema.Array(ObservatorySequence).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+  ),
 });
 export type ObservatorySettings = typeof ObservatorySettings.Type;
 
@@ -1439,6 +1475,7 @@ export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
   provider: "none",
   nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
   pierCameraRtspUrl: "",
+  sequences: [],
 };
 
 export const ServerSettings = Schema.Struct({

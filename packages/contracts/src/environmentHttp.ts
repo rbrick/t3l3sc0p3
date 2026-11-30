@@ -72,7 +72,7 @@ import {
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
-import { ObservatoryStatus } from "./observatory.ts";
+import { ObservatorySequenceCommand, ObservatoryStatus } from "./observatory.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -865,6 +865,22 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
       headers: OptionalBearerHeaders,
       query: Schema.Struct({ provider: Schema.Literal("nina") }),
       success: Schema.Struct({ paths: Schema.Array(Schema.String) }),
+      error: [
+        EnvironmentAuthInvalidError,
+        EnvironmentScopeRequiredError,
+        EnvironmentRequestInvalidError,
+        EnvironmentInternalError,
+      ],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("sequence", "/api/observatory/sequence", {
+      headers: OptionalBearerHeaders,
+      payload: ObservatorySequenceCommand,
+      success: Schema.Union([
+        Schema.Struct({ ok: Schema.Literal(true) }),
+        Schema.Struct({ ok: Schema.Literal(false), detail: Schema.String }),
+      ]),
       error: [
         EnvironmentAuthInvalidError,
         EnvironmentScopeRequiredError,

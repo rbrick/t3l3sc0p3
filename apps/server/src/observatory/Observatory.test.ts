@@ -18,16 +18,25 @@ import * as Observatory from "./Observatory.ts";
 
 /** NINA as the host sees it: whether its process runs, and whether its API answers. */
 const fakeHost = (initial: { readonly running: boolean; readonly apiUp: boolean }) => {
-  const state = { ...initial, launched: [] as Array<string> };
-  const http = HttpClient.make((request) =>
-    Effect.sync(() =>
-      HttpClientResponse.fromWeb(
+  const state = { ...initial, launched: [] as Array<string>, loaded: [] as Array<string> };
+  const http = HttpClient.make((request, url) =>
+    Effect.sync(() => {
+      if (!state.apiUp) {
+        return HttpClientResponse.fromWeb(request, new Response("starting", { status: 503 }));
+      }
+      const path = url.pathname.replace("/v2/api", "");
+      if (path === "/sequence/load" && request.body._tag === "Uint8Array") {
+        state.loaded.push(JSON.parse(new TextDecoder().decode(request.body.body)).Name);
+      }
+      const response =
+        path === "/equipment/filterwheel/info"
+          ? { Connected: true, AvailableFilters: [{ Name: "L" }] }
+          : "2.2.15.0";
+      return HttpClientResponse.fromWeb(
         request,
-        state.apiUp
-          ? new Response(JSON.stringify({ Response: "2.2.15.0", Success: true }))
-          : new Response("starting", { status: 503 }),
-      ),
-    ),
+        new Response(JSON.stringify({ Response: response, Success: true })),
+      );
+    }),
   );
   const processes = ProcessRunner.ProcessRunner.of({
     run: () =>
@@ -57,6 +66,7 @@ const ninaSettings = (nina: Partial<ObservatorySettings["nina"]>): ObservatorySe
   provider: "nina",
   nina: { executablePath: "", port: 1888, autoStart: true, ...nina },
   pierCameraRtspUrl: "",
+  sequences: [],
 });
 
 const withObservatory = <A, E>(
@@ -175,5 +185,33 @@ describe("Observatory", () => {
       );
       expect(found).toEqual([executable]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("saves sequences by name and loads a saved one into NINA", () =>
+    Effect.gen(function* () {
+      const host = fakeHost({ running: true, apiUp: true });
+      const sequence = {
+        name: "M42",
+        target: { name: "M42", raDeg: 83.82, decDeg: -5.39 },
+        exposures: [{ filter: "L", exposureSec: 60, count: 30 }],
+        autofocus: true,
+        center: true,
+        park: true,
+      };
+      yield* withObservatory(ninaSettings({}), host, (observatory) =>
+        Effect.gen(function* () {
+          yield* observatory.saveSequence({ ...sequence, park: false });
+          yield* observatory.saveSequence(sequence);
+          const saved = (yield* observatory.settings).sequences;
+          expect(saved).toEqual([sequence]);
+
+          yield* observatory.loadSequence({ saved: "M42" });
+          expect(host.state.loaded).toEqual(["M42"]);
+
+          const missing = yield* Effect.flip(observatory.loadSequence({ saved: "M31" }));
+          expect(missing.message).toContain('"M31"');
+        }),
+      );
+    }),
   );
 });

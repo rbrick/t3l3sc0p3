@@ -13098,5 +13098,13 @@
   "832563c77532e712": "Câmera do pilar",
   "eeeaf19ec823ac44": "Endereço RTSP opcional de uma câmera que observa o equipamento. O endereço fica neste computador; quem assiste recebe o vídeo pelo T3.",
   "be839737007dc964": "Este computador é um equipamento de telescópio. O T3 o controla pelo NINA, para que agentes e qualquer app T3 conectado possam verificá-lo, planejar noites e executar sequências.",
-  "ea53f6a7b9064130": "Procurar"
+  "ea53f6a7b9064130": "Procurar",
+  "8f36bc755e61582c": "Não foi possível acessar o equipamento.",
+  "426054ed1563e3fa": "Sequência iniciada.",
+  "64126f56536ebc57": "Sequência interrompida.",
+  "1547e5e8a691d40a": "Carregar {name} no NINA",
+  "8c667c8c87ccf202": "{name} foi carregada no NINA. Inicie quando o equipamento estiver pronto.",
+  "eaec50b0e4f01ce9": "Sequências",
+  "7a4e5e17bc86fd03": "Iniciar",
+  "abdb6ea1489092c1": "Ainda não há sequências salvas. Peça a um agente para planejar um alvo e salvar a sequência, e ela aparecerá aqui."
 }

@@ -13098,5 +13098,13 @@
   "832563c77532e712": "Säulenkamera",
   "eeeaf19ec823ac44": "Optionale RTSP-Adresse einer Kamera, die die Anlage beobachtet. Die Adresse bleibt auf diesem Computer; Zuschauer erhalten das Video über T3.",
   "be839737007dc964": "Dieser Computer ist eine Teleskopanlage. T3 steuert sie über NINA, damit Agenten und jede verbundene T3-App sie prüfen, Nächte planen und Sequenzen ausführen können.",
-  "ea53f6a7b9064130": "Suchen"
+  "ea53f6a7b9064130": "Suchen",
+  "8f36bc755e61582c": "Die Anlage ist nicht erreichbar.",
+  "426054ed1563e3fa": "Sequenz gestartet.",
+  "64126f56536ebc57": "Sequenz gestoppt.",
+  "1547e5e8a691d40a": "{name} in NINA laden",
+  "8c667c8c87ccf202": "{name} ist in NINA geladen. Starte sie, wenn die Anlage bereit ist.",
+  "eaec50b0e4f01ce9": "Sequenzen",
+  "7a4e5e17bc86fd03": "Starten",
+  "abdb6ea1489092c1": "Noch keine gespeicherten Sequenzen. Bitte einen Agenten, ein Ziel zu planen und die Sequenz zu speichern, dann erscheint sie hier."
 }

@@ -59,6 +59,13 @@ export const ObservatoryStatus = Schema.Struct({
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 
+/** What a person can do to the sequencer from a client; agents use the MCP tools instead. */
+export const ObservatorySequenceCommand = Schema.Union([
+  Schema.Struct({ action: Schema.Literal("load"), name: Schema.String }),
+  Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
+]);
+export type ObservatorySequenceCommand = typeof ObservatorySequenceCommand.Type;
+
 export interface ObservatoryCameraFrame {
   readonly timestamp: number;
   readonly keyframe: boolean;
