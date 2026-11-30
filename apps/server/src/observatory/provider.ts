@@ -19,7 +19,10 @@ export interface ObservatoryProvider {
   readonly launch: (
     settings: ObservatorySettings,
     requested: boolean,
+    profileId?: string,
   ) => Effect.Effect<"started" | "alreadyRunning", ObservatoryDriverError>;
+  /** Saved configurations the software can start with, such as NINA profiles. */
+  readonly profiles: Effect.Effect<ReadonlyArray<{ readonly id: string; readonly name: string }>>;
   /** Shown when the software runs but its API never answers. */
   readonly apiHint: (settings: ObservatorySettings) => string;
   /** Install locations found on this host, best first. */

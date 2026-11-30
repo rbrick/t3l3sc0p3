@@ -53,9 +53,9 @@ const fakeHost = (initial: { readonly running: boolean; readonly apiUp: boolean 
         stderrInvalidUtf8: false,
       })),
   });
-  const spawn = (command: string) =>
+  const spawn = (command: string, args: ReadonlyArray<string>) =>
     Effect.sync(() => {
-      state.launched.push(command);
+      state.launched.push([command, ...args].join(" "));
       state.running = true;
       state.apiUp = true;
     });
@@ -213,5 +213,18 @@ describe("Observatory", () => {
         }),
       );
     }),
+  );
+
+  it.effect("starts NINA with a chosen profile when a person asks, even with auto-start off", () =>
+    Effect.gen(function* () {
+      const { executable } = yield* fakeExecutable;
+      const host = fakeHost({ running: false, apiUp: false });
+      yield* withObservatory(
+        ninaSettings({ executablePath: executable, autoStart: false }),
+        host,
+        (observatory) => observatory.start("8c1f"),
+      );
+      expect(host.state.launched).toEqual([`${executable} --profileid 8c1f`]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

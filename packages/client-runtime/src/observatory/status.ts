@@ -73,3 +73,15 @@ export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(
     request: ({ client, headers }) => client.image({ headers, query: { index } }),
   });
 });
+
+/** The control software's saved profiles on the host, to start it with one. */
+export const getObservatoryProfiles = Effect.fn("clientRuntime.observatory.profiles")(function* (
+  prepared: PreparedConnection,
+) {
+  return yield* executeAuthenticatedEnvironmentHttpRequest({
+    ...(yield* request(prepared)),
+    method: "GET",
+    url: (urls) => urls.profiles(),
+    request: ({ client, headers }) => client.profiles({ headers }),
+  });
+});

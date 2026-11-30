@@ -120,6 +120,16 @@ export const layer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "profiles",
+        Effect.fn("environment.observatory.profiles")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return {
+            profiles: yield* observatory.profiles.pipe(Effect.orElseSucceed(() => [])),
+          };
+        }),
+      )
+      .handle(
         "image",
         Effect.fn("environment.observatory.image")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
@@ -141,7 +151,7 @@ export const layer = HttpApiBuilder.group(
           const command = args.payload;
           return yield* (
             command.action === "launch"
-              ? observatory.start
+              ? observatory.start(command.profileId)
               : command.action === "load"
                 ? observatory.loadSequence({ saved: command.name })
                 : observatory.driver.pipe(

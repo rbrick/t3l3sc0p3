@@ -12,6 +12,26 @@ import type { ObservatoryProvider } from "./provider.ts";
 
 const EXECUTABLE = "NINA.exe";
 
+/** The profile's own <Name>: the one directly under the root, not an equipment name. */
+export const profileName = (xml: string): string | undefined => {
+  let depth = 0;
+  for (const tag of xml.matchAll(/<(\/?)([\w:.]+)[^>]*?(\/?)>/g)) {
+    const [whole, closing, name, selfClosing] = tag;
+    if (whole.startsWith("<?") || whole.startsWith("<!")) continue;
+    if (closing === "/") {
+      depth--;
+      continue;
+    }
+    if (depth === 1 && name === "Name" && selfClosing !== "/") {
+      const start = tag.index + whole.length;
+      const end = xml.indexOf("</", start);
+      return end === -1 ? undefined : xml.slice(start, end).trim() || undefined;
+    }
+    if (selfClosing !== "/") depth++;
+  }
+  return undefined;
+};
+
 export const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -53,9 +73,27 @@ export const make = Effect.gen(function* () {
     return found;
   }).pipe(Effect.withSpan("NinaProvider.detect"));
 
+  // NINA saves each profile as <id>.profile (XML) under %LOCALAPPDATA%NINAProfiles.
+  const profiles = Effect.gen(function* () {
+    const local = environment["LOCALAPPDATA"];
+    if (local === undefined || local === "") return [];
+    const directory = path.join(local, "NINA", "Profiles");
+    const files = yield* fs.readDirectory(directory).pipe(Effect.orElseSucceed(() => []));
+    const found: Array<{ id: string; name: string }> = [];
+    for (const file of files.filter((name) => name.toLowerCase().endsWith(".profile"))) {
+      const xml = yield* fs
+        .readFileString(path.join(directory, file))
+        .pipe(Effect.orElseSucceed(() => ""));
+      const id = file.slice(0, -".profile".length);
+      found.push({ id, name: profileName(xml) ?? id });
+    }
+    return found.sort((left, right) => left.name.localeCompare(right.name));
+  }).pipe(Effect.withSpan("NinaProvider.profiles"));
+
   const launch: ObservatoryProvider["launch"] = Effect.fn("NinaProvider.launch")(function* (
     { nina },
     requested,
+    profileId,
   ) {
     if (yield* isRunning) return "alreadyRunning" as const;
     if (nina.executablePath === "" || (!nina.autoStart && !requested)) {
@@ -75,7 +113,11 @@ export const make = Effect.gen(function* () {
         detail: `NINA was not found at ${nina.executablePath}.`,
       });
     }
-    yield* spawn(nina.executablePath, []).pipe(
+    // NINA reopens its last profile unless told otherwise.
+    yield* spawn(
+      nina.executablePath,
+      profileId === undefined ? [] : ["--profileid", profileId],
+    ).pipe(
       Effect.mapError(
         (cause) =>
           new ObservatoryDriverError({
@@ -95,5 +137,6 @@ export const make = Effect.gen(function* () {
     apiHint: ({ nina }) =>
       `NINA is running, but its Advanced API is not answering on port ${nina.port}. Check that the Advanced API plugin is installed, enabled, and set to this port.`,
     detect,
+    profiles,
   } satisfies ObservatoryProvider;
 });

@@ -24,21 +24,28 @@ const Envelope = Schema.Struct({
 
 const Device = { Connected: Schema.Boolean, Name: Schema.optional(Schema.String) };
 
+// Drivers that cannot compute a value leave it null or "NaN" (seen for Altitude); read those as 0.
+const Reading = Schema.optional(Schema.Unknown);
 const MountInfo = Schema.Struct({
   ...Device,
   // ASCOM's ITelescope units, which NINA passes through: RA in hours, the rest in degrees.
-  RightAscension: Schema.Number,
-  Declination: Schema.Number,
-  Altitude: Schema.Number,
-  Azimuth: Schema.Number,
-  SiteLatitude: Schema.Number,
-  SiteLongitude: Schema.Number,
-  SiteElevation: Schema.Number,
-  SideOfPier: Schema.optional(Schema.String),
-  AtPark: Schema.Boolean,
-  TrackingEnabled: Schema.Boolean,
-  Slewing: Schema.Boolean,
+  RightAscension: Reading,
+  Declination: Reading,
+  Altitude: Reading,
+  Azimuth: Reading,
+  SiteLatitude: Reading,
+  SiteLongitude: Reading,
+  SiteElevation: Reading,
+  SideOfPier: Schema.optional(Schema.NullOr(Schema.String)),
+  AtPark: Reading,
+  TrackingEnabled: Reading,
+  Slewing: Reading,
 });
+
+const reading = (value: unknown): number => {
+  const parsed = typeof value === "string" ? Number(value) : value;
+  return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : 0;
+};
 
 const CameraInfo = Schema.Struct({
   ...Device,
@@ -193,28 +200,29 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
           ...others,
           { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
         ],
-        site: mount.Connected
-          ? {
-              latitudeDeg: mount.SiteLatitude,
-              longitudeDeg: mount.SiteLongitude,
-              elevationM: mount.SiteElevation,
-            }
-          : undefined,
+        site:
+          mount.Connected && mount.SiteLatitude != null && mount.SiteLongitude != null
+            ? {
+                latitudeDeg: reading(mount.SiteLatitude),
+                longitudeDeg: reading(mount.SiteLongitude),
+                elevationM: reading(mount.SiteElevation),
+              }
+            : undefined,
         mount: {
           connected: mount.Connected,
-          raDeg: mount.RightAscension * 15,
-          decDeg: mount.Declination,
-          altitudeDeg: mount.Altitude,
-          azimuthDeg: mount.Azimuth,
+          raDeg: reading(mount.RightAscension) * 15,
+          decDeg: reading(mount.Declination),
+          altitudeDeg: reading(mount.Altitude),
+          azimuthDeg: reading(mount.Azimuth),
           sideOfPier:
             mount.SideOfPier === "pierEast"
               ? "east"
               : mount.SideOfPier === "pierWest"
                 ? "west"
                 : "unknown",
-          parked: mount.AtPark,
-          tracking: mount.TrackingEnabled,
-          slewing: mount.Slewing,
+          parked: mount.AtPark === true,
+          tracking: mount.TrackingEnabled === true,
+          slewing: mount.Slewing === true,
         },
         camera: {
           connected: camera.Connected,

@@ -84,6 +84,29 @@ describe("NinaDriver", () => {
     }),
   );
 
+  it.effect("reads a mount whose driver cannot report some values", () =>
+    Effect.gen(function* () {
+      const { driver } = driverWith({
+        "/equipment/mount/info": {
+          body: ok({
+            ...device,
+            RightAscension: 5.5,
+            Declination: null,
+            Altitude: "NaN",
+            Azimuth: null,
+            AtPark: true,
+          }),
+        },
+        "/equipment/camera/info": { body: ok(device) },
+        "/equipment/filterwheel/info": { body: ok(device) },
+        "/equipment/safetymonitor/info": { body: ok({ Connected: false }) },
+      });
+      const status = yield* (yield* driver).status;
+      expect(status.mount).toMatchObject({ raDeg: 82.5, altitudeDeg: 0, parked: true });
+      expect(status.site).toBeUndefined();
+    }),
+  );
+
   it.effect("pings the Advanced API's version route", () =>
     Effect.gen(function* () {
       const { driver, requests } = driverWith({ "/version": { body: ok("2.2.15.0") } });
