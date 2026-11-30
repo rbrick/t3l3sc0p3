@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { ObservatoryCameraPreview } from "../observatory/ObservatoryCameraPreview";
+import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
 import { SettingsGroup } from "./SettingsGroup";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
@@ -247,7 +248,10 @@ export function ObservatorySettings() {
               />
               {viewingRigId === rig.id && previewEnvironmentId !== null ? (
                 <div className="px-2 pb-3">
-                  <ObservatoryCameraPreview environmentId={previewEnvironmentId} rigId={rig.id} />
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    <ObservatoryCameraPreview environmentId={previewEnvironmentId} rigId={rig.id} />
+                    <ObservatoryRigStatusView environmentId={previewEnvironmentId} rigId={rig.id} />
+                  </div>
                 </div>
               ) : null}
             </Fragment>

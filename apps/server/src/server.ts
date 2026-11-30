@@ -61,6 +61,7 @@ import { speechStreamRouteLayer } from "./speech/stream.ts";
 import * as Observatory from "./observatory/Observatory.ts";
 import * as PierCamera from "./observatory/PierCamera.ts";
 import * as ObservatoryCameraStream from "./observatory/cameraStream.ts";
+import * as ObservatoryHttp from "./observatory/http.ts";
 import * as PullRequestProviderRegistry from "./pullRequest/PullRequestProviderRegistry.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
 import * as IssueService from "./issue/IssueService.ts";
@@ -912,6 +913,7 @@ const layerMakeRoutes = Layer.mergeAll(
       Layer.provide(OrchestrationHttp.layer),
       Layer.provide(PullRequestHttp.layer),
       Layer.provide(ProjectHttp.layer),
+      Layer.provide(ObservatoryHttp.layer),
       Layer.provide(speechHttpApiLayer),
       Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
       Layer.provide(WebhookRoute.layer.pipe(Layer.provide(RelayDeliveryProof.layer))),

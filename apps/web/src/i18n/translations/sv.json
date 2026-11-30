@@ -13068,5 +13068,21 @@
   "f19f5a4ef774c79d": "Den här webbläsaren kan inte avkoda monteringskamerans ström.",
   "73cfec3fa1af4ff4": "Monteringskameran är inte tillgänglig.",
   "afe87e6303f199f0": "Sluta visa {name}",
-  "bdacc1ee84976185": "Visa {name}"
+  "bdacc1ee84976185": "Visa {name}",
+  "c91514ba54512893": "Läser teleskopets status…",
+  "3ac159d871f7b0a6": "Teleskopets status är inte tillgänglig.",
+  "0a964122c56386d0": "Montering",
+  "336da8d6dd15dd60": "Bildkamera",
+  "f41d2f4db3a6fbc9": "Pelarkamera",
+  "e6686a7a245218ed": "Ingen säkerhetsmonitor",
+  "9189b44f3e43aa13": "Säkert",
+  "28e3ee4a2801f20f": "Osäkert",
+  "7f3e2e10e928c40f": "Monteringens position",
+  "2b1a9376c6d7c750": "Parkerad",
+  "6488a89429ce671f": "Ja",
+  "3e1c961b12afae84": "Nej",
+  "be1911dc87ea0fe8": "Exponering",
+  "622a159ad0eabdcb": "Pågår",
+  "26ebf66d1cef18d6": "Inaktiv",
+  "226fdb93ba09592c": "Kamerans temperatur"
 }

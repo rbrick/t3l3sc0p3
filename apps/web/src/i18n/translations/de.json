@@ -13061,5 +13061,21 @@
   "f19f5a4ef774c79d": "Dieser Browser kann den Stream der Montierungskamera nicht dekodieren.",
   "73cfec3fa1af4ff4": "Die Montierungskamera ist nicht verfügbar.",
   "afe87e6303f199f0": "Anzeige von {name} beenden",
-  "bdacc1ee84976185": "{name} ansehen"
+  "bdacc1ee84976185": "{name} ansehen",
+  "c91514ba54512893": "Teleskopstatus wird gelesen…",
+  "3ac159d871f7b0a6": "Teleskopstatus ist nicht verfügbar.",
+  "0a964122c56386d0": "Montierung",
+  "336da8d6dd15dd60": "Aufnahmekamera",
+  "f41d2f4db3a6fbc9": "Säulenkamera",
+  "e6686a7a245218ed": "Kein Sicherheitsmonitor",
+  "9189b44f3e43aa13": "Sicher",
+  "28e3ee4a2801f20f": "Unsicher",
+  "7f3e2e10e928c40f": "Montierungsposition",
+  "2b1a9376c6d7c750": "Geparkt",
+  "6488a89429ce671f": "Ja",
+  "3e1c961b12afae84": "Nein",
+  "be1911dc87ea0fe8": "Belichtung",
+  "622a159ad0eabdcb": "Läuft",
+  "26ebf66d1cef18d6": "Bereit",
+  "226fdb93ba09592c": "Kameratemperatur"
 }

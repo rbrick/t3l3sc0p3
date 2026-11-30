@@ -79,6 +79,10 @@
       "types": "./src/observatory/camera.ts",
       "default": "./src/observatory/camera.ts"
     },
+    "./observatory/status": {
+      "types": "./src/observatory/status.ts",
+      "default": "./src/observatory/status.ts"
+    },
     "./device/hub-access": {
       "types": "./src/device/hubAccess.ts",
       "default": "./src/device/hubAccess.ts"
