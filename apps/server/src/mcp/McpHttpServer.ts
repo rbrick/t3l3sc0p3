@@ -84,6 +84,7 @@ import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
 import * as ObservatoryHandlers from "./toolkits/observatory/handlers.ts";
 import { ObservatoryToolkit } from "./toolkits/observatory/tools.ts";
 import * as Observatory from "../observatory/Observatory.ts";
+import * as PierCamera from "../observatory/PierCamera.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -1529,7 +1530,7 @@ const layerThemeToolkit = toolkitRegistration(ThemeToolkit, ThemeHandlers.layer)
 const layerObservatoryToolkit = toolkitRegistration(
   ObservatoryToolkit,
   ObservatoryHandlers.layer,
-).pipe(Layer.provide(Observatory.layer));
+).pipe(Layer.provide(PierCamera.layer.pipe(Layer.provideMerge(Observatory.layer))));
 
 export const layerProjectRegistration = toolkitRegistration(ProjectToolkit, ProjectHandlers.layer);
 

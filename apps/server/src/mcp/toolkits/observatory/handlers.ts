@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import { HttpClient } from "effect/http";
 
 import * as Observatory from "../../../observatory/Observatory.ts";
+import * as PierCamera from "../../../observatory/PierCamera.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { ObservatoryToolkit } from "./tools.ts";
 
@@ -179,6 +180,20 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
       yield* driver.runSequence(action);
       return { action };
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
+  ),
+
+  t3_observatory_camera_status: McpToolAccess.reads(({ rig }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const selected = yield* observatory.rig(rig);
+      const status = yield* (yield* PierCamera.PierCamera).status(selected.id);
+      return {
+        rig: selected.id,
+        state: status.state,
+        ...(status.state === "online" && status.codec !== undefined ? { codec: status.codec } : {}),
+        ...(status.state === "offline" ? { detail: status.detail } : {}),
+      };
+    }).pipe(Effect.mapError(toFailure)),
   ),
 
   t3_observatory_mount: McpToolAccess.actsAsCaller(({ rig, action, target, center }) =>

@@ -1,3 +1,4 @@
+import type { ObservatoryRig } from "@t3tools/contracts";
 import { type ObservatoryDriver, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as NinaDriver from "@t3tools/observatory-nina/NinaDriver";
 import * as Context from "effect/Context";
@@ -10,6 +11,8 @@ import * as ServerSettings from "../serverSettings.ts";
 export class Observatory extends Context.Service<
   Observatory,
   {
+    /** The configured rig, including private addresses that must stay on the server. */
+    readonly rig: (rigId?: string) => Effect.Effect<ObservatoryRig, ObservatoryDriverError>;
     /** The configured control backend, read from settings on each call so edits apply at once. */
     readonly driver: (
       rigId?: string,
@@ -73,8 +76,8 @@ const make = Effect.gen(function* () {
       })),
     ),
   );
-  const driver = Effect.fn("Observatory.driver")(function* (rigId?: string) {
-    const items = yield* configuredRigs;
+  const rig = Effect.fn("Observatory.rig")(function* (rigId?: string) {
+    const items: ReadonlyArray<ObservatoryRig> = yield* configuredRigs;
     if (items.length === 0) {
       return yield* new ObservatoryDriverError({
         operation: "connect",
@@ -82,13 +85,13 @@ const make = Effect.gen(function* () {
         detail: "No telescope rigs are configured.",
       });
     }
-    const rig =
+    const selected =
       rigId === undefined
         ? items.length === 1
           ? items[0]
           : undefined
         : items.find((item) => item.id === rigId);
-    if (rig === undefined) {
+    if (selected === undefined) {
       return yield* new ObservatoryDriverError({
         operation: "select rig",
         reason: "notConfigured",
@@ -98,12 +101,16 @@ const make = Effect.gen(function* () {
             : `Rig "${rigId}" is not configured. Available rigs: ${items.map((item) => item.id).join(", ")}.`,
       });
     }
-    const nina = yield* NinaDriver.make(rig.ninaUrl).pipe(
+    return selected;
+  });
+  const driver = Effect.fn("Observatory.driver")(function* (rigId?: string) {
+    const { id, name, ninaUrl } = yield* rig(rigId);
+    const nina = yield* NinaDriver.make(ninaUrl).pipe(
       Effect.provideService(HttpClient.HttpClient, http),
     );
-    return { id: rig.id, name: rig.name, driver: nina };
+    return { id, name, driver: nina };
   });
-  return Observatory.of({ driver, rigs, http });
+  return Observatory.of({ rig, driver, rigs, http });
 });
 
 export const layer = Layer.effect(Observatory, make).pipe(Layer.provide(FetchHttpClient.layer));

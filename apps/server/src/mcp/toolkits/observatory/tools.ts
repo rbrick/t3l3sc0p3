@@ -5,6 +5,7 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Observatory from "../../../observatory/Observatory.ts";
+import * as PierCamera from "../../../observatory/PierCamera.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
 const shared = {
@@ -76,6 +77,22 @@ const StatusTool = Tool.make("t3_observatory_status", {
       Schema.Boolean.annotate({ description: "Absent when no safety monitor is connected." }),
     ),
     templates: Schema.Array(Schema.String),
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const CameraStatusTool = Tool.make("t3_observatory_camera_status", {
+  ...shared,
+  dependencies: [...shared.dependencies, PierCamera.PierCamera],
+  description:
+    "Check whether the rig's pier camera answers, without starting its video. Use to confirm the camera is up before asking someone to look at the rig.",
+  parameters: Schema.Struct(RigSelection),
+  success: Schema.Struct({
+    rig: Schema.String,
+    state: Schema.Literals(["notConfigured", "online", "offline"]),
+    codec: Schema.optionalKey(Schema.String),
+    detail: Schema.optionalKey(Schema.String),
   }),
 })
   .annotate(Tool.Readonly, true)
@@ -192,6 +209,7 @@ const MountTool = Tool.make("t3_observatory_mount", {
 
 export const ObservatoryToolkit = Toolkit.make(
   StatusTool,
+  CameraStatusTool,
   PlanTool,
   SequenceReadTool,
   SequencePrepareTool,
