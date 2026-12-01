@@ -43,13 +43,13 @@ function Graph({
         {compact ? null : (
           <>
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="h-0.5 w-3 rounded bg-primary" />
+              <span aria-hidden className="h-0.5 w-3 rounded bg-info" />
               <T>
                 RA <Var>{rmsArcsec.ra.toFixed(2)}</Var>″
               </T>
             </span>
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="h-0.5 w-3 rounded bg-warning" />
+              <span aria-hidden className="h-0.5 w-3 rounded bg-destructive" />
               <T>
                 Dec <Var>{rmsArcsec.dec.toFixed(2)}</Var>″
               </T>
@@ -104,7 +104,7 @@ function Graph({
             step,
           )}
           fill="none"
-          className="stroke-primary"
+          className="stroke-info"
           strokeWidth={1.5}
           vectorEffect="non-scaling-stroke"
         />
@@ -115,7 +115,7 @@ function Graph({
             step,
           )}
           fill="none"
-          className="stroke-warning"
+          className="stroke-destructive"
           strokeWidth={1.5}
           vectorEffect="non-scaling-stroke"
         />
