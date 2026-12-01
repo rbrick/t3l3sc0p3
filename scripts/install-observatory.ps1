@@ -11,6 +11,8 @@ param(
   [string]$Branch = "observatory",
   [string]$Repository = "https://github.com/rbrick/t3l3sc0p3.git",
   [int]$Port = 3780,
+  [string]$AstrocamRepository = "rbrick/astrocam-rtsp",
+  [switch]$SkipCameraBuild,
   [switch]$NoAutoStart
 )
 
@@ -71,12 +73,57 @@ try {
   Pop-Location
 }
 
+Write-Step "Installing the pier camera server (astrocam-rtsp)"
+$CameraDir = Join-Path $InstallDir "tools\astrocam-rtsp"
+$CameraExe = Join-Path $CameraDir "astrocam-rtsp.exe"
+New-Item -ItemType Directory -Force -Path $CameraDir | Out-Null
+# Windows cannot replace a running exe; stop only the bundled copy, matched by its full path.
+Get-Process -Name "astrocam-rtsp" -ErrorAction SilentlyContinue |
+  Where-Object { $_.Path -eq $CameraExe } | Stop-Process -Force
+$release = $null
+try {
+  $release = Invoke-RestMethod "https://api.github.com/repos/$AstrocamRepository/releases/latest" -Headers @{ "User-Agent" = "t3-observatory-installer" }
+} catch {}
+$asset = $release.assets | Where-Object { $_.name -like "*.exe" -and $_.name -match "windows|win64|x86_64|x64" } | Select-Object -First 1
+if ($null -ne $asset) {
+  Invoke-WebRequest $asset.browser_download_url -OutFile $CameraExe
+} elseif ($SkipCameraBuild) {
+  Write-Host "No astrocam-rtsp release found; skipped building it (-SkipCameraBuild)." -ForegroundColor Yellow
+} else {
+  # No published binary: build from source. OpenH264 is compiled from C++, so this needs the
+  # MSVC build tools (a large one-time download) as well as Rust.
+  if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    Invoke-Checked winget @("install", "--id", "Rustlang.Rustup", "-e", "--silent", "--accept-package-agreements", "--accept-source-agreements")
+    $env:Path = "$(Join-Path $HOME '.cargo\bin');$env:Path"
+  }
+  $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+  $hasMsvc = (Test-Path $vswhere) -and (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
+  if (-not $hasMsvc) {
+    Invoke-Checked winget @("install", "--id", "Microsoft.VisualStudio.2022.BuildTools", "-e", "--silent", "--accept-package-agreements", "--accept-source-agreements",
+      "--override", "--wait --quiet --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended")
+  }
+  Invoke-Checked rustup @("default", "stable-msvc")
+  Invoke-Checked cargo @("install", "--locked", "--git", "https://github.com/$AstrocamRepository", "--root", $CameraDir)
+  Move-Item -Force (Join-Path $CameraDir "bin\astrocam-rtsp.exe") $CameraExe
+}
+
+# NINA ships ZWO's camera SDK; next to the exe, Windows loads it without a configured SDK path.
+$asiSdk = Get-ChildItem -Path @($env:ProgramFiles, ${env:ProgramFiles(x86)}) -Filter "ASICamera2.dll" -Recurse -ErrorAction SilentlyContinue |
+  Where-Object { $_.FullName -match "N\.I\.N\.A" -and $_.FullName -notmatch "x86" } | Select-Object -First 1
+if ($null -ne $asiSdk) {
+  Copy-Item -Force $asiSdk.FullName (Join-Path $CameraDir "ASICamera2.dll")
+} else {
+  Write-Host "ZWO's ASICamera2.dll was not found in NINA's folder; set 'Camera SDK location' in T3 for a ZWO pier camera." -ForegroundColor Yellow
+}
+
 $Server = Join-Path $InstallDir "apps\server\dist\bin.mjs"
 $Launcher = Join-Path $InstallDir "start-observatory.cmd"
 Write-Step "Writing $Launcher"
 # --lan lets your other computers, phone and tailnet reach this rig; pairing still gates access.
+# The bundled astrocam-rtsp goes first on PATH so T3's default "astrocam-rtsp" setting finds it.
 Set-Content -Encoding ascii -Path $Launcher -Value @"
 @echo off
+set "PATH=$CameraDir;%PATH%"
 "$Node" "$Server" serve --lan --port $Port --base-dir "$DataDir" %*
 "@
 
