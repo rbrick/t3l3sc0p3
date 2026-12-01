@@ -49,6 +49,7 @@ import {
   Bot,
   CircleDotIcon,
   Smartphone,
+  TelescopeIcon,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -175,6 +176,8 @@ export interface RightPanelTabsProps {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent outside a thread. */
+  onAddTelescope?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -358,6 +361,8 @@ function RightPanelEmptyState(props: {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent outside a thread. */
+  onAddTelescope?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -432,6 +437,19 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddTelescope
+      ? [
+          {
+            label: msg("Telescope"),
+            description: msg("Watch and run this machine's telescope rig."),
+            icon: TelescopeIcon,
+            shortcut: "O",
+            available: true,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
+            onClick: props.onAddTelescope,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -637,6 +655,8 @@ function surfaceTitle(
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
     case "device":
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
+    case "telescope":
+      return resolve(msg("Telescope"));
     case "thread":
       // Until the thread's own title loads.
       return resolve(msg("Thread"));
@@ -751,6 +771,8 @@ function SurfaceIcon({
       ) : (
         <Smartphone className="size-3 shrink-0" />
       );
+    case "telescope":
+      return <TelescopeIcon className="size-3 shrink-0" />;
   }
 }
 
@@ -1330,6 +1352,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddTelescope
+      ? [
+          {
+            label: msg("Telescope"),
+            icon: TelescopeIcon,
+            shortcut: "O",
+            available: true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.device),
+            onClick: props.onAddTelescope,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -1835,6 +1869,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
+            onAddTelescope={props.onAddTelescope}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

@@ -318,6 +318,15 @@ function RigCard({
   );
 }
 
+/** One rig's card on its own, for the Telescope panel beside a chat. */
+export function ObservatoryRigPanel({ environmentId }: { readonly environmentId: EnvironmentId }) {
+  return (
+    <div className="grid h-full content-start overflow-y-auto p-3">
+      <RigCard environmentId={environmentId} isRig onConfigured={() => undefined} />
+    </div>
+  );
+}
+
 export function ObservatoryDashboard() {
   const environmentIds = useAtomValue(environmentSummaries.environmentIdsAtom);
   const [rigs, setRigs] = useState<ReadonlySet<EnvironmentId>>(new Set());
