@@ -5,8 +5,10 @@ import {
   sendObservatorySequenceCommand,
 } from "@t3tools/client-runtime/observatory/status";
 import {
+  AuthAccessWriteScope,
   AuthOrchestrationOperateScope,
   type EnvironmentId,
+  type ObservatorySequence,
   type ObservatoryStatus,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -24,6 +26,7 @@ import { T, useGT, Var } from "gt-react";
 import { useEffect, useState } from "react";
 
 import { usePlanObservatorySession } from "../../hooks/usePlanObservatorySession";
+import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useServerConfigs, useThreadShell } from "../../state/entities";
 import {
@@ -42,6 +45,7 @@ import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
 import { ObservatorySequences } from "./ObservatorySequences";
+import { upsertObservatorySequence } from "./observatorySequenceEditor.logic";
 
 const Dot = ({ tone }: { readonly tone: RigStatusTone }) => (
   <span
@@ -165,6 +169,10 @@ function RigCard({
     [{ environmentId }],
     AuthOrchestrationOperateScope,
   ).has(environmentId);
+  const canWrite = useEnvironmentsWithScope([{ environmentId }], AuthAccessWriteScope).has(
+    environmentId,
+  );
+  const updateEnvironmentSettings = useUpdateEnvironmentSettings(environmentId);
   const isConfigured =
     serverConfig === null || serverConfig.settings.observatory.provider !== "none";
   const load = useObservatoryStatus(environmentId, isConfigured);
@@ -237,6 +245,13 @@ function RigCard({
       .then(() => refreshObservatoryStatus(environmentId, connection))
       .catch(() => undefined)
       .finally(() => setReleasing(false));
+  };
+
+  const saveSequences = (nextSequences: ReadonlyArray<ObservatorySequence>) => {
+    if (serverConfig === null || !canWrite) return;
+    updateEnvironmentSettings({
+      observatory: { ...serverConfig.settings.observatory, sequences: nextSequences },
+    });
   };
 
   return (
@@ -416,21 +431,28 @@ function RigCard({
               </span>
             ) : null}
           </p>
-          {inPanel || expanded ? (
-            <ObservatorySequences
-              environmentId={environmentId}
-              sequences={sequences}
-              canOperate={canOperate}
-              controllerThreadId={controllerThreadId}
-              activeThreadId={activeThreadId}
-              onAfterCommand={() => refreshObservatoryStatus(environmentId)}
-            />
-          ) : null}
           {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
           {status?.recentImages ? (
             <RecentImages environmentId={environmentId} images={status.recentImages} />
           ) : null}
         </>
+      ) : null}
+
+      {(inPanel || expanded) && isConfigured && control?.state !== "notConfigured" ? (
+        <ObservatorySequences
+          environmentId={environmentId}
+          sequences={sequences}
+          canOperate={canOperate}
+          canEdit={canWrite && serverConfig !== null}
+          availableFilters={status?.filters}
+          onSave={(sequence, previousName) =>
+            saveSequences(upsertObservatorySequence(sequences, sequence, previousName))
+          }
+          onDelete={(name) => saveSequences(sequences.filter((saved) => saved.name !== name))}
+          controllerThreadId={controllerThreadId}
+          activeThreadId={activeThreadId}
+          onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+        />
       ) : null}
 
       {watching ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}

@@ -354,6 +354,90 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("persists observatory sequences and startup/teardown steps under spaced paths", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      assert.isTrue(config.settingsPath.includes("Ryan Astro-settings-"));
+
+      const initial = (yield* service.getSettings).observatory;
+      const m31 = {
+        name: "M31 LRGB",
+        target: {
+          name: "Andromeda Galaxy",
+          raDeg: 10.6847,
+          decDeg: 41.2687,
+          positionAngleDeg: 35,
+        },
+        exposures: [
+          { filter: "L", exposureSec: 300, count: 20, gain: 100, binning: 1 },
+          { filter: "Ha", exposureSec: 600, count: 10 },
+        ],
+        coolToC: -10,
+        autofocus: true,
+        center: true,
+        ditherEvery: 3,
+        park: true,
+        startup: ["waitUntilSafe", "connectAll", "cool", "openCover", "unpark"] as const,
+        teardown: ["park", "closeCover", "warm", "disconnectAll"] as const,
+      };
+      const withSequence = {
+        ...initial,
+        provider: "nina" as const,
+        nina: {
+          executablePath: "C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe",
+          port: 1888,
+          autoStart: true,
+        },
+        sequences: [m31],
+      };
+
+      yield* service.updateSettings({ observatory: withSequence });
+      const reloaded = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.deepStrictEqual(reloaded.observatory, withSequence);
+
+      const updated = {
+        ...withSequence,
+        cameraServer: { ...withSequence.cameraServer, autoWhiteBalance: false },
+        sequences: [
+          ...withSequence.sequences,
+          {
+            name: "Orion",
+            target: { name: "M42", raDeg: 83.8221, decDeg: -5.3911 },
+            exposures: [{ exposureSec: 60, count: 30 }],
+            autofocus: true,
+            center: true,
+            park: true,
+          },
+        ],
+      };
+      yield* service.updateSettings({ observatory: updated });
+      assert.deepStrictEqual(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath)))
+          .observatory,
+        updated,
+      );
+    }).pipe(
+      Effect.provide(
+        ServerSettingsModule.layer.pipe(
+          Layer.provide(ServerSecretStore.layer),
+          Layer.provide(ManagedPolicy.layerTest()),
+          Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
+          Layer.provideMerge(
+            Layer.fresh(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "Ryan Astro-settings-",
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   it.effect("sends clients a known secret provider's config but never an unknown kind's", () =>
     Effect.gen(function* () {
       const settings = yield* decodeServerSettings({

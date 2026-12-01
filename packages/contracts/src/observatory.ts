@@ -56,6 +56,7 @@ export const ObservatoryStatus = Schema.Struct({
   camera: Schema.optionalKey(
     Schema.Struct({ temperatureC: Schema.optionalKey(Schema.Number), exposing: Schema.Boolean }),
   ),
+  filters: Schema.optionalKey(Schema.Array(Schema.String)),
   safe: Schema.optionalKey(Schema.Boolean),
   sequence: Schema.optionalKey(
     Schema.Struct({ running: Schema.Boolean, runningPath: Schema.Array(Schema.String) }),

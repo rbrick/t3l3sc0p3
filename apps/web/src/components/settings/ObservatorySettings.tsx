@@ -8,7 +8,7 @@ import {
   type ObservatorySettings as Settings,
 } from "@t3tools/contracts";
 
-import { refreshObservatoryStatus } from "../../state/observatoryStatus";
+import { refreshObservatoryStatus, useObservatoryStatus } from "../../state/observatoryStatus";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
@@ -18,6 +18,7 @@ import { ObservatoryCameraServer } from "../observatory/ObservatoryCameraServer"
 import { ObservatoryUsbCameraSetup } from "../observatory/ObservatoryUsbCameraSetup";
 import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
 import { ObservatorySequences } from "../observatory/ObservatorySequences";
+import { upsertObservatorySequence } from "../observatory/observatorySequenceEditor.logic";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import {
@@ -95,6 +96,8 @@ export function ObservatorySettings() {
     save({ cameraServer: { ...observatory.cameraServer, ...next } });
   const usesNina = observatory.provider === "nina";
   const hasCamera = observatory.pierCameraRtspUrl !== "";
+  const statusLoad = useObservatoryStatus(environmentId, usesNina);
+  const rigStatus = statusLoad.type === "loaded" ? statusLoad.status : null;
 
   const findNina = () => {
     if (prepared._tag === "None") return;
@@ -354,6 +357,17 @@ export function ObservatorySettings() {
               sequences={observatory.sequences}
               canOperate={canOperate}
               canEdit={canWrite}
+              availableFilters={rigStatus?.filters}
+              controllerThreadId={rigStatus?.controllerThreadId}
+              onSave={(sequence, previousName) =>
+                save({
+                  sequences: upsertObservatorySequence(
+                    observatory.sequences,
+                    sequence,
+                    previousName,
+                  ),
+                })
+              }
               onDelete={(name) =>
                 save({ sequences: observatory.sequences.filter((saved) => saved.name !== name) })
               }

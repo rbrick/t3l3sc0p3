@@ -43,7 +43,7 @@ export function ObservatoryCameraPreview({
       }
       previousTimestamp = timestamp;
       const extended = wrapOffset + timestamp;
-      firstTimestamp ??= extended;
+      if (firstTimestamp === undefined) firstTimestamp = extended;
       return Math.round(((extended - firstTimestamp) * 1_000_000) / OBSERVATORY_CAMERA_TIMESCALE);
     };
     void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value), {

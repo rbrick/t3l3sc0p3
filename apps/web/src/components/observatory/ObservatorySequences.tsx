@@ -6,7 +6,7 @@ import type {
   ObservatorySequenceCommand,
   ThreadId,
 } from "@t3tools/contracts";
-import { PlayIcon, SquareIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { PencilIcon, PlayIcon, PlusIcon, SquareIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
@@ -14,6 +14,7 @@ import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useThreadShell } from "../../state/entities";
 import { usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
+import { ObservatorySequenceEditor } from "./ObservatorySequenceEditor";
 
 type Outcome =
   | { readonly type: "idle" }
@@ -31,12 +32,14 @@ const summary = (sequence: ObservatorySequence) =>
     .map((row) => `${row.filter ?? ""} ${row.count}×${row.exposureSec}s`.trim())
     .join(" · ");
 
-/** Saved sequences on one rig. Agents create them; here a person loads, starts or removes them. */
+/** Saved sequences on one rig. Agents create them; here a person creates, edits, loads, starts or removes them. */
 export function ObservatorySequences({
   environmentId,
   sequences,
   canOperate,
   canEdit = false,
+  availableFilters,
+  onSave,
   onDelete,
   controllerThreadId,
   activeThreadId,
@@ -46,6 +49,8 @@ export function ObservatorySequences({
   readonly sequences: ReadonlyArray<ObservatorySequence>;
   readonly canOperate: boolean;
   readonly canEdit?: boolean | undefined;
+  readonly availableFilters?: ReadonlyArray<string> | undefined;
+  readonly onSave?: ((sequence: ObservatorySequence, previousName?: string) => void) | undefined;
   readonly onDelete?: ((name: string) => void) | undefined;
   readonly controllerThreadId?: ThreadId | undefined;
   readonly activeThreadId?: ThreadId | undefined;
@@ -55,6 +60,12 @@ export function ObservatorySequences({
   const prepared = usePreparedConnection(environmentId);
   const [outcome, setOutcome] = useState<Outcome>({ type: "idle" });
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [editor, setEditor] = useState<
+    | { readonly mode: "closed" }
+    | { readonly mode: "create"; readonly key: number }
+    | { readonly mode: "edit"; readonly sequence: ObservatorySequence; readonly key: number }
+  >({ mode: "closed" });
+  const [nextEditorKey, setNextEditorKey] = useState(1);
 
   const otherControllerId =
     controllerThreadId !== undefined && controllerThreadId !== activeThreadId
@@ -90,6 +101,16 @@ export function ObservatorySequences({
     send(command, done);
   };
 
+  const openCreateEditor = () => {
+    setNextEditorKey(nextEditorKey + 1);
+    setEditor({ mode: "create", key: nextEditorKey });
+  };
+
+  const openEditEditor = (sequence: ObservatorySequence) => {
+    setNextEditorKey(nextEditorKey + 1);
+    setEditor({ mode: "edit", sequence, key: nextEditorKey });
+  };
+
   const busy = outcome.type === "busy" || !canOperate;
 
   return (
@@ -98,7 +119,13 @@ export function ObservatorySequences({
         <p className="font-medium text-sm">
           <T>Sequences</T>
         </p>
-        <span className="flex gap-1">
+        <span className="flex flex-wrap gap-1">
+          {onSave ? (
+            <Button size="sm" variant="outline" disabled={!canEdit} onClick={openCreateEditor}>
+              <PlusIcon className="size-3.5" />
+              <T>New</T>
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -151,8 +178,8 @@ export function ObservatorySequences({
       {sequences.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           <T>
-            No saved sequences yet. Ask an agent to plan a target and save the sequence, and it
-            appears here.
+            No saved sequences yet. Add one here or ask an agent to plan a target, and it appears
+            here.
           </T>
         </p>
       ) : (
@@ -184,6 +211,17 @@ export function ObservatorySequences({
               >
                 <UploadIcon />
               </Button>
+              {onSave ? (
+                <Button
+                  size="icon-sm"
+                  variant="ghost-muted"
+                  disabled={!canEdit}
+                  aria-label={gt("Edit {name}", { name: sequence.name })}
+                  onClick={() => openEditEditor(sequence)}
+                >
+                  <PencilIcon />
+                </Button>
+              ) : null}
               {onDelete ? (
                 <Button
                   size="icon-sm"
@@ -210,6 +248,22 @@ export function ObservatorySequences({
         >
           {outcome.message}
         </p>
+      ) : null}
+      {onSave ? (
+        <ObservatorySequenceEditor
+          open={editor.mode !== "closed"}
+          draftKey={editor.mode === "closed" ? "closed" : `${editor.mode}-${editor.key}`}
+          initialSequence={editor.mode === "edit" ? editor.sequence : null}
+          existingNames={sequences.map((sequence) => sequence.name)}
+          availableFilters={availableFilters}
+          onOpenChange={(open) => {
+            if (!open) setEditor({ mode: "closed" });
+          }}
+          onSave={(sequence, previousName) => {
+            onSave(sequence, previousName);
+            setEditor({ mode: "closed" });
+          }}
+        />
       ) : null}
     </div>
   );

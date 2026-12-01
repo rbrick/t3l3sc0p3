@@ -55,6 +55,7 @@ const readStatus = Effect.gen(function* () {
           ? {}
           : { temperatureC: status.camera.temperatureC }),
       },
+      ...(status.filters.length === 0 ? {} : { filters: status.filters }),
       ...(status.safe === undefined ? {} : { safe: status.safe }),
       ...(status.sequence === undefined ? {} : { sequence: status.sequence }),
       recentImages: status.recentImages.map((image) => ({
