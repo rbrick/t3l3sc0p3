@@ -13177,5 +13177,49 @@
   "07198122a87edab5": "Une caméra est sélectionnée. Recherchez les caméras pour la changer.",
   "dc817a5c4628dc2e": "Recherchez les webcams USB et les caméras ZWO ASI sur cet équipement. Le serveur de diffusion se télécharge automatiquement. T3 trouve le SDK ZWO dans NINA si celui-ci est installé.",
   "05a949846f9f78df": "Balance des blancs automatique",
-  "8a03418ead5816a9": "Réduit les dominantes des caméras couleur ZWO. Arrêtez puis redémarrez le serveur RTSP après avoir modifié ce réglage."
+  "8a03418ead5816a9": "Réduit les dominantes des caméras couleur ZWO. Arrêtez puis redémarrez le serveur RTSP après avoir modifié ce réglage.",
+  "dee2e8216a2fa8a7": [
+    "AD ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Déc ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS total ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " derniers pas"
+  ],
+  "b63109319aba3416": "Autoguidage",
+  "f7ebc0b3e71985ff": "Aucune donnée d'autoguidage. Connectez un guideur dans NINA et lancez l'autoguidage."
 }

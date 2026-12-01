@@ -13177,5 +13177,49 @@
   "07198122a87edab5": "Uma câmera está selecionada. Busque câmeras para alterá-la.",
   "dc817a5c4628dc2e": "Encontre webcams USB e câmeras ZWO ASI neste equipamento. O servidor de transmissão é baixado automaticamente. O T3 encontra o SDK da ZWO no NINA quando instalado.",
   "05a949846f9f78df": "Balanço de branco automático",
-  "8a03418ead5816a9": "Reduz tons de cor indesejados nas câmeras coloridas ZWO. Pare e inicie o servidor RTSP após alterar esta opção."
+  "8a03418ead5816a9": "Reduz tons de cor indesejados nas câmeras coloridas ZWO. Pare e inicie o servidor RTSP após alterar esta opção.",
+  "dee2e8216a2fa8a7": [
+    "AR ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS total ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · últimos ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " passos"
+  ],
+  "b63109319aba3416": "Guiagem",
+  "f7ebc0b3e71985ff": "Sem dados de guiagem. Conecte um guia no NINA e inicie a guiagem."
 }

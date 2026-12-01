@@ -13185,5 +13185,49 @@
   "07198122a87edab5": "A camera is selected. Find cameras to change it.",
   "dc817a5c4628dc2e": "Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed.",
   "05a949846f9f78df": "Automatic white balance",
-  "8a03418ead5816a9": "Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this."
+  "8a03418ead5816a9": "Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this.",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "Total RMS ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · last ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " steps"
+  ],
+  "b63109319aba3416": "Guiding",
+  "f7ebc0b3e71985ff": "No guide data. Connect a guider in NINA and start guiding."
 }

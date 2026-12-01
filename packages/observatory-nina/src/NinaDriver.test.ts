@@ -107,6 +107,26 @@ describe("NinaDriver", () => {
     }),
   );
 
+  it.effect("reads the guide graph with the guider's state, and nothing without a guider", () =>
+    Effect.gen(function* () {
+      const guided = driverWith({
+        "/equipment/guider/info": { body: ok({ Connected: true, State: "Guiding" }) },
+        "/equipment/guider/graph": {
+          body: ok({ PixelScale: 1.5, GuideSteps: [{ RADistanceRaw: 1, DECDistanceRaw: 0 }] }),
+        },
+      });
+      expect(yield* (yield* guided.driver).guiding).toMatchObject({
+        state: "Guiding",
+        steps: [{ raArcsec: 1.5, decArcsec: 0 }],
+      });
+      const unguided = driverWith({ "/equipment/guider/info": { body: ok({ Connected: false }) } });
+      expect(yield* (yield* unguided.driver).guiding).toBeUndefined();
+      expect(unguided.requests.map((url) => url.pathname)).toEqual([
+        "/v2/api/equipment/guider/info",
+      ]);
+    }),
+  );
+
   it.effect("pings the Advanced API's version route", () =>
     Effect.gen(function* () {
       const { driver, requests } = driverWith({ "/version": { body: ok("2.2.15.0") } });

@@ -100,3 +100,15 @@ export const getObservatoryProfiles = Effect.fn("clientRuntime.observatory.profi
     request: ({ client, headers }) => client.profiles({ headers }),
   });
 });
+
+/** Recent guide corrections on the host's guider, if one is guiding. */
+export const getObservatoryGuiding = Effect.fn("clientRuntime.observatory.guiding")(function* (
+  prepared: PreparedConnection,
+) {
+  return yield* executeAuthenticatedEnvironmentHttpRequest({
+    ...(yield* request(prepared)),
+    method: "GET",
+    url: (urls) => urls.guiding(),
+    request: ({ client, headers }) => client.guiding({ headers }),
+  });
+});

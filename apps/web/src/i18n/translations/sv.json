@@ -13184,5 +13184,49 @@
   "07198122a87edab5": "En kamera är vald. Sök efter kameror för att ändra den.",
   "dc817a5c4628dc2e": "Sök efter USB-webbkameror och ZWO ASI-kameror på den här riggen. Strömningsservern laddas ner automatiskt. T3 hittar ZWO:s SDK i NINA om det är installerat.",
   "05a949846f9f78df": "Automatisk vitbalans",
-  "8a03418ead5816a9": "Minska färgstick i ZWO-färgkameror. Stoppa och starta RTSP-servern efter att du ändrat detta."
+  "8a03418ead5816a9": "Minska färgstick i ZWO-färgkameror. Stoppa och starta RTSP-servern efter att du ändrat detta.",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "Total RMS ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · senaste ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " stegen"
+  ],
+  "b63109319aba3416": "Guidning",
+  "f7ebc0b3e71985ff": "Inga guidningsdata. Anslut en guidare i NINA och starta guidningen."
 }

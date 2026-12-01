@@ -117,6 +117,21 @@ export const layer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "guiding",
+        Effect.fn("environment.observatory.guiding")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          // Like status, never launches NINA; a closed NINA or missing guider just has no graph.
+          const guiding = yield* observatory.connected.pipe(
+            Effect.flatMap((driver) => driver.guiding),
+            Effect.orElseSucceed(() => undefined),
+          );
+          if (guiding === undefined) return {};
+          const { state, ...rest } = guiding;
+          return { guiding: { ...rest, ...(state === undefined ? {} : { state }) } };
+        }),
+      )
+      .handle(
         "status",
         Effect.fn("environment.observatory.status")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);

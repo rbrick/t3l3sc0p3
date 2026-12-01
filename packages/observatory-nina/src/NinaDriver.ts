@@ -12,7 +12,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-import { imageSummary, sequenceActivity } from "./NinaActivity.ts";
+import { guidingHistory, imageSummary, sequenceActivity } from "./NinaActivity.ts";
 import { toNinaSequenceJson } from "./NinaSequence.ts";
 
 /** Every Advanced API v2 response, success or not, comes in this envelope. */
@@ -265,6 +265,25 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     status,
     mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
     readSequence: call("read sequence", "/sequence/state"),
+    guiding: read(
+      "read guider",
+      "/equipment/guider/info",
+      Schema.Struct({ ...Device, State: Schema.optional(Schema.NullOr(Schema.String)) }),
+    ).pipe(
+      Effect.flatMap((info) =>
+        info.Connected
+          ? call("read guide graph", "/equipment/guider/graph").pipe(
+              Effect.map((graph) => {
+                const history = guidingHistory(graph);
+                return history === undefined
+                  ? undefined
+                  : { ...history, state: info.State ?? undefined };
+              }),
+            )
+          : Effect.undefined,
+      ),
+      Effect.withSpan("NinaDriver.guiding"),
+    ),
     image: Effect.fn("ObservatoryDriver.image")(function* (index) {
       const response = yield* http
         .execute(

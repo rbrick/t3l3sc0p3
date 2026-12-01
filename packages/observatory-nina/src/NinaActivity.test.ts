@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { imageSummary, sequenceActivity } from "./NinaActivity.ts";
+import { guidingHistory, imageSummary, sequenceActivity } from "./NinaActivity.ts";
 
 describe("sequenceActivity", () => {
   it("follows running containers down to the running instruction", () => {
@@ -72,5 +72,30 @@ describe("imageSummary", () => {
   it("gives up on an entry without an exposure time", () => {
     expect(imageSummary(0, { Filter: "L" })).toBeUndefined();
     expect(imageSummary(0, "nothing")).toBeUndefined();
+  });
+});
+
+describe("guidingHistory", () => {
+  it("converts guide steps to arcseconds and computes RMS from them", () => {
+    const history = guidingHistory({
+      PixelScale: 2,
+      GuideSteps: [
+        { RADistanceRaw: 0.3, DECDistanceRaw: -0.4, Dither: "NaN" },
+        { RADistanceRaw: -0.3, DECDistanceRaw: 0.4, Dither: "1.5" },
+        { RADistanceRaw: "bad", DECDistanceRaw: 0 },
+      ],
+    });
+    expect(history?.steps).toEqual([
+      { raArcsec: 0.6, decArcsec: -0.8, dither: false },
+      { raArcsec: -0.6, decArcsec: 0.8, dither: true },
+    ]);
+    expect(history?.rmsArcsec.ra).toBeCloseTo(0.6);
+    expect(history?.rmsArcsec.dec).toBeCloseTo(0.8);
+    expect(history?.rmsArcsec.total).toBeCloseTo(1);
+  });
+
+  it("gives up without a pixel scale", () => {
+    expect(guidingHistory({ GuideSteps: [] })).toBeUndefined();
+    expect(guidingHistory({ PixelScale: 0, GuideSteps: [] })).toBeUndefined();
   });
 });

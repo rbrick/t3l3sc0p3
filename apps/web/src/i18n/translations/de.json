@@ -13177,5 +13177,49 @@
   "07198122a87edab5": "Eine Kamera ist ausgewählt. Suche nach Kameras, um sie zu ändern.",
   "dc817a5c4628dc2e": "Suche USB-Webcams und ZWO-ASI-Kameras an diesem Rig. Der Streaming-Server wird automatisch heruntergeladen. T3 findet das ZWO-SDK in NINA, wenn es installiert ist.",
   "05a949846f9f78df": "Automatischer Weißabgleich",
-  "8a03418ead5816a9": "Farbstiche bei ZWO-Farbkameras reduzieren. Nach Änderungen den RTSP-Server stoppen und neu starten."
+  "8a03418ead5816a9": "Farbstiche bei ZWO-Farbkameras reduzieren. Nach Änderungen den RTSP-Server stoppen und neu starten.",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS gesamt ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · letzte ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " Schritte"
+  ],
+  "b63109319aba3416": "Nachführung",
+  "f7ebc0b3e71985ff": "Keine Guiding-Daten. Verbinde in NINA einen Guider und starte die Nachführung."
 }

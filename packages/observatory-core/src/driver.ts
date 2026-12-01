@@ -77,6 +77,17 @@ export interface SequenceActivity {
   readonly runningPath: ReadonlyArray<string>;
 }
 
+/** Recent guide corrections, oldest first, in arcseconds on the sky. */
+export interface GuidingHistory {
+  readonly pixelScale: number;
+  readonly steps: ReadonlyArray<{
+    readonly raArcsec: number;
+    readonly decArcsec: number;
+    readonly dither: boolean;
+  }>;
+  readonly rmsArcsec: { readonly ra: number; readonly dec: number; readonly total: number };
+}
+
 export interface ImageSummary {
   /** Pass to `image` to fetch the frame. */
   readonly index: number;
@@ -129,6 +140,11 @@ export class ObservatoryDriver extends Context.Service<
     ) => Effect.Effect<void, ObservatoryDriverError>;
     /** A stretched, downscaled JPEG of a frame from `latestImage`. */
     readonly image: (index: number) => Effect.Effect<Uint8Array, ObservatoryDriverError>;
+    /** Undefined without a connected guider; `state` is the guider's own, such as "Guiding". */
+    readonly guiding: Effect.Effect<
+      (GuidingHistory & { readonly state: string | undefined }) | undefined,
+      ObservatoryDriverError
+    >;
     readonly runSequence: (action: "start" | "stop") => Effect.Effect<void, ObservatoryDriverError>;
   }
 >()("@t3tools/observatory-core/driver/ObservatoryDriver") {}

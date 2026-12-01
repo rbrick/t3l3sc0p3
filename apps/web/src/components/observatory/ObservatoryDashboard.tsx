@@ -22,6 +22,7 @@ import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
+import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
 
 /** Each status read touches a dozen NINA routes per rig; half a minute keeps that light. */
@@ -306,7 +307,12 @@ function RigCard({
       ) : null}
 
       {watching ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
-      {expanded ? <ObservatoryRigStatusView environmentId={environmentId} /> : null}
+      {expanded ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <ObservatoryGuideGraph environmentId={environmentId} />
+          <ObservatoryRigStatusView environmentId={environmentId} />
+        </div>
+      ) : null}
     </article>
   );
 }

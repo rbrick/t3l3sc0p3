@@ -13172,5 +13172,49 @@
   "07198122a87edab5": "Hay una cámara seleccionada. Busca cámaras para cambiarla.",
   "dc817a5c4628dc2e": "Busca cámaras web USB y cámaras ZWO ASI en este equipo. El servidor de transmisión se descarga automáticamente. T3 encuentra el SDK de ZWO en NINA si está instalado.",
   "05a949846f9f78df": "Balance de blancos automático",
-  "8a03418ead5816a9": "Reduce las dominantes de color en cámaras ZWO a color. Detén e inicia el servidor RTSP después de cambiar este ajuste."
+  "8a03418ead5816a9": "Reduce las dominantes de color en cámaras ZWO a color. Detén e inicia el servidor RTSP después de cambiar este ajuste.",
+  "dee2e8216a2fa8a7": [
+    "AR ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS total ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "4cea1eaeb9e80fbc": [
+    "±",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″ · últimos ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " pasos"
+  ],
+  "b63109319aba3416": "Guiado",
+  "f7ebc0b3e71985ff": "No hay datos de guiado. Conecta un guiador en NINA y empieza a guiar."
 }

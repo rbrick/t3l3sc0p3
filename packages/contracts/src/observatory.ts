@@ -87,6 +87,17 @@ export const ObservatoryCameraServerAction = Schema.Literals([
   "devices",
 ]);
 export type ObservatoryCameraServerAction = typeof ObservatoryCameraServerAction.Type;
+/** Recent guide corrections in arcseconds, oldest first. */
+export const ObservatoryGuiding = Schema.Struct({
+  state: Schema.optionalKey(Schema.String),
+  pixelScale: Schema.Number,
+  steps: Schema.Array(
+    Schema.Struct({ raArcsec: Schema.Number, decArcsec: Schema.Number, dither: Schema.Boolean }),
+  ),
+  rmsArcsec: Schema.Struct({ ra: Schema.Number, dec: Schema.Number, total: Schema.Number }),
+});
+export type ObservatoryGuiding = typeof ObservatoryGuiding.Type;
+
 export const ObservatoryCameraServerStatus = Schema.Struct({
   running: Schema.Boolean,
   detail: Schema.optionalKey(Schema.String),

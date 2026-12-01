@@ -1,4 +1,8 @@
-import type { ImageSummary, SequenceActivity } from "@t3tools/observatory-core/driver";
+import type {
+  GuidingHistory,
+  ImageSummary,
+  SequenceActivity,
+} from "@t3tools/observatory-core/driver";
 
 // The Advanced API leaves `/sequence/json` and `/image-history` untyped, so read them field by
 // field and give up quietly on anything unexpected rather than failing the whole status.
@@ -46,5 +50,41 @@ export const imageSummary = (index: number, response: unknown): ImageSummary | u
     exposureSec,
     hfr: number(entry["HFR"]),
     stars: number(entry["Stars"]),
+  };
+};
+
+/**
+ * `/equipment/guider/graph`: guide steps in guide-camera pixels, converted to arcseconds with the
+ * reported pixel scale. RMS is computed here because the API leaves its own RMS units unstated.
+ */
+export const guidingHistory = (response: unknown): GuidingHistory | undefined => {
+  const graph = record(response);
+  const steps = graph?.["GuideSteps"];
+  const pixelScale = number(graph?.["PixelScale"]);
+  if (!Array.isArray(steps) || pixelScale === undefined || pixelScale <= 0) return undefined;
+  const points = steps.flatMap((raw) => {
+    const step = record(raw);
+    const ra = number(step?.["RADistanceRaw"]);
+    const dec = number(step?.["DECDistanceRaw"]);
+    if (ra === undefined || dec === undefined) return [];
+    const dither = text(step?.["Dither"]);
+    return [
+      {
+        raArcsec: ra * pixelScale,
+        decArcsec: dec * pixelScale,
+        dither: dither !== undefined && dither !== "" && dither.toUpperCase() !== "NAN",
+      },
+    ];
+  });
+  const rms = (values: ReadonlyArray<number>) =>
+    values.length === 0
+      ? 0
+      : Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / values.length);
+  const raRms = rms(points.map((point) => point.raArcsec));
+  const decRms = rms(points.map((point) => point.decArcsec));
+  return {
+    pixelScale,
+    steps: points,
+    rmsArcsec: { ra: raRms, dec: decRms, total: Math.hypot(raRms, decRms) },
   };
 };
