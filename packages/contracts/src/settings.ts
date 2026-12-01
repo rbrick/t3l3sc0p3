@@ -1473,6 +1473,7 @@ export const ObservatorySettings = Schema.Struct({
     ),
     sdkPath: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
     deviceId: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+    autoWhiteBalance: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   }).pipe(
     Schema.withDecodingDefaultKey(
       Effect.succeed({
@@ -1480,6 +1481,7 @@ export const ObservatorySettings = Schema.Struct({
         camera: "zwo" as const,
         sdkPath: "",
         deviceId: "",
+        autoWhiteBalance: true,
       }),
     ),
   ),
@@ -1494,7 +1496,13 @@ export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
   provider: "none",
   nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
   pierCameraRtspUrl: "",
-  cameraServer: { executablePath: "astrocam-rtsp", camera: "zwo", sdkPath: "", deviceId: "" },
+  cameraServer: {
+    executablePath: "astrocam-rtsp",
+    camera: "zwo",
+    sdkPath: "",
+    deviceId: "",
+    autoWhiteBalance: true,
+  },
   sequences: [],
 };
 

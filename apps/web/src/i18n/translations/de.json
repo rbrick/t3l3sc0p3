@@ -13175,5 +13175,7 @@
   "92a40d13bab6d62b": "Kameras suchen",
   "2b20a327f2a0c42d": "Keine Kameras gefunden. Installiere für ZWO-ASI-Kameras NINA oder lege den Kamera-SDK-Pfad in den erweiterten Kameraeinstellungen fest.",
   "07198122a87edab5": "Eine Kamera ist ausgewählt. Suche nach Kameras, um sie zu ändern.",
-  "dc817a5c4628dc2e": "Suche USB-Webcams und ZWO-ASI-Kameras an diesem Rig. Der Streaming-Server wird automatisch heruntergeladen. T3 findet das ZWO-SDK in NINA, wenn es installiert ist."
+  "dc817a5c4628dc2e": "Suche USB-Webcams und ZWO-ASI-Kameras an diesem Rig. Der Streaming-Server wird automatisch heruntergeladen. T3 findet das ZWO-SDK in NINA, wenn es installiert ist.",
+  "05a949846f9f78df": "Automatischer Weißabgleich",
+  "8a03418ead5816a9": "Farbstiche bei ZWO-Farbkameras reduzieren. Nach Änderungen den RTSP-Server stoppen und neu starten."
 }

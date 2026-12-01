@@ -13182,5 +13182,7 @@
   "92a40d13bab6d62b": "Sök kameror",
   "2b20a327f2a0c42d": "Inga kameror hittades. För ZWO ASI-kameror, installera NINA eller ange kamera-SDK:ns plats i de avancerade kamerainställningarna.",
   "07198122a87edab5": "En kamera är vald. Sök efter kameror för att ändra den.",
-  "dc817a5c4628dc2e": "Sök efter USB-webbkameror och ZWO ASI-kameror på den här riggen. Strömningsservern laddas ner automatiskt. T3 hittar ZWO:s SDK i NINA om det är installerat."
+  "dc817a5c4628dc2e": "Sök efter USB-webbkameror och ZWO ASI-kameror på den här riggen. Strömningsservern laddas ner automatiskt. T3 hittar ZWO:s SDK i NINA om det är installerat.",
+  "05a949846f9f78df": "Automatisk vitbalans",
+  "8a03418ead5816a9": "Minska färgstick i ZWO-färgkameror. Stoppa och starta RTSP-servern efter att du ändrat detta."
 }

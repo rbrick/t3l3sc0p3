@@ -255,6 +255,24 @@ export function ObservatorySettings() {
         <SettingsRow
           serverScoped
           settingKeys={["observatory"]}
+          title={gt("Automatic white balance")}
+          description={gt(
+            "Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this.",
+          )}
+          control={
+            <Switch
+              checked={observatory.cameraServer.autoWhiteBalance}
+              disabled={!canWrite || observatory.cameraServer.camera !== "zwo"}
+              aria-label={gt("Automatic white balance")}
+              onCheckedChange={(checked) =>
+                saveCameraServer({ autoWhiteBalance: Boolean(checked) })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          settingKeys={["observatory"]}
           title={gt("RTSP server location")}
           description={gt(
             "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",

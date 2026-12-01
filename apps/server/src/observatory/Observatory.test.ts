@@ -66,7 +66,13 @@ const ninaSettings = (nina: Partial<ObservatorySettings["nina"]>): ObservatorySe
   provider: "nina",
   nina: { executablePath: "", port: 1888, autoStart: true, ...nina },
   pierCameraRtspUrl: "",
-  cameraServer: { executablePath: "astrocam-rtsp", camera: "zwo", sdkPath: "", deviceId: "" },
+  cameraServer: {
+    executablePath: "astrocam-rtsp",
+    camera: "zwo",
+    sdkPath: "",
+    deviceId: "",
+    autoWhiteBalance: true,
+  },
   sequences: [],
 });
 

@@ -13175,5 +13175,7 @@
   "92a40d13bab6d62b": "Buscar câmeras",
   "2b20a327f2a0c42d": "Nenhuma câmera encontrada. Para câmeras ZWO ASI, instale o NINA ou defina o local do SDK nas configurações avançadas da câmera.",
   "07198122a87edab5": "Uma câmera está selecionada. Busque câmeras para alterá-la.",
-  "dc817a5c4628dc2e": "Encontre webcams USB e câmeras ZWO ASI neste equipamento. O servidor de transmissão é baixado automaticamente. O T3 encontra o SDK da ZWO no NINA quando instalado."
+  "dc817a5c4628dc2e": "Encontre webcams USB e câmeras ZWO ASI neste equipamento. O servidor de transmissão é baixado automaticamente. O T3 encontra o SDK da ZWO no NINA quando instalado.",
+  "05a949846f9f78df": "Balanço de branco automático",
+  "8a03418ead5816a9": "Reduz tons de cor indesejados nas câmeras coloridas ZWO. Pare e inicie o servidor RTSP após alterar esta opção."
 }

@@ -192,6 +192,7 @@ const make = Effect.gen(function* () {
             "--camera",
             settings.cameraServer.camera,
           ];
+          if (!settings.cameraServer.autoWhiteBalance) args.push("--auto-white-balance", "false");
           if (settings.cameraServer.camera === "zwo") {
             const sdkPath = yield* installer.sdk(settings.cameraServer.sdkPath);
             if (sdkPath !== undefined) args.push("--sdk", sdkPath);

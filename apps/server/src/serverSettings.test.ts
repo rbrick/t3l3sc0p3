@@ -342,6 +342,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           ...observatory.cameraServer,
           camera: "usb" as const,
           deviceId: "USB Camera #1",
+          autoWhiteBalance: false,
         },
       };
       yield* service.updateSettings({ observatory: usb });

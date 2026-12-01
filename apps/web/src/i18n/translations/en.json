@@ -13183,5 +13183,7 @@
   "92a40d13bab6d62b": "Find cameras",
   "2b20a327f2a0c42d": "No cameras found. For ZWO ASI cameras, install NINA or set Camera SDK location under Advanced camera settings.",
   "07198122a87edab5": "A camera is selected. Find cameras to change it.",
-  "dc817a5c4628dc2e": "Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed."
+  "dc817a5c4628dc2e": "Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed.",
+  "05a949846f9f78df": "Automatic white balance",
+  "8a03418ead5816a9": "Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this."
 }

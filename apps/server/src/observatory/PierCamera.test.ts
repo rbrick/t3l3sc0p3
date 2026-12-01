@@ -167,6 +167,8 @@ describe("PierCamera", () => {
                   "zwo:7",
                   "--sdk",
                   "SDK with spaces/ASICamera2.dll",
+                  "--auto-white-balance",
+                  "false",
                 ]),
               );
             launches++;
@@ -223,6 +225,7 @@ describe("PierCamera", () => {
                 deviceId: "zwo:7",
                 sdkPath: "SDK with spaces/ASICamera2.dll",
                 executablePath: "fixture-astrocam.exe",
+                autoWhiteBalance: false,
               },
             },
             spawner,
@@ -259,6 +262,7 @@ describe("PierCamera", () => {
               camera: "test-pattern",
               sdkPath: "",
               deviceId: "",
+              autoWhiteBalance: true,
             },
           }),
         ),
@@ -276,6 +280,7 @@ describe("PierCamera", () => {
               camera: "test-pattern",
               sdkPath: "",
               deviceId: "",
+              autoWhiteBalance: true,
             },
           }),
         ),
