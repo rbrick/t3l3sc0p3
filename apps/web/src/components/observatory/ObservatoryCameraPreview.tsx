@@ -3,16 +3,26 @@ import {
   openObservatoryCameraSocket,
   resolveObservatoryCameraStreamUrl,
 } from "@t3tools/client-runtime/observatory/camera";
-import { OBSERVATORY_CAMERA_TIMESCALE, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { T } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
+import { createFmp4Muxer, type Fmp4Output } from "./fmp4";
 
 type CameraState = "connecting" | "streaming" | "unsupported" | "error";
 
-const errorState = (code: "connection" | "metadata" | "frame"): CameraState =>
-  code === "connection" ? "error" : "unsupported";
+/** Older than this behind the live edge, the viewer skips ahead instead of playing catch-up. */
+const MAX_LATENCY_SEC = 1;
+/** Seconds of video kept behind the playhead; the rest is evicted so the buffer never fills. */
+const KEEP_BEHIND_SEC = 10;
+/** A queue this long means appends are falling behind; drop to the next keyframe. */
+const MAX_QUEUED_SEGMENTS = 90;
+
+// iOS Safari only offers the managed variant.
+const MediaSourceType: typeof MediaSource | undefined =
+  (globalThis as { ManagedMediaSource?: typeof MediaSource }).ManagedMediaSource ??
+  globalThis.MediaSource;
 
 export function ObservatoryCameraPreview({
   environmentId,
@@ -20,32 +30,73 @@ export function ObservatoryCameraPreview({
   readonly environmentId: EnvironmentId;
 }) {
   const prepared = usePreparedConnection(environmentId);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const supported = typeof VideoDecoder !== "undefined" && typeof EncodedVideoChunk !== "undefined";
-  const [state, setState] = useState<CameraState>(supported ? "connecting" : "unsupported");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<CameraState>(
+    MediaSourceType === undefined ? "unsupported" : "connecting",
+  );
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A selected remote camera owns an external WebSocket and WebCodecs decoder for this mounted viewer.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A selected remote camera owns an external WebSocket and MediaSource for this mounted viewer.
   useEffect(() => {
-    if (prepared._tag === "None") return;
-    if (!supported) return;
+    const video = videoRef.current;
+    if (prepared._tag === "None" || MediaSourceType === undefined || video === null) return;
     const abort = new AbortController();
-    let decoder: VideoDecoder | undefined;
-    let firstTimestamp: number | undefined;
-    let previousTimestamp: number | undefined;
-    let wrapOffset = 0;
-    const timestampMicros = (timestamp: number) => {
-      if (
-        previousTimestamp !== undefined &&
-        previousTimestamp > 0xc0000000 &&
-        timestamp < 0x40000000
-      ) {
-        wrapOffset += 0x1_0000_0000;
+    const mediaSource = new MediaSourceType();
+    const objectUrl = URL.createObjectURL(mediaSource);
+    video.disableRemotePlayback = true;
+    video.src = objectUrl;
+    const muxer = createFmp4Muxer();
+    const queue: Fmp4Output[] = [];
+    let sourceBuffer: SourceBuffer | undefined;
+    let waitForKeyframe = false;
+
+    const pump = () => {
+      if (abort.signal.aborted || mediaSource.readyState !== "open") return;
+      if (sourceBuffer === undefined) {
+        const init = queue.find((output) => output.type === "init");
+        if (init?.type !== "init") return;
+        const mime = `video/mp4; codecs="${init.codec}"`;
+        if (!MediaSourceType.isTypeSupported(mime)) {
+          setState("unsupported");
+          abort.abort();
+          return;
+        }
+        sourceBuffer = mediaSource.addSourceBuffer(mime);
+        sourceBuffer.mode = "segments";
+        sourceBuffer.addEventListener("updateend", pump, { signal: abort.signal });
+        sourceBuffer.addEventListener("error", () => setState("error"), { signal: abort.signal });
       }
-      previousTimestamp = timestamp;
-      const extended = wrapOffset + timestamp;
-      if (firstTimestamp === undefined) firstTimestamp = extended;
-      return Math.round(((extended - firstTimestamp) * 1_000_000) / OBSERVATORY_CAMERA_TIMESCALE);
+      if (sourceBuffer.updating) return;
+      const { buffered } = sourceBuffer;
+      if (buffered.length > 0) {
+        const end = buffered.end(buffered.length - 1);
+        if (end - video.currentTime > MAX_LATENCY_SEC) video.currentTime = end - 0.1;
+        if (video.currentTime - buffered.start(0) > KEEP_BEHIND_SEC * 2) {
+          sourceBuffer.remove(buffered.start(0), video.currentTime - KEEP_BEHIND_SEC);
+          return;
+        }
+      }
+      const next = queue.shift();
+      if (next !== undefined) sourceBuffer.appendBuffer(next.data);
     };
+
+    const enqueue = (outputs: ReadonlyArray<Fmp4Output>) => {
+      for (const output of outputs) {
+        if (output.type === "media") {
+          if (waitForKeyframe && !output.keyframe) continue;
+          waitForKeyframe = false;
+          if (queue.length >= MAX_QUEUED_SEGMENTS) {
+            queue.splice(0, queue.length, ...queue.filter((queued) => queued.type === "init"));
+            waitForKeyframe = !output.keyframe;
+            if (waitForKeyframe) continue;
+          }
+        }
+        queue.push(output);
+      }
+      pump();
+    };
+
+    mediaSource.addEventListener("sourceopen", pump, { signal: abort.signal });
+    video.addEventListener("playing", () => setState("streaming"), { signal: abort.signal });
     void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value), {
       signal: abort.signal,
     })
@@ -56,7 +107,7 @@ export function ObservatoryCameraPreview({
           signal: abort.signal,
           onEvent: (event) => {
             if (event.type === "error") {
-              setState(errorState(event.code));
+              setState(event.code === "connection" ? "error" : "unsupported");
               return;
             }
             if (event.type === "closed") {
@@ -64,34 +115,14 @@ export function ObservatoryCameraPreview({
               return;
             }
             if (event.type === "ready") {
-              if (event.value.codec === undefined) {
+              // The server names the codec from the camera's SPS; only H.264 is packaged here.
+              if (event.value.codec !== undefined && !event.value.codec.startsWith("avc1.")) {
                 setState("unsupported");
-                return;
+                abort.abort();
               }
-              decoder = new VideoDecoder({
-                output: (frame) => {
-                  const canvas = canvasRef.current;
-                  if (canvas) {
-                    if (canvas.width !== frame.displayWidth) canvas.width = frame.displayWidth;
-                    if (canvas.height !== frame.displayHeight) canvas.height = frame.displayHeight;
-                    canvas.getContext("2d")?.drawImage(frame, 0, 0);
-                    setState("streaming");
-                  }
-                  frame.close();
-                },
-                error: () => setState("error"),
-              });
-              decoder.configure({ codec: event.value.codec, optimizeForLatency: true });
               return;
             }
-            if (decoder?.state !== "configured") return;
-            decoder.decode(
-              new EncodedVideoChunk({
-                type: event.value.keyframe ? "key" : "delta",
-                timestamp: timestampMicros(event.value.timestamp),
-                data: event.value.data,
-              }),
-            );
+            enqueue(muxer.push(event.value));
           },
         });
       })
@@ -100,13 +131,15 @@ export function ObservatoryCameraPreview({
       });
     return () => {
       abort.abort();
-      if (decoder?.state !== "closed") decoder?.close();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(objectUrl);
     };
-  }, [prepared, supported]);
+  }, [prepared]);
 
   return (
     <div className="relative aspect-video overflow-hidden rounded-lg border border-border/60 bg-black">
-      <canvas ref={canvasRef} className="size-full object-contain" />
+      <video ref={videoRef} className="size-full object-contain" autoPlay muted playsInline />
       {state !== "streaming" ? (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-white/75 text-sm">
           {state === "connecting" ? (
