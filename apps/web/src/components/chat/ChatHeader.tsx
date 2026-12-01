@@ -43,6 +43,7 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
+import { ChatHeaderRigIndicator } from "../observatory/ChatHeaderRigIndicator";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -59,6 +60,8 @@ interface ChatHeaderProps {
   onNewThreadInProject: () => void;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  hasTelescopeActivity?: boolean | undefined;
+  onOpenTelescopePanel?: (() => void) | undefined;
 }
 
 function resolveRenameCommit(input: {
@@ -84,6 +87,8 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
+  hasTelescopeActivity,
+  onOpenTelescopePanel,
 }: ChatHeaderProps) {
   const gt = useGT();
   const activeProjectName = activeProject?.isScratch ? gt("No project") : activeProject?.title;
@@ -409,6 +414,14 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
+      {isServerThread ? (
+        <ChatHeaderRigIndicator
+          environmentId={activeThreadEnvironmentId}
+          threadId={activeThreadId}
+          hasTelescopeActivity={hasTelescopeActivity}
+          onOpenTelescopePanel={onOpenTelescopePanel}
+        />
+      ) : null}
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
   );

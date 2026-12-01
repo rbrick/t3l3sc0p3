@@ -13475,5 +13475,47 @@
       "i": 1,
       "c": "L’ouvrir"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Ouvrir le panneau du télescope",
+  "fdb756d1e7464e5a": "Aller au télescope : {rig}",
+  "c954d9ca4a83ad47": "Dangereux",
+  "6e7f00f03f813aca": "En cours : {step}",
+  "b70393a08d80d184": "Pilote {rig} · Ouvrir le panneau du télescope",
+  "ce169b460eaa87af": "{rig} · Ouvrir le panneau du télescope",
+  "631f46a1865a9d85": "Planifier une session",
+  "32da1da79045be9c": "Cette conversation pilote ce télescope.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " pilote ce télescope.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Ouvrir"
+    }
+  ],
+  "caaaca56495aa709": [
+    "Aucun logiciel de contrôle configuré. Configurez-le dans",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Réglages › Appareils › Télescope"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Lecture de l'état du télescope…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " pilote ce télescope. Prendre le relais ?"
+  ],
+  "49d9f5fe9131ca39": "Une autre conversation pilote ce télescope. Prendre le relais ?"
 }

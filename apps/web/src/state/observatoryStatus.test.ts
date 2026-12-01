@@ -1,0 +1,115 @@
+import type { PreparedConnection } from "@t3tools/client-runtime/connection";
+import { EnvironmentId, type ObservatoryStatus } from "@t3tools/contracts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { m } from "../i18n/messages";
+import { createObservatoryStatusStore, rigShortStatus, rigStatusTone } from "./observatoryStatus";
+
+const environmentId = EnvironmentId.make("environment:rig-1");
+
+const fakeConnection = (label = "Rig 1") =>
+  ({ environmentId, label }) as unknown as PreparedConnection;
+
+const onlineStatus = (overrides: Partial<ObservatoryStatus> = {}): ObservatoryStatus => ({
+  control: { state: "online", driver: "NINA" },
+  devices: [],
+  pierCamera: { state: "notConfigured" },
+  ...overrides,
+});
+
+describe("createObservatoryStatusStore", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("dedupes status polling across multiple retainers and keeps polling until last release", async () => {
+    vi.useFakeTimers();
+    const calls: Array<string> = [];
+    const store = createObservatoryStatusStore(async (prepared) => {
+      calls.push(prepared.label);
+      return onlineStatus();
+    }, 30_000);
+
+    const listener = vi.fn();
+    const unsubscribe = store.subscribe(environmentId, listener);
+
+    const release1 = store.retain(environmentId, fakeConnection("conn-1"));
+    const release2 = store.retain(environmentId, fakeConnection("conn-2"));
+    expect(calls).toEqual(["conn-1"]);
+
+    await vi.waitFor(() => expect(store.getLoad(environmentId).type).toBe("loaded"));
+    expect(store.peekStatus(environmentId)?.control.state).toBe("online");
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(calls).toEqual(["conn-1", "conn-2"]);
+
+    release1();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(calls).toEqual(["conn-1", "conn-2", "conn-2"]);
+
+    release2();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls).toEqual(["conn-1", "conn-2", "conn-2"]);
+    expect(store.peekStatus(environmentId)?.control.state).toBe("online");
+
+    unsubscribe();
+  });
+
+  it("refreshes immediately and records errors when status fails", async () => {
+    let shouldFail = true;
+    const store = createObservatoryStatusStore(async () => {
+      if (shouldFail) throw new Error("offline");
+      return onlineStatus({ sequence: { running: true, runningPath: ["Targets", "M42"] } });
+    });
+    const listener = vi.fn();
+    store.subscribe(environmentId, listener);
+
+    const release = store.retain(environmentId, fakeConnection());
+    await vi.waitFor(() => expect(store.getLoad(environmentId)).toEqual({ type: "error" }));
+    expect(store.peekStatus(environmentId)).toBeNull();
+
+    shouldFail = false;
+    store.refresh(environmentId);
+    await vi.waitFor(() =>
+      expect(store.peekStatus(environmentId)?.sequence).toEqual({
+        running: true,
+        runningPath: ["Targets", "M42"],
+      }),
+    );
+    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(2);
+    release();
+  });
+});
+
+describe("rig status display helpers", () => {
+  it("maps rig state to tone and short status", () => {
+    expect(rigStatusTone(null)).toBe("off");
+    expect(rigShortStatus(null, m)).toBe("Offline");
+
+    const offline: ObservatoryStatus = {
+      control: { state: "offline", detail: "Closed" },
+      devices: [],
+      pierCamera: { state: "notConfigured" },
+    };
+    expect(rigStatusTone(offline)).toBe("off");
+    expect(rigShortStatus(offline, m)).toBe("Offline");
+
+    const idle = onlineStatus();
+    expect(rigStatusTone(idle)).toBe("warn");
+    expect(rigShortStatus(idle, m)).toBe("Idle");
+
+    const running = onlineStatus({
+      sequence: { running: true, runningPath: ["Targets", "M31", "Light Ha"] },
+    });
+    expect(rigStatusTone(running)).toBe("ok");
+    expect(rigShortStatus(running, m)).toBe("Running M31 › Light Ha");
+
+    const unsafe = onlineStatus({
+      safe: false,
+      sequence: { running: true, runningPath: ["Targets"] },
+    });
+    expect(rigStatusTone(unsafe)).toBe("danger");
+    expect(rigShortStatus(unsafe, m)).toBe("Unsafe");
+  });
+});

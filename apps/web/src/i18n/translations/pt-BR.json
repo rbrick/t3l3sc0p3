@@ -13475,5 +13475,47 @@
       "i": 1,
       "c": "Abrir"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Abrir painel do telescópio",
+  "fdb756d1e7464e5a": "Ir para o equipamento: {rig}",
+  "c954d9ca4a83ad47": "Inseguro",
+  "6e7f00f03f813aca": "Executando {step}",
+  "b70393a08d80d184": "Controlando {rig} · Abrir painel do telescópio",
+  "ce169b460eaa87af": "{rig} · Abrir painel do telescópio",
+  "631f46a1865a9d85": "Planejar uma sessão",
+  "32da1da79045be9c": "Este chat está controlando este equipamento.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " está controlando este equipamento.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Abrir"
+    }
+  ],
+  "caaaca56495aa709": [
+    "Nenhum software de controle configurado. Configure em",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações › Dispositivos › Telescópio"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Lendo status do equipamento…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " está controlando este equipamento. Assumir o controle?"
+  ],
+  "49d9f5fe9131ca39": "Outro chat está controlando este equipamento. Assumir o controle?"
 }

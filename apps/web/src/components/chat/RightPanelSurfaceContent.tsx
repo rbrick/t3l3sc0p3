@@ -240,7 +240,10 @@ export function RightPanelSurfaceContent(props: {
     case "telescope":
       return (
         <Suspense fallback={null}>
-          <ObservatoryRigPanel environmentId={threadRef.environmentId} />
+          <ObservatoryRigPanel
+            environmentId={threadRef.environmentId}
+            activeThreadId={threadRef.threadId}
+          />
         </Suspense>
       );
     case "thread":

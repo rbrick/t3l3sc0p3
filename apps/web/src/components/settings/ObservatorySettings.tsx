@@ -8,6 +8,7 @@ import {
   type ObservatorySettings as Settings,
 } from "@t3tools/contracts";
 
+import { refreshObservatoryStatus } from "../../state/observatoryStatus";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
@@ -356,6 +357,7 @@ export function ObservatorySettings() {
               onDelete={(name) =>
                 save({ sequences: observatory.sequences.filter((saved) => saved.name !== name) })
               }
+              onAfterCommand={() => refreshObservatoryStatus(environmentId)}
             />
           ) : null}
         </div>

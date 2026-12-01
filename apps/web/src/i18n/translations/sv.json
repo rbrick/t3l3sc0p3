@@ -13482,5 +13482,47 @@
       "i": 1,
       "c": "Öppna"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Öppna teleskoppanelen",
+  "fdb756d1e7464e5a": "Gå till rigg: {rig}",
+  "c954d9ca4a83ad47": "Osäkert",
+  "6e7f00f03f813aca": "Kör {step}",
+  "b70393a08d80d184": "Styr {rig} · Öppna teleskoppanelen",
+  "ce169b460eaa87af": "{rig} · Öppna teleskoppanelen",
+  "631f46a1865a9d85": "Planera en session",
+  "32da1da79045be9c": "Den här chatten styr den här riggen.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " styr den här riggen.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Öppna"
+    }
+  ],
+  "caaaca56495aa709": [
+    "Ingen styrprogramvara är konfigurerad. Ställ in den under",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar › Enheter › Teleskop"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Läser riggstatus…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " styr den här riggen. Ta över?"
+  ],
+  "49d9f5fe9131ca39": "En annan chatt styr den här riggen. Ta över?"
 }

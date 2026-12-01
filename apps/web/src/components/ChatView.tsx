@@ -3675,6 +3675,8 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              hasTelescopeActivity={latestTelescopeCallId !== null}
+              onOpenTelescopePanel={addTelescopeSurfaceStable}
             />
           </header>
         )}

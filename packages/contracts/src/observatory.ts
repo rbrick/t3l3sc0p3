@@ -119,6 +119,8 @@ export const ObservatorySequenceCommand = Schema.Union([
   Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
   /** Opens the control software itself, even with auto-start off. */
   Schema.Struct({ action: Schema.Literal("launch"), profileId: Schema.optionalKey(Schema.String) }),
+  /** Frees the rig from whichever thread was driving it. */
+  Schema.Struct({ action: Schema.Literal("release") }),
 ]);
 export type ObservatorySequenceCommand = typeof ObservatorySequenceCommand.Type;
 

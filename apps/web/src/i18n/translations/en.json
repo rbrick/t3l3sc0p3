@@ -13483,5 +13483,47 @@
       "i": 1,
       "c": "Open it"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Open telescope panel",
+  "fdb756d1e7464e5a": "Go to rig: {rig}",
+  "c954d9ca4a83ad47": "Unsafe",
+  "6e7f00f03f813aca": "Running {step}",
+  "b70393a08d80d184": "Driving {rig} · Open Telescope panel",
+  "ce169b460eaa87af": "{rig} · Open Telescope panel",
+  "631f46a1865a9d85": "Plan a session",
+  "32da1da79045be9c": "This chat is driving this rig.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " is driving this rig.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Open"
+    }
+  ],
+  "caaaca56495aa709": [
+    "No control software is set up. Set it up in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings › Devices › Telescope"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Reading rig status…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " is driving this rig. Take over?"
+  ],
+  "49d9f5fe9131ca39": "Another chat is driving this rig. Take over?"
 }

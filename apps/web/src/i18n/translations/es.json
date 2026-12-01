@@ -13470,5 +13470,47 @@
       "i": 1,
       "c": "Abrirlo"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Abrir panel de telescopio",
+  "fdb756d1e7464e5a": "Ir al equipo: {rig}",
+  "c954d9ca4a83ad47": "Inseguro",
+  "6e7f00f03f813aca": "Ejecutando {step}",
+  "b70393a08d80d184": "Controlando {rig} · Abrir panel de telescopio",
+  "ce169b460eaa87af": "{rig} · Abrir panel de telescopio",
+  "631f46a1865a9d85": "Planificar una sesión",
+  "32da1da79045be9c": "Este chat está controlando este equipo.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " está controlando este equipo.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Abrir"
+    }
+  ],
+  "caaaca56495aa709": [
+    "No hay software de control configurado. Configúralo en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ajustes › Dispositivos › Telescopio"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Leyendo estado del equipo…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " está controlando este equipo. ¿Tomar el control?"
+  ],
+  "49d9f5fe9131ca39": "Otro chat está controlando este equipo. ¿Tomar el control?"
 }

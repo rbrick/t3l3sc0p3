@@ -1,14 +1,17 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { sendObservatorySequenceCommand } from "@t3tools/client-runtime/observatory/status";
 import type {
   EnvironmentId,
   ObservatorySequence,
   ObservatorySequenceCommand,
+  ThreadId,
 } from "@t3tools/contracts";
 import { PlayIcon, SquareIcon, Trash2Icon, UploadIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
+import { useThreadShell } from "../../state/entities";
 import { usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
 
@@ -17,6 +20,11 @@ type Outcome =
   | { readonly type: "busy" }
   | { readonly type: "done"; readonly message: string }
   | { readonly type: "failed"; readonly message: string };
+
+interface PendingConfirm {
+  readonly command: ObservatorySequenceCommand;
+  readonly done: string;
+}
 
 const summary = (sequence: ObservatorySequence) =>
   sequence.exposures
@@ -28,30 +36,60 @@ export function ObservatorySequences({
   environmentId,
   sequences,
   canOperate,
-  canEdit,
+  canEdit = false,
   onDelete,
+  controllerThreadId,
+  activeThreadId,
+  onAfterCommand,
 }: {
   readonly environmentId: EnvironmentId;
   readonly sequences: ReadonlyArray<ObservatorySequence>;
   readonly canOperate: boolean;
-  readonly canEdit: boolean;
-  readonly onDelete: (name: string) => void;
+  readonly canEdit?: boolean | undefined;
+  readonly onDelete?: ((name: string) => void) | undefined;
+  readonly controllerThreadId?: ThreadId | undefined;
+  readonly activeThreadId?: ThreadId | undefined;
+  readonly onAfterCommand?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const prepared = usePreparedConnection(environmentId);
   const [outcome, setOutcome] = useState<Outcome>({ type: "idle" });
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+
+  const otherControllerId =
+    controllerThreadId !== undefined && controllerThreadId !== activeThreadId
+      ? controllerThreadId
+      : undefined;
+  const controllerShell = useThreadShell(
+    otherControllerId ? scopeThreadRef(environmentId, otherControllerId) : null,
+  );
+  const confirmNotice = otherControllerId !== undefined ? pendingConfirm : null;
 
   const send = (command: ObservatorySequenceCommand, done: string) => {
     if (prepared._tag === "None") return;
+    setPendingConfirm(null);
     setOutcome({ type: "busy" });
     void runEnvironmentSpeech(sendObservatorySequenceCommand(prepared.value, command))
-      .then((result) =>
+      .then((result) => {
         setOutcome(
           result.ok ? { type: "done", message: done } : { type: "failed", message: result.detail },
-        ),
-      )
+        );
+        onAfterCommand?.();
+      })
       .catch(() => setOutcome({ type: "failed", message: gt("The rig could not be reached.") }));
   };
+
+  const requestCommand = (command: ObservatorySequenceCommand, done: string) => {
+    if (
+      otherControllerId !== undefined &&
+      (command.action === "load" || command.action === "start")
+    ) {
+      setPendingConfirm({ command, done });
+      return;
+    }
+    send(command, done);
+  };
+
   const busy = outcome.type === "busy" || !canOperate;
 
   return (
@@ -65,7 +103,7 @@ export function ObservatorySequences({
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => send({ action: "start" }, gt("Sequence started."))}
+            onClick={() => requestCommand({ action: "start" }, gt("Sequence started."))}
           >
             <PlayIcon className="size-3.5" />
             <T>Start</T>
@@ -81,6 +119,35 @@ export function ObservatorySequences({
           </Button>
         </span>
       </div>
+      {confirmNotice === null ? null : (
+        <div
+          role="alert"
+          className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning-surface px-2.5 py-2 text-warning-foreground text-xs"
+        >
+          <span>
+            {controllerShell?.title ? (
+              <T>
+                <Var>{controllerShell.title}</Var> is driving this rig. Take over?
+              </T>
+            ) : (
+              <T>Another chat is driving this rig. Take over?</T>
+            )}
+          </span>
+          <span className="flex gap-1">
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={busy}
+              onClick={() => send(confirmNotice.command, confirmNotice.done)}
+            >
+              <T>Confirm</T>
+            </Button>
+            <Button size="xs" variant="ghost-muted" onClick={() => setPendingConfirm(null)}>
+              <T>Cancel</T>
+            </Button>
+          </span>
+        </div>
+      )}
       {sequences.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           <T>
@@ -107,7 +174,7 @@ export function ObservatorySequences({
                 disabled={busy}
                 aria-label={gt("Load {name} into NINA", { name: sequence.name })}
                 onClick={() =>
-                  send(
+                  requestCommand(
                     { action: "load", name: sequence.name },
                     gt("{name} is loaded in NINA. Start it when the rig is ready.", {
                       name: sequence.name,
@@ -117,15 +184,17 @@ export function ObservatorySequences({
               >
                 <UploadIcon />
               </Button>
-              <Button
-                size="icon-sm"
-                variant="ghost-muted"
-                disabled={!canEdit}
-                aria-label={gt("Delete {name}", { name: sequence.name })}
-                onClick={() => onDelete(sequence.name)}
-              >
-                <Trash2Icon />
-              </Button>
+              {onDelete ? (
+                <Button
+                  size="icon-sm"
+                  variant="ghost-muted"
+                  disabled={!canEdit}
+                  aria-label={gt("Delete {name}", { name: sequence.name })}
+                  onClick={() => onDelete(sequence.name)}
+                >
+                  <Trash2Icon />
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -178,6 +178,10 @@ export const layer = HttpApiBuilder.group(
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
           const command = args.payload;
+          if (command.action === "release") {
+            yield* Ref.set(observatory.controller, undefined);
+            return { ok: true } as const;
+          }
           return yield* (
             command.action === "launch"
               ? observatory.start(command.profileId)

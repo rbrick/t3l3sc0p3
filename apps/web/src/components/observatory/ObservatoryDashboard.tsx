@@ -1,22 +1,39 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   getObservatoryImage,
   getObservatoryProfiles,
-  getObservatoryStatus,
   sendObservatorySequenceCommand,
 } from "@t3tools/client-runtime/observatory/status";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ObservatoryStatus,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
-import { ChevronDownIcon, PowerIcon, TelescopeIcon, VideoIcon, VideoOffIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  MessageSquarePlusIcon,
+  PowerIcon,
+  TelescopeIcon,
+  VideoIcon,
+  VideoOffIcon,
+} from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useEffect, useState } from "react";
 
+import { usePlanObservatorySession } from "../../hooks/usePlanObservatorySession";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
+import { useServerConfigs, useThreadShell } from "../../state/entities";
+import {
+  refreshObservatoryStatus,
+  rigStatusTone,
+  useObservatoryStatus,
+  type RigStatusTone,
+} from "../../state/observatoryStatus";
 import { environmentSummaries, useEnvironmentPresentation } from "../../state/presentation";
+import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -24,16 +41,9 @@ import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
+import { ObservatorySequences } from "./ObservatorySequences";
 
-/** Each status read touches a dozen NINA routes per rig; half a minute keeps that light. */
-const REFRESH_MS = 30_000;
-
-type Load =
-  | { readonly type: "loading" }
-  | { readonly type: "loaded"; readonly status: ObservatoryStatus }
-  | { readonly type: "error" };
-
-const Dot = ({ tone }: { readonly tone: "ok" | "warn" | "off" }) => (
+const Dot = ({ tone }: { readonly tone: RigStatusTone }) => (
   <span
     aria-hidden
     className={
@@ -41,7 +51,9 @@ const Dot = ({ tone }: { readonly tone: "ok" | "warn" | "off" }) => (
         ? "size-2 shrink-0 rounded-full bg-success"
         : tone === "warn"
           ? "size-2 shrink-0 rounded-full bg-warning"
-          : "size-2 shrink-0 rounded-full bg-muted-foreground/40"
+          : tone === "danger"
+            ? "size-2 shrink-0 rounded-full bg-destructive"
+            : "size-2 shrink-0 rounded-full bg-muted-foreground/40"
     }
   />
 );
@@ -138,24 +150,29 @@ function LatestImage({
 
 function RigCard({
   environmentId,
-  isRig,
-  onConfigured,
+  activeThreadId,
+  inPanel = false,
 }: {
   readonly environmentId: EnvironmentId;
-  /** Seen as a rig before, so an unreachable host still gets its card. */
-  readonly isRig: boolean;
-  readonly onConfigured: (environmentId: EnvironmentId) => void;
+  readonly activeThreadId?: ThreadId | undefined;
+  readonly inPanel?: boolean | undefined;
 }) {
   const gt = useGT();
   const { presentation } = useEnvironmentPresentation(environmentId);
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const prepared = usePreparedConnection(environmentId);
   const canOperate = useEnvironmentsWithScope(
     [{ environmentId }],
     AuthOrchestrationOperateScope,
   ).has(environmentId);
-  const [load, setLoad] = useState<Load>({ type: "loading" });
+  const isConfigured =
+    serverConfig === null || serverConfig.settings.observatory.provider !== "none";
+  const load = useObservatoryStatus(environmentId, isConfigured);
+  const planSession = usePlanObservatorySession();
   const [watching, setWatching] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<ReadonlyArray<{
     readonly id: string;
@@ -163,37 +180,20 @@ function RigCard({
   }> | null>(null);
   const [expanded, setExpanded] = useState(false);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Polls the remote rig's status while the dashboard is open.
-  useEffect(() => {
-    if (prepared._tag === "None") return;
-    const abort = new AbortController();
-    const read = () =>
-      void runEnvironmentSpeech(getObservatoryStatus(prepared.value), { signal: abort.signal })
-        .then((status) => {
-          if (abort.signal.aborted) return;
-          setLoad({ type: "loaded", status });
-          if (status.control.state !== "notConfigured") onConfigured(environmentId);
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) setLoad({ type: "error" });
-        });
-    read();
-    const timer = window.setInterval(read, REFRESH_MS);
-    return () => {
-      abort.abort();
-      window.clearInterval(timer);
-    };
-  }, [prepared, environmentId, onConfigured]);
+  const status = load.type === "loaded" ? load.status : null;
+  const controllerThreadId = status?.controllerThreadId;
+  const controllerShell = useThreadShell(
+    controllerThreadId ? scopeThreadRef(environmentId, controllerThreadId) : null,
+  );
 
-  if (load.type === "loaded" && load.status.control.state === "notConfigured") return null;
-  if (load.type === "loading" || (load.type === "error" && !isRig)) return null;
+  if (!inPanel && (!isConfigured || status?.control.state === "notConfigured")) return null;
 
   const label = presentation?.entry.target.label ?? environmentId;
-  const status = load.type === "loaded" ? load.status : null;
   const control = status?.control;
   const chosen = status?.devices.filter((device) => device.connected || device.name !== "") ?? [];
   const disconnected = chosen.filter((device) => !device.connected);
   const running = status?.sequence?.running === true;
+  const sequences = serverConfig?.settings.observatory.sequences ?? [];
 
   const loadProfiles = () => {
     if (prepared._tag === "None" || profiles !== null) return;
@@ -215,17 +215,34 @@ function RigCard({
     )
       .then((result) => {
         if (!result.ok) setStartError(result.detail);
-        return runEnvironmentSpeech(getObservatoryStatus(connection));
+        refreshObservatoryStatus(environmentId, connection);
       })
-      .then((next) => setLoad({ type: "loaded", status: next }))
       .catch(() => undefined)
       .finally(() => setStarting(false));
+  };
+
+  const handlePlanSession = () => {
+    if (!canOperate || planning) return;
+    setPlanning(true);
+    void planSession(environmentId)
+      .catch(() => undefined)
+      .finally(() => setPlanning(false));
+  };
+
+  const releaseRig = () => {
+    if (prepared._tag === "None" || releasing) return;
+    setReleasing(true);
+    const connection = prepared.value;
+    void runEnvironmentSpeech(sendObservatorySequenceCommand(connection, { action: "release" }))
+      .then(() => refreshObservatoryStatus(environmentId, connection))
+      .catch(() => undefined)
+      .finally(() => setReleasing(false));
   };
 
   return (
     <article
       className={
-        expanded
+        expanded && !inPanel
           ? "grid content-start gap-3 rounded-xl border border-border bg-card/60 p-4 md:col-span-2 xl:col-span-3"
           : "grid content-start gap-3 rounded-xl border border-border/60 bg-card/40 p-4"
       }
@@ -237,7 +254,7 @@ function RigCard({
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          <Dot tone={control?.state === "online" ? (running ? "ok" : "warn") : "off"} />
+          <Dot tone={rigStatusTone(status)} />
           <h2 className="truncate font-medium text-sm">{label}</h2>
           <ChevronDownIcon
             className={
@@ -245,37 +262,81 @@ function RigCard({
             }
           />
         </button>
-        {status?.pierCamera.state === "notConfigured" || status === null ? null : (
-          <Button
-            size="icon-sm"
-            variant="ghost-muted"
-            aria-label={watching ? gt("Stop pier camera") : gt("Watch pier camera")}
-            onClick={() => setWatching(!watching)}
-          >
-            {watching ? <VideoOffIcon /> : <VideoIcon />}
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {canOperate && isConfigured ? (
+            <Button size="xs" variant="outline" disabled={planning} onClick={handlePlanSession}>
+              <MessageSquarePlusIcon />
+              <T>Plan a session</T>
+            </Button>
+          ) : null}
+          {status?.pierCamera.state === "notConfigured" || status === null ? null : (
+            <Button
+              size="icon-sm"
+              variant="ghost-muted"
+              aria-label={watching ? gt("Stop pier camera") : gt("Watch pier camera")}
+              onClick={() => setWatching(!watching)}
+            >
+              {watching ? <VideoOffIcon /> : <VideoIcon />}
+            </Button>
+          )}
+        </div>
       </header>
 
-      {status?.controllerThreadId === undefined ? null : (
-        <p className="text-muted-foreground text-xs">
-          <T>
-            A chat is driving this rig.{" "}
-            <Link
-              to="/$environmentId/$threadId"
-              params={{ environmentId, threadId: status.controllerThreadId }}
-              className="underline"
-            >
-              Open it
-            </Link>
-          </T>
-        </p>
+      {controllerThreadId === undefined ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+          <span>
+            {activeThreadId !== undefined && controllerThreadId === activeThreadId ? (
+              <T>This chat is driving this rig.</T>
+            ) : controllerShell?.title ? (
+              <T>
+                <Var>{controllerShell.title}</Var> is driving this rig.{" "}
+                <Link
+                  to="/$environmentId/$threadId"
+                  params={{ environmentId, threadId: controllerThreadId }}
+                  className="underline"
+                >
+                  Open
+                </Link>
+              </T>
+            ) : (
+              <T>
+                A chat is driving this rig.{" "}
+                <Link
+                  to="/$environmentId/$threadId"
+                  params={{ environmentId, threadId: controllerThreadId }}
+                  className="underline"
+                >
+                  Open it
+                </Link>
+              </T>
+            )}
+          </span>
+          {canOperate ? (
+            <Button size="xs" variant="ghost-muted" disabled={releasing} onClick={releaseRig}>
+              <T>Release control</T>
+            </Button>
+          ) : null}
+        </div>
       )}
 
       {expanded ? (
         <ObservatoryCameraServer environmentId={environmentId} canOperate={canOperate} />
       ) : null}
-      {control === undefined ? (
+      {!isConfigured || control?.state === "notConfigured" ? (
+        <p className="text-muted-foreground text-sm">
+          <T>
+            No control software is set up. Set it up in{" "}
+            <Link to="/settings/devices" className="underline">
+              Settings › Devices › Telescope
+            </Link>
+            .
+          </T>
+        </p>
+      ) : load.type === "loading" ? (
+        <p className="text-muted-foreground text-sm">
+          <T>Reading rig status…</T>
+        </p>
+      ) : control === undefined ? (
         <p className="text-muted-foreground text-sm">
           <T>This environment could not be reached.</T>
         </p>
@@ -355,6 +416,16 @@ function RigCard({
               </span>
             ) : null}
           </p>
+          {inPanel || expanded ? (
+            <ObservatorySequences
+              environmentId={environmentId}
+              sequences={sequences}
+              canOperate={canOperate}
+              controllerThreadId={controllerThreadId}
+              activeThreadId={activeThreadId}
+              onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+            />
+          ) : null}
           {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
           {status?.recentImages ? (
             <RecentImages environmentId={environmentId} images={status.recentImages} />
@@ -363,8 +434,8 @@ function RigCard({
       ) : null}
 
       {watching ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
-      {expanded ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+      {expanded && control?.state === "online" ? (
+        <div className={inPanel ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>
           <ObservatoryGuideGraph environmentId={environmentId} />
           <ObservatoryRigStatusView environmentId={environmentId} />
         </div>
@@ -374,21 +445,27 @@ function RigCard({
 }
 
 /** One rig's card on its own, for the Telescope panel beside a chat. */
-export function ObservatoryRigPanel({ environmentId }: { readonly environmentId: EnvironmentId }) {
+export function ObservatoryRigPanel({
+  environmentId,
+  activeThreadId,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly activeThreadId?: ThreadId | undefined;
+}) {
   return (
     <div className="grid h-full content-start overflow-y-auto p-3">
-      <RigCard environmentId={environmentId} isRig onConfigured={() => undefined} />
+      <RigCard environmentId={environmentId} activeThreadId={activeThreadId} inPanel />
     </div>
   );
 }
 
 export function ObservatoryDashboard() {
   const environmentIds = useAtomValue(environmentSummaries.environmentIdsAtom);
-  const [rigs, setRigs] = useState<ReadonlySet<EnvironmentId>>(new Set());
-  const markConfigured = (environmentId: EnvironmentId) =>
-    setRigs((current) =>
-      current.has(environmentId) ? current : new Set([...current, environmentId]),
-    );
+  const configs = useServerConfigs();
+  const rigIds = environmentIds.filter((id) => {
+    const config = configs.get(id);
+    return config !== undefined && config.settings.observatory.provider !== "none";
+  });
 
   return (
     <div className="mx-auto grid w-full max-w-6xl content-start gap-4 overflow-y-auto p-4 sm:p-6">
@@ -399,16 +476,11 @@ export function ObservatoryDashboard() {
         </h1>
       </header>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {environmentIds.map((environmentId) => (
-          <RigCard
-            key={environmentId}
-            environmentId={environmentId}
-            isRig={rigs.has(environmentId)}
-            onConfigured={markConfigured}
-          />
+        {rigIds.map((environmentId) => (
+          <RigCard key={environmentId} environmentId={environmentId} />
         ))}
       </div>
-      {rigs.size === 0 ? (
+      {rigIds.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           <T>
             No rigs yet. Set one up in{" "}

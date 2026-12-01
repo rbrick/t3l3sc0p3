@@ -6,6 +6,18 @@ import { useRightPanelStore } from "../rightPanelStore";
 // The last telescope tool call seen per thread; calls already there on first sight never open it.
 const seenTelescopeCalls = new Map<string, string | null>();
 
+export function resolveProactiveTelescopeOpen(
+  seen: Map<string, string | null>,
+  threadKey: string,
+  enabled: boolean,
+  latestCallId: string | null,
+): boolean {
+  const hasSeen = seen.has(threadKey);
+  const previous = seen.get(threadKey) ?? null;
+  seen.set(threadKey, latestCallId);
+  return enabled && hasSeen && latestCallId !== null && latestCallId !== previous;
+}
+
 /** Opens the Telescope panel when a thread's agent makes a new observatory tool call. */
 export function useProactiveTelescopePanel(
   threadRef: ScopedThreadRef | null,
@@ -16,10 +28,9 @@ export function useProactiveTelescopePanel(
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the telescope surface in the right panel store when the agent starts driving the rig
   useEffect(() => {
     if (threadRef === null || threadKey === null) return;
-    const seen = seenTelescopeCalls.has(threadKey);
-    const previous = seenTelescopeCalls.get(threadKey) ?? null;
-    seenTelescopeCalls.set(threadKey, latestTelescopeCallId);
-    if (!enabled || !seen || latestTelescopeCallId === null || latestTelescopeCallId === previous)
+    if (
+      !resolveProactiveTelescopeOpen(seenTelescopeCalls, threadKey, enabled, latestTelescopeCallId)
+    )
       return;
     const panels = useRightPanelStore.getState();
     panels.openProactive(

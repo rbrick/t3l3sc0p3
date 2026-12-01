@@ -13482,5 +13482,47 @@
       "i": 1,
       "c": "Otwórz"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Otwórz panel teleskopu",
+  "fdb756d1e7464e5a": "Przejdź do zestawu: {rig}",
+  "c954d9ca4a83ad47": "Niebezpiecznie",
+  "6e7f00f03f813aca": "Trwa: {step}",
+  "b70393a08d80d184": "Sterowanie {rig} · Otwórz panel teleskopu",
+  "ce169b460eaa87af": "{rig} · Otwórz panel teleskopu",
+  "631f46a1865a9d85": "Zaplanuj sesję",
+  "32da1da79045be9c": "Ten czat steruje tym zestawem.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " steruje tym zestawem.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Otwórz"
+    }
+  ],
+  "caaaca56495aa709": [
+    "Nie skonfigurowano oprogramowania sterującego. Skonfiguruj je w",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ustawienia › Urządzenia › Teleskop"
+    },
+    "."
+  ],
+  "92bf81f6dfadeaae": "Odczytywanie stanu zestawu…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " steruje tym zestawem. Przejąć kontrolę?"
+  ],
+  "49d9f5fe9131ca39": "Inny czat steruje tym zestawem. Przejąć kontrolę?"
 }

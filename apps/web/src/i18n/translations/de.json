@@ -13475,5 +13475,47 @@
       "i": 1,
       "c": "Öffnen"
     }
-  ]
+  ],
+  "09557e4a7dfb3eff": "Teleskop-Bereich öffnen",
+  "fdb756d1e7464e5a": "Zum Rig: {rig}",
+  "c954d9ca4a83ad47": "Unsicher",
+  "6e7f00f03f813aca": "Läuft: {step}",
+  "b70393a08d80d184": "Steuert {rig} · Teleskop-Bereich öffnen",
+  "ce169b460eaa87af": "{rig} · Teleskop-Bereich öffnen",
+  "631f46a1865a9d85": "Sitzung planen",
+  "32da1da79045be9c": "Dieser Chat steuert dieses Rig.",
+  "85cf4c50cef0fc9e": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " steuert dieses Rig.",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Öffnen"
+    }
+  ],
+  "caaaca56495aa709": [
+    "Keine Steuerungssoftware eingerichtet. Unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen › Geräte › Teleskop"
+    },
+    " einrichten."
+  ],
+  "92bf81f6dfadeaae": "Rig-Status wird gelesen…",
+  "c9197193375b93df": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " steuert dieses Rig. Übernehmen?"
+  ],
+  "49d9f5fe9131ca39": "Ein anderer Chat steuert dieses Rig. Übernehmen?"
 }

@@ -283,6 +283,7 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/UseInAnotherAppDialog";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { peekObservatoryStatus } from "../state/observatoryStatus";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
 import { Button } from "./ui/button";
@@ -532,7 +533,8 @@ function OpenCommandPaletteDialog(props: {
         : null;
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(referenceThreadRef);
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
-  const activeThreadServerConfig = useServerConfigs().get(
+  const serverConfigs = useServerConfigs();
+  const activeThreadServerConfig = serverConfigs.get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
   const canShareActiveThreadWithGuest = useAtomValue(
@@ -1628,6 +1630,16 @@ function OpenCommandPaletteDialog(props: {
         useRightPanelStore.getState().open(threadRef, "pull-requests");
       },
     });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-telescope-panel",
+      searchTerms: ["telescope", "observatory", "rig", "panel", "nina", "camera", "sequence"],
+      title: gt("Open telescope panel"),
+      icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "telescope");
+      },
+    });
   }
 
   if (activeThread !== null && canShareActiveThreadWithGuest) {
@@ -1870,6 +1882,29 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/observatory" });
     },
   });
+
+  for (const [environmentId, config] of serverConfigs) {
+    if (config.settings.observatory.provider === "none") continue;
+    const label = environmentLabelById.get(environmentId) ?? config.environment.label;
+    actionItems.push({
+      kind: "action",
+      value: `action:observatory-rig:${environmentId}`,
+      searchTerms: ["go to rig", "rig", "telescope", "observatory", label],
+      title: gt("Go to rig: {rig}", { rig: label }),
+      icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const controllerThreadId = peekObservatoryStatus(environmentId)?.controllerThreadId;
+        if (controllerThreadId !== undefined) {
+          await navigate({
+            to: "/$environmentId/$threadId",
+            params: { environmentId, threadId: controllerThreadId },
+          });
+          return;
+        }
+        await navigate({ to: "/observatory" });
+      },
+    });
+  }
 
   actionItems.push({
     kind: "action",
