@@ -13,7 +13,7 @@ import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
-const VERSION = "0.2.4";
+const VERSION = "0.2.5";
 const DOWNLOAD_URL = `https://github.com/rbrick/astrocam-rtsp/releases/download/v${VERSION}/astrocam-rtsp-windows-x64.exe`;
 const isDriverError = Schema.is(ObservatoryDriverError);
 const decodeDevices = Schema.decodeEffect(

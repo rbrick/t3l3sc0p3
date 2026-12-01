@@ -40,7 +40,7 @@ it.effect(
             stdout:
               args[0] === "--version"
                 ? valid
-                  ? "astrocam-rtsp 0.2.4"
+                  ? "astrocam-rtsp 0.2.5"
                   : "unexpected executable"
                 : JSON.stringify(devices),
             stdoutTruncated: false,
