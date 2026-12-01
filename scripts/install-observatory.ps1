@@ -59,7 +59,13 @@ if (Test-Path (Join-Path $InstallDir ".git")) {
 }
 
 # A running server keeps files in dist open, and Windows will not let the build replace them.
+# Stopping the task ends only its cmd.exe; the node server it started survives, so stop that too,
+# matched by this install's own server path. Its pier camera server goes with it below.
 Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+$ServerScript = Join-Path $InstallDir "apps\server\dist\bin.mjs"
+Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -and $_.CommandLine.Contains($ServerScript) } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Push-Location $InstallDir
 try {
@@ -110,8 +116,12 @@ if ($null -ne $asset) {
 # NINA ships ZWO's camera SDK; next to the exe, Windows loads it without a configured SDK path.
 $asiSdk = Get-ChildItem -Path @($env:ProgramFiles, ${env:ProgramFiles(x86)}) -Filter "ASICamera2.dll" -Recurse -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -match "N\.I\.N\.A" -and $_.FullName -notmatch "x86" } | Select-Object -First 1
+$bundledSdk = Join-Path $CameraDir "ASICamera2.dll"
 if ($null -ne $asiSdk) {
-  Copy-Item -Force $asiSdk.FullName (Join-Path $CameraDir "ASICamera2.dll")
+  # Skip an unchanged copy: a camera server started outside T3 may still hold it open.
+  $same = (Test-Path $bundledSdk) -and
+    (Get-FileHash $bundledSdk).Hash -eq (Get-FileHash $asiSdk.FullName).Hash
+  if (-not $same) { Copy-Item -Force $asiSdk.FullName $bundledSdk }
 } else {
   Write-Host "ZWO's ASICamera2.dll was not found in NINA's folder; set 'Camera SDK location' in T3 for a ZWO pier camera." -ForegroundColor Yellow
 }
