@@ -127,8 +127,14 @@ const make = Effect.gen(function* () {
             managed === undefined
               ? false
               : yield* managed.child.isRunning.pipe(Effect.orElseSucceed(() => false));
-          if (action === "devices")
-            return { running, installed: true, devices: yield* installer.devices };
+          if (action === "devices") {
+            const settings = yield* observatory.settings;
+            return {
+              running,
+              installed: true,
+              devices: yield* installer.devices(settings.cameraServer.sdkPath),
+            };
+          }
           if (action === "download") {
             yield* installer.download;
             return { running, installed: true };
@@ -152,7 +158,8 @@ const make = Effect.gen(function* () {
             return { running: false, detail: "Select a USB video device first." };
           const executable =
             settings.cameraServer.executablePath === "astrocam-rtsp"
-              ? settings.cameraServer.camera === "usb"
+              ? settings.cameraServer.camera === "usb" ||
+                settings.cameraServer.deviceId.startsWith("zwo:")
                 ? yield* installer.download
                 : yield* installer.executable
               : settings.cameraServer.executablePath;
@@ -185,9 +192,11 @@ const make = Effect.gen(function* () {
             "--camera",
             settings.cameraServer.camera,
           ];
-          if (settings.cameraServer.sdkPath !== "")
-            args.push("--sdk", settings.cameraServer.sdkPath);
-          if (settings.cameraServer.camera === "usb")
+          if (settings.cameraServer.camera === "zwo") {
+            const sdkPath = yield* installer.sdk(settings.cameraServer.sdkPath);
+            if (sdkPath !== undefined) args.push("--sdk", sdkPath);
+          }
+          if (settings.cameraServer.camera !== "test-pattern" && settings.cameraServer.deviceId)
             args.push("--device", settings.cameraServer.deviceId);
           const spawned = yield* spawner
             .spawn(

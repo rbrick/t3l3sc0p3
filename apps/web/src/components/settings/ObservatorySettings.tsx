@@ -233,19 +233,17 @@ export function ObservatorySettings() {
       <SettingsRow
         serverScoped
         settingKeys={["observatory"]}
-        title={gt("USB video camera")}
+        title={gt("Pier camera device")}
         description={gt(
-          "Find cameras connected to this rig. The small streaming server downloads automatically; no Rust or camera SDK is needed.",
+          "Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed.",
         )}
         control={
           <ObservatoryUsbCameraSetup
             environmentId={environmentId}
-            deviceId={
-              observatory.cameraServer.camera === "usb" ? observatory.cameraServer.deviceId : ""
-            }
+            deviceId={observatory.cameraServer.deviceId}
             disabled={!canWrite || !canOperate}
-            onSelect={(deviceId) =>
-              saveCameraServer({ camera: "usb", deviceId, executablePath: "astrocam-rtsp" })
+            onSelect={(deviceId, camera) =>
+              saveCameraServer({ camera, deviceId, executablePath: "astrocam-rtsp" })
             }
           />
         }
@@ -305,7 +303,9 @@ export function ObservatorySettings() {
                   camera: checked
                     ? "test-pattern"
                     : observatory.cameraServer.deviceId
-                      ? "usb"
+                      ? observatory.cameraServer.deviceId.startsWith("zwo:")
+                        ? "zwo"
+                        : "usb"
                       : "zwo",
                 })
               }

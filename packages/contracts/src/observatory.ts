@@ -74,7 +74,11 @@ export const ObservatoryStatus = Schema.Struct({
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 
-export const ObservatoryCameraDevice = Schema.Struct({ id: Schema.String, name: Schema.String });
+export const ObservatoryCameraDevice = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  driver: Schema.optionalKey(Schema.Literals(["usb", "zwo"])),
+});
 export const ObservatoryCameraServerAction = Schema.Literals([
   "status",
   "start",

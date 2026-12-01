@@ -154,9 +154,21 @@ describe("PierCamera", () => {
       const camera = yield* fakeCamera;
       let launches = 0;
       let stopped = 0;
-      const spawner = ChildProcessSpawner.make(() =>
+      const spawner = ChildProcessSpawner.make((command) =>
         Effect.acquireRelease(
           Effect.sync(() => {
+            expect(command._tag).toBe("StandardCommand");
+            if (command._tag === "StandardCommand")
+              expect(command.args).toEqual(
+                expect.arrayContaining([
+                  "--camera",
+                  "zwo",
+                  "--device",
+                  "zwo:7",
+                  "--sdk",
+                  "SDK with spaces/ASICamera2.dll",
+                ]),
+              );
             launches++;
             let running = true;
             return ChildProcessSpawner.makeHandle({
@@ -200,7 +212,23 @@ describe("PierCamera", () => {
         expect(yield* pier.server("stop")).toEqual({ running: false });
         expect(stopped).toBe(1);
         expect(yield* pier.server("start")).toEqual({ running: true });
-      }).pipe(Effect.provide(cameraLayer(`rtsp://127.0.0.1:${camera.port}/piercam`, {}, spawner)));
+      }).pipe(
+        Effect.provide(
+          cameraLayer(
+            `rtsp://127.0.0.1:${camera.port}/piercam`,
+            {
+              cameraServer: {
+                ...DEFAULT_OBSERVATORY_SETTINGS.cameraServer,
+                camera: "zwo",
+                deviceId: "zwo:7",
+                sdkPath: "SDK with spaces/ASICamera2.dll",
+                executablePath: "fixture-astrocam.exe",
+              },
+            },
+            spawner,
+          ),
+        ),
+      );
       expect(launches).toBe(2);
       expect(stopped).toBe(2);
     }).pipe(Effect.scoped),
