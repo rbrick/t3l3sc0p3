@@ -60,17 +60,20 @@ export const ObservatoryStatus = Schema.Struct({
   sequence: Schema.optionalKey(
     Schema.Struct({ running: Schema.Boolean, runningPath: Schema.Array(Schema.String) }),
   ),
-  latestImage: Schema.optionalKey(
-    Schema.Struct({
-      index: Schema.Int,
-      imageType: Schema.String,
-      takenAt: Schema.String,
-      targetName: Schema.String,
-      filter: Schema.String,
-      exposureSec: Schema.Number,
-      hfr: Schema.optionalKey(Schema.Number),
-      stars: Schema.optionalKey(Schema.Number),
-    }),
+  /** This session's last frames, oldest first. */
+  recentImages: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        index: Schema.Int,
+        imageType: Schema.String,
+        takenAt: Schema.String,
+        targetName: Schema.String,
+        filter: Schema.String,
+        exposureSec: Schema.Number,
+        hfr: Schema.optionalKey(Schema.Number),
+        stars: Schema.optionalKey(Schema.Number),
+      }),
+    ),
   ),
   pierCamera: ObservatoryPierCameraState,
   /** The thread whose agent last moved the rig. */

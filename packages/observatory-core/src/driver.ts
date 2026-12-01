@@ -67,8 +67,8 @@ export interface ObservatoryStatus {
   readonly safe: boolean | undefined;
   /** Undefined when the sequencer could not be read. */
   readonly sequence: SequenceActivity | undefined;
-  /** The most recent frame this session, if any. */
-  readonly latestImage: ImageSummary | undefined;
+  /** This session's last frames, oldest first. */
+  readonly recentImages: ReadonlyArray<ImageSummary>;
 }
 
 export interface SequenceActivity {
@@ -138,7 +138,7 @@ export class ObservatoryDriver extends Context.Service<
     readonly loadSequence: (
       sequence: ImagingSequence,
     ) => Effect.Effect<void, ObservatoryDriverError>;
-    /** A stretched, downscaled JPEG of a frame from `latestImage`. */
+    /** A stretched, downscaled JPEG of a frame from `recentImages`. */
     readonly image: (index: number) => Effect.Effect<Uint8Array, ObservatoryDriverError>;
     /** Undefined without a connected guider; `state` is the guider's own, such as "Guiding". */
     readonly guiding: Effect.Effect<

@@ -76,7 +76,7 @@ export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observato
   },
 );
 
-/** A downscaled JPEG of one frame from `latestImage`, as base64. */
+/** A downscaled JPEG of one frame from `recentImages`, as base64. */
 export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(function* (
   prepared: PreparedConnection,
   index: number,

@@ -15,6 +15,9 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { guidingHistory, imageSummary, sequenceActivity } from "./NinaActivity.ts";
 import { toNinaSequenceJson } from "./NinaSequence.ts";
 
+/** Enough frames to see focus drift without reading a whole night's list into status. */
+const RECENT_IMAGES = 12;
+
 /** Every Advanced API v2 response, success or not, comes in this envelope. */
 const Envelope = Schema.Struct({
   Response: Schema.Unknown,
@@ -138,13 +141,11 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
       ),
     );
 
-  const latestImage = call("count images", "/image-history", { count: true }).pipe(
-    Effect.flatMap((count) =>
-      typeof count === "number" && count > 0
-        ? call("read image", "/image-history", { index: count - 1 }).pipe(
-            Effect.map((entry) => imageSummary(count - 1, entry)),
-          )
-        : Effect.undefined,
+  const recentImages = call("read images", "/image-history", { all: true }).pipe(
+    Effect.map((history) =>
+      Array.isArray(history)
+        ? history.flatMap((entry, index) => imageSummary(index, entry) ?? []).slice(-RECENT_IMAGES)
+        : [],
     ),
   );
 
@@ -178,7 +179,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         Effect.map(sequenceActivity),
         Effect.orElseSucceed(() => undefined),
       ),
-      latestImage: latestImage.pipe(Effect.orElseSucceed(() => undefined)),
+      recentImages: recentImages.pipe(Effect.orElseSucceed(() => [])),
     },
     { concurrency: "unbounded" },
   ).pipe(
@@ -190,7 +191,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         safety,
         others,
         sequence,
-        latestImage,
+        recentImages,
       }): ObservatoryStatus => ({
         driver: "NINA",
         devices: [
@@ -235,7 +236,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
           : [],
         safe: safety.Connected ? safety.IsSafe : undefined,
         sequence,
-        latestImage,
+        recentImages,
       }),
     ),
     Effect.withSpan("NinaDriver.status"),

@@ -83,7 +83,7 @@ const StatusTool = Tool.make("t3_observatory_status", {
         description: "What the sequencer is running now, outermost first. Absent when idle.",
       }),
     ),
-    latestImage: Schema.optionalKey(
+    recentImages: Schema.Array(
       Schema.Struct({
         takenAt: Schema.String,
         targetName: Schema.String,
@@ -92,7 +92,9 @@ const StatusTool = Tool.make("t3_observatory_status", {
         hfr: Schema.optionalKey(Schema.Number),
         stars: Schema.optionalKey(Schema.Number),
       }),
-    ),
+    ).annotate({
+      description: "This session's last frames, oldest first. Rising HFR means focus drift.",
+    }),
   }),
 })
   .annotate(Tool.Readonly, true)

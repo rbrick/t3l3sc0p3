@@ -46,12 +46,58 @@ const Dot = ({ tone }: { readonly tone: "ok" | "warn" | "off" }) => (
   />
 );
 
+type ObservatoryImage = NonNullable<ObservatoryStatus["recentImages"]>[number];
+
+const imageDetails = (image: ObservatoryImage) =>
+  [
+    image.targetName,
+    image.filter,
+    `${image.exposureSec} s`,
+    image.hfr === undefined ? null : `HFR ${image.hfr.toFixed(2)}`,
+    image.stars === undefined ? null : `★ ${image.stars}`,
+  ].filter((part) => part !== null && part !== "");
+
+/** The newest frame, or an earlier one picked from the strip below it. */
+function RecentImages({
+  environmentId,
+  images,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly images: ReadonlyArray<ObservatoryImage>;
+}) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const shown = images.find((image) => image.index === picked) ?? images.at(-1);
+  if (shown === undefined) return null;
+  return (
+    <div className="grid gap-1.5">
+      <LatestImage environmentId={environmentId} image={shown} />
+      {images.length > 1 ? (
+        <div className="flex gap-1 overflow-x-auto pb-1">
+          {images.toReversed().map((image) => (
+            <Button
+              key={image.index}
+              size="xs"
+              variant={image.index === shown.index ? "secondary" : "ghost-muted"}
+              aria-pressed={image.index === shown.index}
+              title={imageDetails(image).join(" · ")}
+              onClick={() => setPicked(image.index === images.at(-1)?.index ? null : image.index)}
+            >
+              {image.filter || `${image.exposureSec} s`}
+              {image.hfr === undefined ? null : ` ${image.hfr.toFixed(1)}`}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function LatestImage({
   environmentId,
   image,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly image: NonNullable<ObservatoryStatus["latestImage"]>;
+  readonly image: ObservatoryImage;
 }) {
   const prepared = usePreparedConnection(environmentId);
   const [source, setSource] = useState<{ readonly index: number; readonly url: string } | null>(
@@ -74,13 +120,7 @@ function LatestImage({
     return () => abort.abort();
   }, [prepared, image.index]);
 
-  const details = [
-    image.targetName,
-    image.filter,
-    `${image.exposureSec} s`,
-    image.hfr === undefined ? null : `HFR ${image.hfr.toFixed(2)}`,
-    image.stars === undefined ? null : `★ ${image.stars}`,
-  ].filter((part) => part !== null && part !== "");
+  const details = imageDetails(image);
 
   return (
     <figure className="grid gap-1.5">
@@ -316,8 +356,8 @@ function RigCard({
             ) : null}
           </p>
           {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
-          {status?.latestImage ? (
-            <LatestImage environmentId={environmentId} image={status.latestImage} />
+          {status?.recentImages ? (
+            <RecentImages environmentId={environmentId} images={status.recentImages} />
           ) : null}
         </>
       ) : null}
