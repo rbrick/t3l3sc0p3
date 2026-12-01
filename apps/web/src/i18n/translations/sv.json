@@ -13602,5 +13602,7 @@
   "c9d0b02c2af950b7": "Vänta inte",
   "2be5de1df8562a9d": "Vänta tills målet är över (°)",
   "fc3031aa1fe798f2": "Guidning",
-  "ecbb76eb7e643437": "Vänta på skymning"
+  "ecbb76eb7e643437": "Vänta på skymning",
+  "7157190f241ef539": "Gryningsförskjutningen måste vara ett heltal minuter från -240 till 240.",
+  "ef5e356f7d4645ae": "Minuter efter nautisk gryning"
 }

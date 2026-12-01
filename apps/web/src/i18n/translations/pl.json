@@ -13602,5 +13602,7 @@
   "c9d0b02c2af950b7": "Nie czekaj",
   "2be5de1df8562a9d": "Czekaj, aż cel wzniesie się ponad (°)",
   "fc3031aa1fe798f2": "Guiding",
-  "ecbb76eb7e643437": "Czekaj na zmierzch"
+  "ecbb76eb7e643437": "Czekaj na zmierzch",
+  "7157190f241ef539": "Przesunięcie względem świtu musi być liczbą całkowitą minut od -240 do 240.",
+  "ef5e356f7d4645ae": "Minuty po świcie żeglarskim"
 }

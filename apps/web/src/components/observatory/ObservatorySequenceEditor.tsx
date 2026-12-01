@@ -463,6 +463,20 @@ function SequenceEditorForm({
                   onChange={(event) => updateDraft({ minAltitudeDeg: event.target.value })}
                 />
               </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${baseId}-dawn`}>
+                  <T>Minutes after nautical dawn</T>
+                </Label>
+                <Input
+                  id={`${baseId}-dawn`}
+                  type="number"
+                  step="1"
+                  font="mono"
+                  placeholder="0"
+                  value={draft.dawnOffsetMin}
+                  onChange={(event) => updateDraft({ dawnOffsetMin: event.target.value })}
+                />
+              </div>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               <label className="flex items-center gap-2 text-sm">

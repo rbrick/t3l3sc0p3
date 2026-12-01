@@ -13595,5 +13595,7 @@
   "c9d0b02c2af950b7": "Ne pas attendre",
   "2be5de1df8562a9d": "Attendre que la cible dépasse (°)",
   "fc3031aa1fe798f2": "Autoguidage",
-  "ecbb76eb7e643437": "Attendre le crépuscule"
+  "ecbb76eb7e643437": "Attendre le crépuscule",
+  "7157190f241ef539": "Le décalage par rapport à l’aube doit être un nombre entier de minutes entre -240 et 240.",
+  "ef5e356f7d4645ae": "Minutes après l’aube nautique"
 }

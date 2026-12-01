@@ -13590,5 +13590,7 @@
   "c9d0b02c2af950b7": "No esperar",
   "2be5de1df8562a9d": "Esperar a que el objetivo supere (°)",
   "fc3031aa1fe798f2": "Guiar",
-  "ecbb76eb7e643437": "Esperar al anochecer"
+  "ecbb76eb7e643437": "Esperar al anochecer",
+  "7157190f241ef539": "El desfase del alba debe ser un número entero de minutos entre -240 y 240.",
+  "ef5e356f7d4645ae": "Minutos después del alba náutica"
 }

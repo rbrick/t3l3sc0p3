@@ -89,6 +89,7 @@ export interface SequenceDraft {
   readonly guide: boolean;
   readonly minAltitudeDeg: string;
   readonly waitForDusk: boolean;
+  readonly dawnOffsetMin: string;
   readonly startup: ReadonlyArray<ObservatorySessionStep>;
   readonly teardown: ReadonlyArray<ObservatorySessionStep>;
 }
@@ -107,7 +108,8 @@ export type SequenceDraftError =
   | { readonly code: "invalidBinning"; readonly row: number }
   | { readonly code: "invalidCoolToC" }
   | { readonly code: "invalidDitherEvery" }
-  | { readonly code: "invalidMinAltitude" };
+  | { readonly code: "invalidMinAltitude" }
+  | { readonly code: "invalidDawnOffset" };
 
 export function emptyExposureRowDraft(filter = "", id = "row-1"): ExposureRowDraft {
   return {
@@ -136,6 +138,7 @@ export function emptySequenceDraft(defaultFilter?: string): SequenceDraft {
     guide: true,
     minAltitudeDeg: "25",
     waitForDusk: true,
+    dawnOffsetMin: "10",
     startup: DEFAULT_STARTUP,
     teardown: DEFAULT_TEARDOWN,
   };
@@ -167,6 +170,7 @@ export function sequenceToDraft(sequence: ObservatorySequence): SequenceDraft {
     guide: sequence.guide === true,
     minAltitudeDeg: sequence.minAltitudeDeg === undefined ? "" : String(sequence.minAltitudeDeg),
     waitForDusk: sequence.waitForDusk === true,
+    dawnOffsetMin: sequence.dawnOffsetMin === undefined ? "" : String(sequence.dawnOffsetMin),
     startup: sequence.startup ?? [],
     teardown: sequence.teardown ?? [],
   };
@@ -286,6 +290,11 @@ export function parseSequenceDraft(
     return { ok: false, error: { code: "invalidMinAltitude" } };
   }
 
+  const dawnOffsetMin = parseOptionalIntField(draft.dawnOffsetMin, -240, 240);
+  if (dawnOffsetMin === null) {
+    return { ok: false, error: { code: "invalidDawnOffset" } };
+  }
+
   return {
     ok: true,
     sequence: {
@@ -305,6 +314,7 @@ export function parseSequenceDraft(
       ...(draft.guide ? { guide: true } : {}),
       ...(minAltitudeDeg === undefined ? {} : { minAltitudeDeg }),
       ...(draft.waitForDusk ? { waitForDusk: true } : {}),
+      ...(dawnOffsetMin === undefined ? {} : { dawnOffsetMin }),
       ...(draft.startup.length === 0 ? {} : { startup: [...draft.startup] }),
       ...(draft.teardown.length === 0 ? {} : { teardown: [...draft.teardown] }),
     },
@@ -352,6 +362,8 @@ export function formatSequenceDraftError(
       return resolve(msg("Dither interval must be a whole number of at least 1 frame."));
     case "invalidMinAltitude":
       return resolve(msg("Minimum altitude must be between 0 and 90°."));
+    case "invalidDawnOffset":
+      return resolve(msg("Dawn offset must be a whole number of minutes from -240 to 240."));
   }
 }
 

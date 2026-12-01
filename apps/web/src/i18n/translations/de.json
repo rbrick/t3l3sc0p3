@@ -13595,5 +13595,7 @@
   "c9d0b02c2af950b7": "Nicht warten",
   "2be5de1df8562a9d": "Warten, bis das Ziel höher steht als (°)",
   "fc3031aa1fe798f2": "Guiding",
-  "ecbb76eb7e643437": "Auf Abenddämmerung warten"
+  "ecbb76eb7e643437": "Auf Abenddämmerung warten",
+  "7157190f241ef539": "Der Versatz zur Morgendämmerung muss eine ganze Zahl von Minuten zwischen -240 und 240 sein.",
+  "ef5e356f7d4645ae": "Minuten nach nautischer Morgendämmerung"
 }

@@ -145,6 +145,8 @@ export interface ImagingSequence {
   readonly guide?: boolean;
   /** Wait until the target climbs above this altitude before imaging. */
   readonly minAltitudeDeg?: number;
+  /** Minutes after nautical dawn (negative: before) for the `waitForDawn` step. */
+  readonly dawnOffsetMin?: number;
   /** Wait for astronomical dusk before imaging. */
   readonly waitForDusk?: boolean;
   /** Replaces the default start: unpark, then cool. */

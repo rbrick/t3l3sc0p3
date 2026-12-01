@@ -1492,6 +1492,11 @@ export const ObservatorySequence = Schema.Struct({
       description: "Wait until the target is above this altitude before imaging.",
     }),
   ),
+  dawnOffsetMin: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: -240, maximum: 240 })).annotate({
+      description: "Minutes after nautical dawn (negative: before) for the waitForDawn step.",
+    }),
+  ),
   waitForDusk: Schema.optionalKey(
     Schema.Boolean.annotate({ description: "Wait for astronomical dusk before imaging." }),
   ),

@@ -13595,5 +13595,7 @@
   "c9d0b02c2af950b7": "Não aguardar",
   "2be5de1df8562a9d": "Aguardar o alvo passar de (°)",
   "fc3031aa1fe798f2": "Guiar",
-  "ecbb76eb7e643437": "Aguardar o anoitecer"
+  "ecbb76eb7e643437": "Aguardar o anoitecer",
+  "7157190f241ef539": "O deslocamento do amanhecer deve ser um número inteiro de minutos entre -240 e 240.",
+  "ef5e356f7d4645ae": "Minutos após o amanhecer náutico"
 }

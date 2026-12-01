@@ -13603,5 +13603,7 @@
   "c9d0b02c2af950b7": "Don't wait",
   "2be5de1df8562a9d": "Wait until target above (°)",
   "fc3031aa1fe798f2": "Guide",
-  "ecbb76eb7e643437": "Wait for dusk"
+  "ecbb76eb7e643437": "Wait for dusk",
+  "7157190f241ef539": "Dawn offset must be a whole number of minutes from -240 to 240.",
+  "ef5e356f7d4645ae": "Minutes after nautical dawn"
 }

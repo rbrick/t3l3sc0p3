@@ -95,6 +95,7 @@ describe("toNinaSequenceJson", () => {
           guide: true,
           minAltitudeDeg: 25,
           waitForDusk: true,
+          dawnOffsetMin: 10,
           startup: [
             "connectSafetyMonitor",
             "waitUntilSafe",
@@ -151,6 +152,7 @@ describe("toNinaSequenceJson", () => {
     ]);
     expect(steps(nightEnd!)[1]).toMatchObject({ TrackingMode: 5 });
     expect(steps(nightEnd!)[5]).toMatchObject({
+      MinutesOffset: 10,
       SelectedProvider: { $type: expect.stringContaining("NauticalDawnProvider") },
     });
   });

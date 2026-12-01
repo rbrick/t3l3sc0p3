@@ -127,11 +127,11 @@ export const toNinaSequenceJson = (
   });
 
   /** NINA computes the clock time from the provider, such as dusk or nautical dawn, when run. */
-  const waitForTime = (provider: string, parent: string) =>
+  const waitForTime = (provider: string, parent: string, offsetMin = 0) =>
     item("Utility.WaitForTime", parent, {
       Hours: 0,
       Minutes: 0,
-      MinutesOffset: 0,
+      MinutesOffset: offsetMin,
       Seconds: 0,
       SelectedProvider: {
         $id: id(),
@@ -188,7 +188,7 @@ export const toNinaSequenceJson = (
       case "stopTracking":
         return [item("Telescope.SetTracking", parent, { TrackingMode: 5 })];
       case "waitForDawn":
-        return [waitForTime("NauticalDawnProvider", parent)];
+        return [waitForTime("NauticalDawnProvider", parent, sequence.dawnOffsetMin)];
       case "waitUntilSafe":
         return [item("SafetyMonitor.WaitUntilSafe", parent)];
       case "connectAll":
