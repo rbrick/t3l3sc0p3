@@ -23,26 +23,34 @@ const encodeReady = Schema.encodeSync(Schema.fromJsonString(ObservatoryCameraStr
 
 export const runPierCameraSocket = Effect.fn("observatory.runPierCameraSocket")(function* (
   socket: Socket.Socket,
-  feed: PierCamera.PierCameraFeed,
+  acquireFeed: PierCamera.PierCamera["Service"]["watch"],
   canWrite: (bytes: number) => boolean = () => true,
 ) {
+  // The reader establishes the connection even for an outbound-only WebSocket stream.
+  const reader = yield* socket.reader;
   const writer = yield* socket.writer;
-  const ready: ObservatoryCameraStreamReady = {
-    type: "ready",
-    version: 1,
-    ...(feed.codec === undefined ? {} : { codec: feed.codec }),
-    timescale: OBSERVATORY_CAMERA_TIMESCALE,
-  };
-  yield* writer.write(encodeReady(ready));
-  yield* feed.units.pipe(
-    Stream.map(encodeObservatoryCameraFrame),
-    Stream.runForEach((frame) =>
-      canWrite(frame.byteLength)
-        ? writer.write(frame)
-        : writer
-            .write(new Socket.CloseEvent(1009, "camera viewer too slow"))
-            .pipe(Effect.andThen(Effect.interrupt)),
-    ),
+  const send = Effect.gen(function* () {
+    const feed = yield* acquireFeed;
+    const ready: ObservatoryCameraStreamReady = {
+      type: "ready",
+      version: 1,
+      ...(feed.codec === undefined ? {} : { codec: feed.codec }),
+      timescale: OBSERVATORY_CAMERA_TIMESCALE,
+    };
+    yield* writer.write(encodeReady(ready));
+    yield* feed.units.pipe(
+      Stream.map(encodeObservatoryCameraFrame),
+      Stream.runForEach((frame) =>
+        canWrite(frame.byteLength)
+          ? writer.write(frame)
+          : writer
+              .write(new Socket.CloseEvent(1009, "camera viewer too slow"))
+              .pipe(Effect.andThen(Effect.interrupt)),
+      ),
+    );
+  });
+  return yield* Effect.raceFirst(send, reader.pull.pipe(Effect.forever)).pipe(
+    Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
   );
 });
 
@@ -61,14 +69,11 @@ export const routeLayer = Layer.unwrap(
         const transport = incoming.socket;
         const socket = yield* request.upgrade;
         const stream = Effect.scoped(
-          cameras.watch.pipe(
-            Effect.flatMap((feed) =>
-              runPierCameraSocket(
-                socket,
-                feed,
-                (bytes) => transport.writableLength + bytes + 14 <= MAX_SOCKET_BUFFER_BYTES,
-              ),
-            ),
+          runPierCameraSocket(
+            socket,
+            cameras.watch,
+            (bytes) => transport.writableLength + bytes + 14 <= MAX_SOCKET_BUFFER_BYTES,
+          ).pipe(
             Effect.onInterrupt(() => Effect.sync(() => transport.destroy())),
             Effect.catchTags({
               ObservatoryDriverError: () =>
