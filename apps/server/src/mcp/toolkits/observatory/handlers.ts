@@ -31,6 +31,12 @@ const withDriver = <A, E, R>(
   );
 
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
+  t3_observatory_camera_server: McpToolAccess.actsAsCaller(({ action }) =>
+    PierCamera.PierCamera.pipe(
+      Effect.flatMap((camera) => camera.server(action)),
+      Effect.mapError(toFailure),
+    ),
+  ),
   t3_observatory_status: McpToolAccess.reads(() =>
     Effect.all({
       driver: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.driver)),

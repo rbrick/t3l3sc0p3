@@ -1464,6 +1464,19 @@ export const ObservatorySettings = Schema.Struct({
   ),
   /** Empty when the rig has no pier camera. */
   pierCameraRtspUrl: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  cameraServer: Schema.Struct({
+    executablePath: TrimmedString,
+    camera: Schema.Literals(["zwo", "test-pattern"]),
+    sdkPath: TrimmedString,
+  }).pipe(
+    Schema.withDecodingDefaultKey(
+      Effect.succeed({
+        executablePath: "astrocam-rtsp",
+        camera: "zwo" as const,
+        sdkPath: "",
+      }),
+    ),
+  ),
   /** Saved sequences, unique by name. */
   sequences: Schema.Array(ObservatorySequence).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
@@ -1475,6 +1488,7 @@ export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
   provider: "none",
   nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
   pierCameraRtspUrl: "",
+  cameraServer: { executablePath: "astrocam-rtsp", camera: "zwo", sdkPath: "" },
   sequences: [],
 };
 

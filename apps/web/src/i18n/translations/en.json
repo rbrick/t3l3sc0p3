@@ -13161,5 +13161,17 @@
   "29ae0e0e05f11ec3": "Start NINA with a profile",
   "ca1a540911845172": "Reading profiles…",
   "712e6420b5c8e122": "No NINA profiles found",
-  "54d080bd28e0a373": "Observatory"
+  "54d080bd28e0a373": "Observatory",
+  "3dd8daeb3ac33cde": "Local RTSP server running",
+  "aa5b28dd9ef2bd00": "Local RTSP server stopped",
+  "4ded69266072369e": "Working…",
+  "be44ee4e686bc95e": "Stop RTSP server",
+  "bb31b5f23ddc362a": "Start RTSP server",
+  "2f9e89059292029f": "Could not reach the camera server controls.",
+  "c0706a6074ee5d53": "RTSP server location",
+  "cb042f5860c61c94": "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",
+  "d82450ad6fecfdf1": "Camera SDK location",
+  "25b652feac31a464": "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
+  "e7550d3b2525ff36": "Use a test pattern",
+  "afb1b500407e006c": "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings."
 }

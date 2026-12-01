@@ -9,6 +9,17 @@ import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environment
 // Status fans out to NINA and the pier camera, each with its own shorter timeout.
 const STATUS_TIMEOUT_MS = 20_000;
 
+export const controlObservatoryCameraServer = Effect.fn("clientRuntime.observatory.cameraServer")(
+  function* (prepared: PreparedConnection, action: "status" | "start" | "stop") {
+    return yield* executeAuthenticatedEnvironmentHttpRequest({
+      ...(yield* request(prepared)),
+      method: "POST",
+      url: (urls) => urls.cameraServer(),
+      request: ({ client, headers }) => client.cameraServer({ headers, payload: { action } }),
+    });
+  },
+);
+
 const request = (prepared: PreparedConnection) =>
   Effect.all({
     signer: Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner),

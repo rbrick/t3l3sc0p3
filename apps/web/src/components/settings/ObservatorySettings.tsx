@@ -13,7 +13,7 @@ import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/ses
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
-import { ObservatoryCameraPreview } from "../observatory/ObservatoryCameraPreview";
+import { ObservatoryCameraServer } from "../observatory/ObservatoryCameraServer";
 import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
 import { ObservatorySequences } from "../observatory/ObservatorySequences";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -89,6 +89,8 @@ export function ObservatorySettings() {
     updateSettings({ observatory: { ...observatory, ...next } });
   const saveNina = (next: Partial<Settings["nina"]>) =>
     save({ nina: { ...observatory.nina, ...next } });
+  const saveCameraServer = (next: Partial<Settings["cameraServer"]>) =>
+    save({ cameraServer: { ...observatory.cameraServer, ...next } });
   const usesNina = observatory.provider === "nina";
   const hasCamera = observatory.pierCameraRtspUrl !== "";
 
@@ -227,6 +229,66 @@ export function ObservatorySettings() {
           />
         }
       />
+      <SettingsRow
+        serverScoped
+        settingKeys={["observatory"]}
+        title={gt("RTSP server location")}
+        description={gt(
+          "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",
+        )}
+        control={
+          <TextSetting
+            value={observatory.cameraServer.executablePath}
+            label={gt("RTSP server location")}
+            disabled={!canWrite}
+            isValid={() => true}
+            onCommit={(executablePath) => saveCameraServer({ executablePath })}
+          />
+        }
+      />
+      <SettingsRow
+        serverScoped
+        settingKeys={["observatory"]}
+        title={gt("Camera SDK location")}
+        description={gt(
+          "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
+        )}
+        control={
+          <TextSetting
+            value={observatory.cameraServer.sdkPath}
+            label={gt("Camera SDK location")}
+            disabled={!canWrite}
+            isValid={() => true}
+            onCommit={(sdkPath) => saveCameraServer({ sdkPath })}
+          />
+        }
+      />
+      <SettingsRow
+        serverScoped
+        settingKeys={["observatory"]}
+        title={gt("Use a test pattern")}
+        description={gt(
+          "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.",
+        )}
+        control={
+          <Switch
+            checked={observatory.cameraServer.camera === "test-pattern"}
+            disabled={!canWrite}
+            aria-label={gt("Use a test pattern")}
+            onCheckedChange={(checked) =>
+              saveCameraServer({ camera: checked ? "test-pattern" : "zwo" })
+            }
+          />
+        }
+      />
+      <div className="px-4 py-3">
+        <ObservatoryCameraServer
+          environmentId={environmentId}
+          canOperate={canOperate}
+          preview
+          cameraConfigured={hasCamera}
+        />
+      </div>
       {usesNina || hasCamera ? (
         <div className="grid gap-3 px-2 pt-1 pb-3 lg:grid-cols-2">
           {usesNina ? (
@@ -246,7 +308,6 @@ export function ObservatorySettings() {
               }
             />
           ) : null}
-          {hasCamera ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
         </div>
       ) : null}
     </SettingsSection>

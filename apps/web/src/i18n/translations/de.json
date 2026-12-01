@@ -13153,5 +13153,17 @@
   "29ae0e0e05f11ec3": "NINA mit einem Profil starten",
   "ca1a540911845172": "Profile werden gelesen…",
   "712e6420b5c8e122": "Keine NINA-Profile gefunden",
-  "54d080bd28e0a373": "Observatorium"
+  "54d080bd28e0a373": "Observatorium",
+  "3dd8daeb3ac33cde": "Lokaler RTSP-Server läuft",
+  "aa5b28dd9ef2bd00": "Lokaler RTSP-Server gestoppt",
+  "4ded69266072369e": "Wird ausgeführt…",
+  "be44ee4e686bc95e": "RTSP-Server stoppen",
+  "bb31b5f23ddc362a": "RTSP-Server starten",
+  "2f9e89059292029f": "Die Kameraserver-Steuerung ist nicht erreichbar.",
+  "c0706a6074ee5d53": "RTSP-Server-Pfad",
+  "cb042f5860c61c94": "Pfad zu astrocam-rtsp auf diesem Computer oder sein Befehl im PATH. Bei leerer Kameradresse startet er lokal unter rtsp://127.0.0.1:8554/piercam.",
+  "d82450ad6fecfdf1": "Kamera-SDK-Pfad",
+  "25b652feac31a464": "Optionaler Pfad zu ASICamera2.dll für eine ZWO-Kamera. Verwende eine Kamera, die NINA und andere Programme nicht nutzen.",
+  "e7550d3b2525ff36": "Testbild verwenden",
+  "afb1b500407e006c": "Streaming ohne angeschlossene Kamera testen. Nach Änderungen den RTSP-Server stoppen und neu starten."
 }

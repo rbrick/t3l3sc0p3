@@ -74,6 +74,12 @@ export const ObservatoryStatus = Schema.Struct({
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 
+export const ObservatoryCameraServerStatus = Schema.Struct({
+  running: Schema.Boolean,
+  detail: Schema.optionalKey(Schema.String),
+});
+export type ObservatoryCameraServerStatus = typeof ObservatoryCameraServerStatus.Type;
+
 /** What a person can do to the sequencer from a client; agents use the MCP tools instead. */
 export const ObservatorySequenceCommand = Schema.Union([
   Schema.Struct({ action: Schema.Literal("load"), name: Schema.String }),

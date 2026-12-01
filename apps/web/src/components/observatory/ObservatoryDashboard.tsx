@@ -21,6 +21,7 @@ import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/ses
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
+import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
 
 /** Each status read touches a dozen NINA routes per rig; half a minute keeps that light. */
@@ -215,6 +216,9 @@ function RigCard({
         )}
       </header>
 
+      {expanded ? (
+        <ObservatoryCameraServer environmentId={environmentId} canOperate={canOperate} />
+      ) : null}
       {control === undefined ? (
         <p className="text-muted-foreground text-sm">
           <T>This environment could not be reached.</T>

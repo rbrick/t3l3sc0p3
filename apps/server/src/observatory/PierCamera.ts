@@ -4,10 +4,16 @@ import * as RtspSession from "@t3tools/observatory-camera/RtspSession";
 import { PierCameraError } from "@t3tools/observatory-camera/RtspSession";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as RcMap from "effect/RcMap";
-import type * as Scope from "effect/Scope";
+import * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
+import * as Schedule from "effect/Schedule";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type { ObservatoryCameraServerStatus } from "@t3tools/contracts";
 import type * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
 
@@ -35,6 +41,9 @@ export interface PierCameraFeed {
 export class PierCamera extends Context.Service<
   PierCamera,
   {
+    readonly server: (
+      action: "status" | "start" | "stop",
+    ) => Effect.Effect<ObservatoryCameraServerStatus, ObservatoryDriverError>;
     readonly status: Effect.Effect<PierCameraStatus, ObservatoryDriverError>;
     /** One camera connection per address, shared by every viewer and closed shortly after the last leaves. */
     readonly watch: Effect.Effect<
@@ -89,6 +98,135 @@ const dial = (url: string): Effect.Effect<Socket.Socket, PierCameraError> => {
 
 const make = Effect.gen(function* () {
   const observatory = yield* Observatory.Observatory;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const lifetime = yield* Effect.scope;
+  const lock = yield* Semaphore.make(1);
+  let managed:
+    | { scope: Scope.Closeable; child: ChildProcessSpawner.ChildProcessHandle; output: string }
+    | undefined;
+  let lastError: string | undefined;
+
+  const server = Effect.fn("PierCamera.server")(function* (action: "status" | "start" | "stop") {
+    return yield* lock
+      .withPermit(
+        Effect.gen(function* () {
+          const running =
+            managed === undefined
+              ? false
+              : yield* managed.child.isRunning.pipe(Effect.orElseSucceed(() => false));
+          if (action === "status") {
+            const detail = managed?.output.trim() || lastError;
+            return { running, ...(!running && detail ? { detail } : {}) };
+          }
+          if (action === "stop" || !running) {
+            if (managed !== undefined) yield* Scope.close(managed.scope, Exit.void);
+            managed = undefined;
+          }
+          if (action === "stop") return { running: false };
+          if (running) return { running: true };
+          const settings = yield* observatory.settings;
+          const address = settings.pierCameraRtspUrl || "rtsp://127.0.0.1:8554/piercam";
+          if (!URL.canParse(address))
+            return { running: false, detail: "The pier camera address is invalid." };
+          const url = new URL(address);
+          if (
+            url.protocol !== "rtsp:" ||
+            url.hostname !== "127.0.0.1" ||
+            url.username ||
+            url.password ||
+            url.search ||
+            url.hash
+          ) {
+            return {
+              running: false,
+              detail:
+                "The local camera server needs an rtsp://127.0.0.1 address without credentials or query parameters.",
+            };
+          }
+          if (settings.cameraServer.executablePath === "")
+            return { running: false, detail: "Set the path to astrocam-rtsp first." };
+          const scope = yield* Scope.fork(lifetime);
+          const args = [
+            "--bind",
+            `127.0.0.1:${url.port || "554"}`,
+            "--path",
+            url.pathname.slice(1),
+            "--camera",
+            settings.cameraServer.camera,
+          ];
+          if (settings.cameraServer.sdkPath !== "")
+            args.push("--sdk", settings.cameraServer.sdkPath);
+          const spawned = yield* spawner
+            .spawn(
+              ChildProcess.make(settings.cameraServer.executablePath, args, {
+                shell: false,
+                detached: false,
+                stdin: "ignore",
+                stdout: "pipe",
+                stderr: "pipe",
+              }),
+            )
+            .pipe(Effect.provideService(Scope.Scope, scope), Effect.result);
+          if (spawned._tag === "Failure") {
+            yield* Scope.close(scope, Exit.void);
+            return {
+              running: false,
+              detail:
+                "Could not start astrocam-rtsp. Check its executable path and camera SDK installation.",
+            };
+          }
+          const process = { scope, child: spawned.success, output: "" };
+          managed = process;
+          yield* Stream.merge(process.child.stdout, process.child.stderr).pipe(
+            Stream.decodeText(),
+            Stream.runForEach((chunk) =>
+              Effect.sync(() => {
+                process.output = (process.output + chunk).slice(-4096);
+              }),
+            ),
+            Effect.ignore,
+            Effect.forkIn(scope),
+          );
+          const ready = yield* dial(address).pipe(
+            Effect.flatMap((socket) => RtspSession.probe(address, socket)),
+            Effect.scoped,
+            Effect.retry(Schedule.spaced("250 millis")),
+            Effect.raceFirst(
+              process.child.exitCode.pipe(
+                Effect.flatMap(() =>
+                  Effect.fail(
+                    new PierCameraError({
+                      reason: "unreachable",
+                      detail: "The local RTSP server exited.",
+                    }),
+                  ),
+                ),
+              ),
+            ),
+            Effect.timeout("15 seconds"),
+            Effect.result,
+          );
+          if (ready._tag === "Failure") {
+            yield* Scope.close(scope, Exit.void);
+            managed = undefined;
+            return {
+              running: false,
+              detail:
+                process.output.trim() ||
+                "The local RTSP server did not become ready. Check the camera, SDK, and port.",
+            };
+          }
+          return { running: true };
+        }),
+      )
+      .pipe(
+        Effect.tap((next) =>
+          Effect.sync(() => {
+            if (action !== "status") lastError = "detail" in next ? next.detail : undefined;
+          }),
+        ),
+      );
+  });
 
   const feeds = yield* RcMap.make({
     idleTimeToLive: IDLE_TIME_TO_LIVE,
@@ -124,7 +262,13 @@ const make = Effect.gen(function* () {
     }),
   });
 
-  const cameraUrl = observatory.settings.pipe(Effect.map((settings) => settings.pierCameraRtspUrl));
+  const cameraUrl = observatory.settings.pipe(
+    Effect.map(
+      (settings) =>
+        settings.pierCameraRtspUrl ||
+        (managed === undefined ? "" : "rtsp://127.0.0.1:8554/piercam"),
+    ),
+  );
 
   const status: PierCamera["Service"]["status"] = Effect.gen(function* () {
     const url = yield* cameraUrl;
@@ -173,7 +317,7 @@ const make = Effect.gen(function* () {
     };
   });
 
-  return PierCamera.of({ status, watch });
+  return PierCamera.of({ status, watch, server });
 });
 
 export const layer = Layer.effect(PierCamera, make);

@@ -13153,5 +13153,17 @@
   "29ae0e0e05f11ec3": "Démarrer NINA avec un profil",
   "ca1a540911845172": "Lecture des profils…",
   "712e6420b5c8e122": "Aucun profil NINA trouvé",
-  "54d080bd28e0a373": "Observatoire"
+  "54d080bd28e0a373": "Observatoire",
+  "3dd8daeb3ac33cde": "Serveur RTSP local en cours",
+  "aa5b28dd9ef2bd00": "Serveur RTSP local arrêté",
+  "4ded69266072369e": "Traitement…",
+  "be44ee4e686bc95e": "Arrêter le serveur RTSP",
+  "bb31b5f23ddc362a": "Démarrer le serveur RTSP",
+  "2f9e89059292029f": "Impossible de joindre les commandes du serveur de caméra.",
+  "c0706a6074ee5d53": "Emplacement du serveur RTSP",
+  "cb042f5860c61c94": "Chemin vers astrocam-rtsp sur cet ordinateur, ou sa commande dans PATH. Si l’adresse de la caméra est vide, il démarre localement à rtsp://127.0.0.1:8554/piercam.",
+  "d82450ad6fecfdf1": "Emplacement du SDK de caméra",
+  "25b652feac31a464": "Chemin facultatif vers ASICamera2.dll pour une caméra ZWO. Utilisez une caméra qui n’est utilisée ni par NINA ni par un autre programme.",
+  "e7550d3b2525ff36": "Utiliser une mire",
+  "afb1b500407e006c": "Testez le flux sans caméra connectée. Arrêtez puis redémarrez le serveur RTSP après avoir modifié ses paramètres."
 }

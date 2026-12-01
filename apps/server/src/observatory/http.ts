@@ -100,6 +100,23 @@ export const layer = HttpApiBuilder.group(
     const pierCamera = yield* PierCamera.PierCamera;
     return handlers
       .handle(
+        "cameraServer",
+        Effect.fn("environment.observatory.cameraServer")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(
+            args.payload.action === "status"
+              ? AuthOrchestrationReadScope
+              : AuthOrchestrationOperateScope,
+          );
+          return yield* pierCamera.server(args.payload.action).pipe(
+            Effect.catchTags({
+              ObservatoryDriverError: (error) =>
+                Effect.succeed({ running: false, detail: error.detail }),
+            }),
+          );
+        }),
+      )
+      .handle(
         "status",
         Effect.fn("environment.observatory.status")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);

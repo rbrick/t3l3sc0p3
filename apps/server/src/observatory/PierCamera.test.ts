@@ -1,10 +1,12 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import { DEFAULT_OBSERVATORY_SETTINGS } from "@t3tools/contracts";
+import { DEFAULT_OBSERVATORY_SETTINGS, type ObservatorySettings } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
+import * as Sink from "effect/Sink";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
 
 import * as ServerSettings from "../serverSettings.ts";
@@ -81,15 +83,26 @@ const fakeCamera = Effect.acquireRelease(
   ({ server }) => Effect.callback<void>((resume) => void server.close(() => resume(Effect.void))),
 );
 
-const cameraLayer = (pierCameraRtspUrl: string) =>
+const cameraLayer = (
+  pierCameraRtspUrl: string,
+  settings: Partial<ObservatorySettings> = {},
+  spawner?: ChildProcessSpawner.ChildProcessSpawner["Service"],
+) =>
   PierCamera.layer.pipe(
     Layer.provideMerge(Observatory.layer),
     Layer.provide(
       ServerSettings.ServerSettingsService.layerTest({
-        observatory: { ...DEFAULT_OBSERVATORY_SETTINGS, pierCameraRtspUrl },
+        observatory: { ...DEFAULT_OBSERVATORY_SETTINGS, pierCameraRtspUrl, ...settings },
       }),
     ),
-    Layer.provide(NodeServices.layer),
+    Layer.provide(
+      spawner === undefined
+        ? NodeServices.layer
+        : Layer.merge(
+            NodeServices.layer,
+            Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
+          ),
+    ),
   );
 
 const firstUnit = (feed: PierCamera.PierCameraFeed) =>
@@ -111,6 +124,105 @@ const withCamera = <A, E>(
   }).pipe(Effect.scoped);
 
 describe("PierCamera", () => {
+  it.live("serializes local starts, stops only its child, and releases it on shutdown", () =>
+    Effect.gen(function* () {
+      const camera = yield* fakeCamera;
+      let launches = 0;
+      let stopped = 0;
+      const spawner = ChildProcessSpawner.make(() =>
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            launches++;
+            let running = true;
+            return ChildProcessSpawner.makeHandle({
+              pid: ChildProcessSpawner.ProcessId(123),
+              exitCode: Effect.never,
+              isRunning: Effect.sync(() => running),
+              kill: () =>
+                Effect.sync(() => {
+                  running = false;
+                }),
+              unref: Effect.succeed(Effect.void),
+              stdin: Sink.drain,
+              stdout: Stream.empty,
+              stderr: Stream.empty,
+              all: Stream.empty,
+              getInputFd: () => Sink.drain,
+              getOutputFd: () => Stream.empty,
+            });
+          }),
+          (child) =>
+            child.kill().pipe(
+              Effect.andThen(
+                Effect.sync(() => {
+                  stopped++;
+                }),
+              ),
+              Effect.orDie,
+            ),
+        ),
+      );
+      yield* Effect.gen(function* () {
+        const pier = yield* PierCamera.PierCamera;
+        expect(yield* pier.server("stop")).toEqual({ running: false });
+        expect(stopped).toBe(0);
+        const results = yield* Effect.all([pier.server("start"), pier.server("start")], {
+          concurrency: "unbounded",
+        });
+        expect(results).toEqual([{ running: true }, { running: true }]);
+        expect(launches).toBe(1);
+        expect(yield* pier.server("status")).toEqual({ running: true });
+        expect(yield* pier.server("stop")).toEqual({ running: false });
+        expect(stopped).toBe(1);
+        expect(yield* pier.server("start")).toEqual({ running: true });
+      }).pipe(Effect.provide(cameraLayer(`rtsp://127.0.0.1:${camera.port}/piercam`, {}, spawner)));
+      expect(launches).toBe(2);
+      expect(stopped).toBe(2);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("refuses a remote bind and preserves an executable launch failure", () =>
+    Effect.gen(function* () {
+      yield* Effect.gen(function* () {
+        const pier = yield* PierCamera.PierCamera;
+        expect(yield* pier.server("start")).toMatchObject({
+          running: false,
+          detail: expect.stringContaining("127.0.0.1"),
+        });
+      }).pipe(Effect.provide(cameraLayer("rtsp://192.0.2.1:8554/piercam")));
+      yield* Effect.gen(function* () {
+        const pier = yield* PierCamera.PierCamera;
+        const result = yield* pier.server("start");
+        expect(result).toMatchObject({
+          running: false,
+          detail: expect.stringContaining("Could not start"),
+        });
+        expect(yield* pier.server("status")).toEqual(result);
+      }).pipe(
+        Effect.provide(
+          cameraLayer("", {
+            cameraServer: {
+              executablePath: "t3-missing-astrocam-executable",
+              camera: "test-pattern",
+              sdkPath: "",
+            },
+          }),
+        ),
+      );
+      yield* Effect.gen(function* () {
+        const pier = yield* PierCamera.PierCamera;
+        const result = yield* pier.server("start");
+        expect(result).toMatchObject({ running: false, detail: expect.any(String) });
+        expect(yield* pier.server("status")).toEqual(result);
+      }).pipe(
+        Effect.provide(
+          cameraLayer("rtsp://127.0.0.1:1/piercam", {
+            cameraServer: { executablePath: process.execPath, camera: "test-pattern", sdkPath: "" },
+          }),
+        ),
+      );
+    }),
+  );
   it.live("reports a reachable camera's codec without playing it", () =>
     withCamera((pier) =>
       Effect.gen(function* () {

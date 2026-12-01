@@ -72,7 +72,11 @@ import {
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
-import { ObservatorySequenceCommand, ObservatoryStatus } from "./observatory.ts";
+import {
+  ObservatoryCameraServerStatus,
+  ObservatorySequenceCommand,
+  ObservatoryStatus,
+} from "./observatory.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -848,6 +852,19 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
 ) {}
 
 class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
+  .add(
+    HttpApiEndpoint.post("cameraServer", "/api/observatory/camera-server", {
+      headers: OptionalBearerHeaders,
+      payload: Schema.Struct({ action: Schema.Literals(["status", "start", "stop"]) }),
+      success: ObservatoryCameraServerStatus,
+      error: [
+        EnvironmentAuthInvalidError,
+        EnvironmentScopeRequiredError,
+        EnvironmentRequestInvalidError,
+        EnvironmentInternalError,
+      ],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
   .add(
     HttpApiEndpoint.get("status", "/api/observatory/status", {
       headers: OptionalBearerHeaders,

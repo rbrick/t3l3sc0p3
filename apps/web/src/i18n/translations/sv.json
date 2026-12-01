@@ -13160,5 +13160,17 @@
   "29ae0e0e05f11ec3": "Starta NINA med en profil",
   "ca1a540911845172": "Läser profiler…",
   "712e6420b5c8e122": "Inga NINA-profiler hittades",
-  "54d080bd28e0a373": "Observatorium"
+  "54d080bd28e0a373": "Observatorium",
+  "3dd8daeb3ac33cde": "Lokal RTSP-server körs",
+  "aa5b28dd9ef2bd00": "Lokal RTSP-server stoppad",
+  "4ded69266072369e": "Arbetar…",
+  "be44ee4e686bc95e": "Stoppa RTSP-server",
+  "bb31b5f23ddc362a": "Starta RTSP-server",
+  "2f9e89059292029f": "Kunde inte nå kameraserverns kontroller.",
+  "c0706a6074ee5d53": "RTSP-serverns plats",
+  "cb042f5860c61c94": "Sökväg till astrocam-rtsp på den här datorn eller dess kommando i PATH. Om kameraadressen är tom startar den lokalt på rtsp://127.0.0.1:8554/piercam.",
+  "d82450ad6fecfdf1": "Kamera-SDK:ns plats",
+  "25b652feac31a464": "Valfri sökväg till ASICamera2.dll för en ZWO-kamera. Använd en kamera som NINA och andra program inte använder.",
+  "e7550d3b2525ff36": "Använd ett testmönster",
+  "afb1b500407e006c": "Testa strömning utan ansluten kamera. Stoppa och starta RTSP-servern efter att du ändrat dess inställningar."
 }
