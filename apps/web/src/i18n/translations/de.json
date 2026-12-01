@@ -13466,5 +13466,14 @@
   ],
   "b63109319aba3416": "Nachführung",
   "f7ebc0b3e71985ff": "Keine Guiding-Daten. Verbinde in NINA einen Guider und starte die Nachführung.",
-  "ab1418652076b782": "Das Teleskop-Rig dieses Rechners beobachten und steuern."
+  "ab1418652076b782": "Das Teleskop-Rig dieses Rechners beobachten und steuern.",
+  "ee34e82e0a42c696": [
+    "Ein Chat steuert dieses Rig.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Öffnen"
+    }
+  ]
 }

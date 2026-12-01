@@ -13473,5 +13473,14 @@
   ],
   "b63109319aba3416": "Guidning",
   "f7ebc0b3e71985ff": "Inga guidningsdata. Anslut en guidare i NINA och starta guidningen.",
-  "ab1418652076b782": "Övervaka och styr den här datorns teleskoputrustning."
+  "ab1418652076b782": "Övervaka och styr den här datorns teleskoputrustning.",
+  "ee34e82e0a42c696": [
+    "En chatt styr den här utrustningen.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Öppna"
+    }
+  ]
 }

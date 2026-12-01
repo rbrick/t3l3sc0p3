@@ -7,6 +7,7 @@ import {
 } from "@t3tools/contracts";
 import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import {
@@ -136,10 +137,12 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.status")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
-          return yield* readStatus.pipe(
+          const controllerThreadId = yield* Ref.get(observatory.controller);
+          const status = yield* readStatus.pipe(
             Effect.provideService(Observatory.Observatory, observatory),
             Effect.provideService(PierCamera.PierCamera, pierCamera),
           );
+          return controllerThreadId === undefined ? status : { ...status, controllerThreadId };
         }),
       )
       .handle(

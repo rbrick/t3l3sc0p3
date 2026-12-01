@@ -13466,5 +13466,14 @@
   ],
   "b63109319aba3416": "Autoguidage",
   "f7ebc0b3e71985ff": "Aucune donnée d'autoguidage. Connectez un guideur dans NINA et lancez l'autoguidage.",
-  "ab1418652076b782": "Surveiller et piloter le télescope de cette machine."
+  "ab1418652076b782": "Surveiller et piloter le télescope de cette machine.",
+  "ee34e82e0a42c696": [
+    "Une conversation pilote ce télescope.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "L’ouvrir"
+    }
+  ]
 }

@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+import { ThreadId } from "./baseSchemas.ts";
+
 export const OBSERVATORY_CAMERA_STREAM_PATH = "/ws/observatory/camera";
 export const OBSERVATORY_CAMERA_TIMESCALE = 90_000;
 
@@ -71,6 +73,8 @@ export const ObservatoryStatus = Schema.Struct({
     }),
   ),
   pierCamera: ObservatoryPierCameraState,
+  /** The thread whose agent last moved the rig. */
+  controllerThreadId: Schema.optionalKey(ThreadId),
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 

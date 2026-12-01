@@ -4,9 +4,13 @@ import type { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import { allocateExposures, planNight } from "@t3tools/observatory-core/planner";
 import { resolveTarget, type TargetNotFoundError } from "@t3tools/observatory-core/target";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import { HttpClient } from "effect/http";
 
 import * as Observatory from "../../../observatory/Observatory.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as PierCamera from "../../../observatory/PierCamera.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { ObservatoryToolkit } from "./tools.ts";
@@ -29,6 +33,27 @@ const withDriver = <A, E, R>(
     Effect.flatMap((observatory) => observatory.driver),
     Effect.flatMap(use),
   );
+
+/** Makes the calling thread the rig's controller, refusing to take it from another thread unasked. */
+const claimRig = Effect.fn("handlers.claimRig")(function* (takeover: boolean | undefined) {
+  const scope = yield* McpInvocationContext.McpInvocationContext.pipe(
+    Effect.flatMap((context) => McpInvocationContext.requireThreadScope(context, "This tool")),
+  );
+  const { controller } = yield* Observatory.Observatory;
+  const current = yield* Ref.get(controller);
+  if (current !== undefined && current !== scope.thread.threadId && takeover !== true) {
+    const threads = yield* ThreadManagementService.ThreadManagementService;
+    const title = yield* threads.getThreadShell(current).pipe(
+      Effect.option,
+      Effect.map((shell) => Option.getOrUndefined(shell)?.title),
+    );
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: `Thread ${title === undefined ? current : `'${title}' (${current})`} controls this rig. Tell the user and ask before taking over, then retry with takeover: true.`,
+    });
+  }
+  yield* Ref.set(controller, scope.thread.threadId);
+});
 
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
   t3_observatory_camera_server: McpToolAccess.actsAsCaller(({ action }) =>
@@ -156,7 +181,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
-  t3_observatory_sequence_load: McpToolAccess.actsAsCaller(({ saved, sequence, save }) =>
+  t3_observatory_sequence_load: McpToolAccess.actsAsCaller(({ saved, sequence, save, takeover }) =>
     Effect.gen(function* () {
       if ((saved === undefined) === (sequence === undefined)) {
         return yield* new OrchestratorMcpFailure({
@@ -164,6 +189,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
           message: "Give exactly one of `saved` or `sequence`.",
         });
       }
+      yield* claimRig(takeover);
       const observatory = yield* Observatory.Observatory;
       const loaded = yield* observatory.loadSequence(sequence ?? { saved: saved ?? "" });
       if (save === true && sequence !== undefined) yield* observatory.saveSequence(sequence);
@@ -171,8 +197,9 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
-  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action }) =>
+  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action, takeover }) =>
     Effect.gen(function* () {
+      yield* claimRig(takeover);
       const observatory = yield* Observatory.Observatory;
       const driver = yield* observatory.driver;
       if (action === "start" && (yield* driver.status).safe === false) {
@@ -186,8 +213,9 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
-  t3_observatory_mount: McpToolAccess.actsAsCaller(({ action, target, center }) =>
+  t3_observatory_mount: McpToolAccess.actsAsCaller(({ action, target, center, takeover }) =>
     Effect.gen(function* () {
+      yield* claimRig(takeover);
       const observatory = yield* Observatory.Observatory;
       const driver = yield* observatory.driver;
       if (action !== "slew") {

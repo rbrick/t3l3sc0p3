@@ -154,6 +154,12 @@ const SequenceReadTool = Tool.make("t3_observatory_sequence_read", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+const takeover = Schema.optionalKey(
+  Schema.Boolean.annotate({
+    description: "Only after the user agreed to take the rig from the thread controlling it.",
+  }),
+);
+
 const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
   ...shared,
   description:
@@ -171,6 +177,7 @@ const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
     save: Schema.optionalKey(
       Schema.Boolean.annotate({ description: "Also save `sequence` under its name." }),
     ),
+    takeover,
   }),
   success: Schema.Struct({ loaded: Schema.String }),
 })
@@ -183,6 +190,7 @@ const SequenceRunTool = Tool.make("t3_observatory_sequence_run", {
     "Start or stop the loaded sequence. Start moves the telescope and runs unattended, so only start what the user approved; it is refused while the safety monitor reports unsafe.",
   parameters: Schema.Struct({
     action: Schema.Literals(["start", "stop"]),
+    takeover,
   }),
   success: Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
 })
@@ -197,6 +205,7 @@ const MountTool = Tool.make("t3_observatory_mount", {
     action: Schema.Literals(["park", "unpark", "stop", "slew"]),
     target: Schema.optionalKey(Target.annotate({ description: "Required for slew." })),
     center: Schema.optionalKey(Schema.Boolean),
+    takeover,
   }),
   success: Schema.Struct({ result: Schema.String }),
 })

@@ -217,6 +217,21 @@ function RigCard({
         )}
       </header>
 
+      {status?.controllerThreadId === undefined ? null : (
+        <p className="text-muted-foreground text-xs">
+          <T>
+            A chat is driving this rig.{" "}
+            <Link
+              to="/$environmentId/$threadId"
+              params={{ environmentId, threadId: status.controllerThreadId }}
+              className="underline"
+            >
+              Open it
+            </Link>
+          </T>
+        </p>
+      )}
+
       {expanded ? (
         <ObservatoryCameraServer environmentId={environmentId} canOperate={canOperate} />
       ) : null}

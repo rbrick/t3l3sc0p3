@@ -2,12 +2,14 @@ import type {
   ObservatoryProviderKind,
   ObservatorySequence,
   ObservatorySettings,
+  ThreadId,
 } from "@t3tools/contracts";
 import { type ObservatoryDriver, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 import { FetchHttpClient, HttpClient } from "effect/http";
@@ -28,6 +30,8 @@ export class Observatory extends Context.Service<
   Observatory,
   {
     readonly settings: Effect.Effect<ObservatorySettings, ObservatoryDriverError>;
+    /** The thread whose agent last moved the rig. In memory, so a server restart frees the rig. */
+    readonly controller: Ref.Ref<ThreadId | undefined>;
     /** The control software's driver, started first when auto-start allows it. */
     readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     /** The driver only if the software already answers; for status reads that must not launch it. */
@@ -65,6 +69,7 @@ export const make = Effect.gen(function* () {
   };
   // Two callers finding the software down must not both launch it.
   const starting = yield* Semaphore.make(1);
+  const controller = yield* Ref.make<ThreadId | undefined>(undefined);
 
   const settings = serverSettings.getSettings.pipe(
     Effect.map((all) => all.observatory),
@@ -201,6 +206,7 @@ export const make = Effect.gen(function* () {
 
   return Observatory.of({
     settings,
+    controller,
     driver,
     connected: connectedDriver,
     start,

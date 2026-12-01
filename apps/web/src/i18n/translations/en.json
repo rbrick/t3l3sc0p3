@@ -13474,5 +13474,14 @@
   ],
   "b63109319aba3416": "Guiding",
   "f7ebc0b3e71985ff": "No guide data. Connect a guider in NINA and start guiding.",
-  "ab1418652076b782": "Watch and run this machine's telescope rig."
+  "ab1418652076b782": "Watch and run this machine's telescope rig.",
+  "ee34e82e0a42c696": [
+    "A chat is driving this rig.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Open it"
+    }
+  ]
 }

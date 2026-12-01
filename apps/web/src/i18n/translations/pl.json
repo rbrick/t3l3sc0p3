@@ -13473,5 +13473,14 @@
   ],
   "b63109319aba3416": "Prowadzenie",
   "f7ebc0b3e71985ff": "Brak danych prowadzenia. Podłącz guider w NINA i rozpocznij prowadzenie.",
-  "ab1418652076b782": "Obserwuj i steruj zestawem teleskopowym tej maszyny."
+  "ab1418652076b782": "Obserwuj i steruj zestawem teleskopowym tej maszyny.",
+  "ee34e82e0a42c696": [
+    "Czat steruje tym zestawem.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Otwórz"
+    }
+  ]
 }

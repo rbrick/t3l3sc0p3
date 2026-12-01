@@ -13466,5 +13466,14 @@
   ],
   "b63109319aba3416": "Guiagem",
   "f7ebc0b3e71985ff": "Sem dados de guiagem. Conecte um guia no NINA e inicie a guiagem.",
-  "ab1418652076b782": "Acompanhe e controle o equipamento de telescópio desta máquina."
+  "ab1418652076b782": "Acompanhe e controle o equipamento de telescópio desta máquina.",
+  "ee34e82e0a42c696": [
+    "Um chat está controlando este equipamento.",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Abrir"
+    }
+  ]
 }
