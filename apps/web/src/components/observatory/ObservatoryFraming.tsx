@@ -116,25 +116,26 @@ export function ObservatoryFraming({
       .finally(() => setSearching(false));
   };
 
+  // Not a <form>: the wizard sits inside the sequence editor's form, and a nested form submits
+  // the page instead.
   const searchRow = (
-    <form
-      className="flex gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        search();
-      }}
-    >
+    <div className="flex gap-2">
       <Input
         aria-label={gt("Find a target")}
         placeholder={gt("Find a target, e.g. M31 or Soul Nebula")}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          search();
+        }}
       />
-      <Button type="submit" size="sm" variant="outline" disabled={searching}>
+      <Button type="button" size="sm" variant="outline" disabled={searching} onClick={search}>
         <SearchIcon className="size-3.5" />
         <T>Find</T>
       </Button>
-    </form>
+    </div>
   );
 
   if (value === null || view === null) {

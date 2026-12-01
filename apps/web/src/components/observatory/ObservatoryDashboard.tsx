@@ -41,6 +41,7 @@ import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/ses
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
+import { ObservatoryFramingSection } from "./ObservatoryFramingSection";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
@@ -456,6 +457,9 @@ function RigCard({
       ) : null}
 
       {watching ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
+      {inPanel || expanded ? (
+        <ObservatoryFramingSection environmentId={environmentId} activeThreadId={activeThreadId} />
+      ) : null}
       {expanded && control?.state === "online" ? (
         <div className={inPanel ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>
           <ObservatoryGuideGraph environmentId={environmentId} />
