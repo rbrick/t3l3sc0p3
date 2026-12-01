@@ -3,6 +3,7 @@ import { T } from "gt-react";
 import type { EnvironmentId, ObservatoryCameraServerStatus } from "@t3tools/contracts";
 import { controlObservatoryCameraServer } from "@t3tools/client-runtime/observatory/status";
 
+import { refreshObservatoryStatus } from "../../state/observatoryStatus";
 import { usePreparedConnection } from "../../state/session";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { Button } from "../ui/button";
@@ -61,7 +62,11 @@ export function ObservatoryCameraServer({
     setBusy(true);
     setError(false);
     void runEnvironmentSpeech(controlObservatoryCameraServer(prepared.value, action))
-      .then(setStatus)
+      .then((next) => {
+        setStatus(next);
+        // Rig status only reports a pier camera while its server runs; show the camera button now.
+        refreshObservatoryStatus(environmentId);
+      })
       .catch(() => setError(true))
       .finally(() => setBusy(false));
   };

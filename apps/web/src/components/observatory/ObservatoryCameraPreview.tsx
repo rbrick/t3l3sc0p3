@@ -96,7 +96,12 @@ export function ObservatoryCameraPreview({
     };
 
     mediaSource.addEventListener("sourceopen", pump, { signal: abort.signal });
-    video.addEventListener("playing", () => setState("streaming"), { signal: abort.signal });
+    // Autoplay is not guaranteed to fire "playing", so drop the overlay at the first frame
+    // and start playback explicitly.
+    video.addEventListener("loadeddata", () => setState("streaming"), { signal: abort.signal });
+    video.addEventListener("canplay", () => void video.play().catch(() => undefined), {
+      signal: abort.signal,
+    });
     void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value), {
       signal: abort.signal,
     })
