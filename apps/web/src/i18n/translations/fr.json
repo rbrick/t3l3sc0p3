@@ -13586,5 +13586,14 @@
   "55ed25fb6234d78e": "Étapes ordonnées facultatives avant et après la capture. Laisser une liste vide applique la séquence par défaut (déparquage et refroidissement au début ; réchauffage et parquage à la fin). La déconnexion libère les appareils de NINA et d'ASCOM sans couper l'alimentation.",
   "67e00424f5e3aeac": "Enregistrer la séquence",
   "2769ade1e5eccf30": "Nouvelle",
-  "cc5aa3cfa7254e07": "Aucune séquence enregistrée pour l'instant. Ajoutez-en une ici ou demandez à un agent de planifier une cible, et elle apparaîtra ici."
+  "cc5aa3cfa7254e07": "Aucune séquence enregistrée pour l'instant. Ajoutez-en une ici ou demandez à un agent de planifier une cible, et elle apparaîtra ici.",
+  "f675a0fc85948b13": "Connecter le moniteur de sécurité",
+  "9a4e0d5ff9f4f436": "Arrêter l’autoguidage",
+  "1bbe9f2afa177d57": "Arrêter le suivi",
+  "c616026243861024": "Attendre l’aube nautique",
+  "f6e4cd24ea58bf6c": "L’altitude minimale doit être comprise entre 0 et 90°.",
+  "c9d0b02c2af950b7": "Ne pas attendre",
+  "2be5de1df8562a9d": "Attendre que la cible dépasse (°)",
+  "fc3031aa1fe798f2": "Autoguidage",
+  "ecbb76eb7e643437": "Attendre le crépuscule"
 }

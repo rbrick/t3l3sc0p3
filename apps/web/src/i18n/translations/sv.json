@@ -13593,5 +13593,14 @@
   "55ed25fb6234d78e": "Valfria ordnade steg före och efter tagning. Om en lista lämnas tom används standardsekvensen (avparkera och kyl vid start; värm och parkera vid slut). Frånkoppling frigör enheter från NINA och ASCOM utan att stänga av strömmen.",
   "67e00424f5e3aeac": "Spara sekvens",
   "2769ade1e5eccf30": "Ny",
-  "cc5aa3cfa7254e07": "Inga sparade sekvenser ännu. Lägg till en här eller be en agent planera ett mål så visas den här."
+  "cc5aa3cfa7254e07": "Inga sparade sekvenser ännu. Lägg till en här eller be en agent planera ett mål så visas den här.",
+  "f675a0fc85948b13": "Anslut säkerhetsmonitor",
+  "9a4e0d5ff9f4f436": "Stoppa guidning",
+  "1bbe9f2afa177d57": "Stoppa följning",
+  "c616026243861024": "Vänta på nautisk gryning",
+  "f6e4cd24ea58bf6c": "Minsta höjd måste vara mellan 0 och 90°.",
+  "c9d0b02c2af950b7": "Vänta inte",
+  "2be5de1df8562a9d": "Vänta tills målet är över (°)",
+  "fc3031aa1fe798f2": "Guidning",
+  "ecbb76eb7e643437": "Vänta på skymning"
 }

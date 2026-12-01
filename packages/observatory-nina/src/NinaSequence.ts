@@ -8,6 +8,8 @@ import type { ImagingSequence, SessionStep } from "@t3tools/observatory-core/dri
 const SEQUENCER = "NINA.Sequencer";
 const COLLECTION = (item: string) =>
   `System.Collections.ObjectModel.ObservableCollection\`1[[${SEQUENCER}.${item}, ${SEQUENCER}]], System.ObjectModel`;
+/** Spread temperature changes over a few minutes, easing thermal stress on the sensor. */
+const COOLING_MINUTES = 6;
 const SEQUENTIAL = {
   $type: `${SEQUENCER}.Container.ExecutionStrategy.SequentialStrategy, ${SEQUENCER}`,
 };
@@ -113,6 +115,30 @@ export const toNinaSequenceJson = (
     };
   };
 
+  /** A trigger runs its runner's item (if any) whenever its condition fires. */
+  const trigger = (type: string, parent: string, runs: string | null, fields: Json = {}) => ({
+    $id: id(),
+    $type: `${SEQUENCER}.Trigger.${type}, ${SEQUENCER}`,
+    ...fields,
+    TriggerRunner: container("Container.SequentialContainer", null, null, (runner) => ({
+      items: runs === null ? [] : [item(runs, runner)],
+    })),
+    Parent: ref(parent),
+  });
+
+  /** NINA computes the clock time from the provider, such as dusk or nautical dawn, when run. */
+  const waitForTime = (provider: string, parent: string) =>
+    item("Utility.WaitForTime", parent, {
+      Hours: 0,
+      Minutes: 0,
+      MinutesOffset: 0,
+      Seconds: 0,
+      SelectedProvider: {
+        $id: id(),
+        $type: `${SEQUENCER}.Utility.DateTimeProvider.${provider}, ${SEQUENCER}`,
+      },
+    });
+
   const exposure = (row: ImagingSequence["exposures"][number], parent: string) =>
     container("SequenceItem.Imaging.SmartExposure", null, parent, (self) => ({
       items: [
@@ -146,28 +172,23 @@ export const toNinaSequenceJson = (
         sequence.ditherEvery === undefined
           ? []
           : [
-              (() => {
-                const trigger = id();
-                return {
-                  $id: trigger,
-                  $type: `${SEQUENCER}.Trigger.Guider.DitherAfterExposures, ${SEQUENCER}`,
-                  AfterExposures: sequence.ditherEvery,
-                  TriggerRunner: container(
-                    "Container.SequentialContainer",
-                    null,
-                    null,
-                    (runner) => ({
-                      items: [item("Guider.Dither", runner)],
-                    }),
-                  ),
-                  Parent: ref(self),
-                };
-              })(),
+              trigger("Guider.DitherAfterExposures", self, "Guider.Dither", {
+                AfterExposures: sequence.ditherEvery,
+              }),
             ],
     }));
 
   const stepItems = (step: SessionStep, parent: string) => {
     switch (step) {
+      case "connectSafetyMonitor":
+        return [item("Connect.ConnectEquipment", parent, { SelectedDevice: "Safety Monitor" })];
+      case "stopGuiding":
+        return [item("Guider.StopGuiding", parent)];
+      // NINA's TrackingMode 5 is "stopped".
+      case "stopTracking":
+        return [item("Telescope.SetTracking", parent, { TrackingMode: 5 })];
+      case "waitForDawn":
+        return [waitForTime("NauticalDawnProvider", parent)];
       case "waitUntilSafe":
         return [item("SafetyMonitor.WaitUntilSafe", parent)];
       case "connectAll":
@@ -192,21 +213,48 @@ export const toNinaSequenceJson = (
       case "cool":
         return sequence.coolToC === undefined
           ? []
-          : [item("Camera.CoolCamera", parent, { Temperature: sequence.coolToC, Duration: 0 })];
+          : [
+              item("Camera.CoolCamera", parent, {
+                Temperature: sequence.coolToC,
+                Duration: COOLING_MINUTES,
+              }),
+            ];
       case "warm":
         return sequence.coolToC === undefined
           ? []
-          : [item("Camera.WarmCamera", parent, { Duration: 0 })];
+          : [item("Camera.WarmCamera", parent, { Duration: COOLING_MINUTES })];
     }
   };
 
   const root = container("Container.SequenceRootContainer", sequence.name, null, (rootId) => ({
     items: [
       container("Container.StartAreaContainer", "Start", rootId, (start) => ({
-        items: (sequence.startup ?? ["unpark", "cool"]).flatMap((step) => stepItems(step, start)),
+        items: [
+          container("Container.SequentialContainer", "Beginning Sequence", start, (steps) => ({
+            items: (sequence.startup ?? ["unpark", "cool"]).flatMap((step) =>
+              stepItems(step, steps),
+            ),
+          })),
+        ],
       })),
       container("Container.TargetAreaContainer", "Targets", rootId, (targets) => ({
         items: [
+          ...(sequence.minAltitudeDeg === undefined
+            ? []
+            : [
+                item("Utility.WaitForAltitude", targets, {
+                  AboveOrBelow: ">",
+                  HasDsoParent: false,
+                  Data: {
+                    $id: id(),
+                    $type: `${SEQUENCER}.SequenceItem.Utility.WaitLoopData, ${SEQUENCER}`,
+                    Coordinates: coordinates(),
+                    Offset: sequence.minAltitudeDeg,
+                    Comparator: 3,
+                  },
+                }),
+              ]),
+          ...(sequence.waitForDusk === true ? [waitForTime("DuskProvider", targets)] : []),
           container("Container.DeepSkyObjectContainer", sequence.target.name, targets, (dso) => ({
             fields: {
               Target: {
@@ -226,22 +274,63 @@ export const toNinaSequenceJson = (
               },
             },
             items: [
-              sequence.center
-                ? item("Platesolving.Center", dso, { Inherited: true, Coordinates: coordinates() })
-                : item("Telescope.SlewScopeToRaDec", dso, {
+              !sequence.center
+                ? item("Telescope.SlewScopeToRaDec", dso, {
                     Inherited: true,
                     Coordinates: coordinates(),
-                  }),
+                  })
+                : sequence.target.positionAngleDeg === undefined
+                  ? item("Platesolving.Center", dso, {
+                      Inherited: true,
+                      Coordinates: coordinates(),
+                    })
+                  : item("Platesolving.CenterAndRotate", dso, {
+                      PositionAngle: sequence.target.positionAngleDeg,
+                      Inherited: true,
+                      Coordinates: coordinates(),
+                    }),
               ...(sequence.autofocus ? [item("Autofocus.RunAutofocus", dso)] : []),
-              ...sequence.exposures.map((row) => exposure(row, dso)),
+              ...(sequence.guide === true
+                ? [item("Guider.StartGuiding", dso, { ForceCalibration: false })]
+                : []),
+              container(
+                "Container.SequentialContainer",
+                "Target Imaging Instructions",
+                dso,
+                (imaging) => ({
+                  triggers: [
+                    trigger("MeridianFlip.MeridianFlipTrigger", imaging, null),
+                    ...(sequence.autofocus
+                      ? [
+                          trigger(
+                            "Autofocus.AutofocusAfterHFRIncreaseTrigger",
+                            imaging,
+                            "Autofocus.RunAutofocus",
+                            { Amount: 5, SampleSize: 10 },
+                          ),
+                          trigger(
+                            "Autofocus.AutofocusAfterFilterChange",
+                            imaging,
+                            "Autofocus.RunAutofocus",
+                          ),
+                        ]
+                      : []),
+                  ],
+                  items: sequence.exposures.map((row) => exposure(row, imaging)),
+                }),
+              ),
             ],
           })),
         ],
       })),
       container("Container.EndAreaContainer", "End", rootId, (end) => ({
-        items: (
-          sequence.teardown ?? ["warm", ...(sequence.park ? (["park"] as const) : [])]
-        ).flatMap((step) => stepItems(step, end)),
+        items: [
+          container("Container.SequentialContainer", "Ending Sequence", end, (steps) => ({
+            items: (
+              sequence.teardown ?? ["warm", ...(sequence.park ? (["park"] as const) : [])]
+            ).flatMap((step) => stepItems(step, steps)),
+          })),
+        ],
       })),
     ],
   }));

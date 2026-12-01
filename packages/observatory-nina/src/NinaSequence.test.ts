@@ -26,6 +26,10 @@ const filters = [
 const shortType = (node: Node) => String(node["$type"]).split(",")[0]!.split(".").pop();
 const children = (node: Node) =>
   ((node["Items"] as Node | undefined)?.["$values"] as ReadonlyArray<Node> | undefined) ?? [];
+/** Start and End each hold one named group of steps, as hand-built NINA sequences do. */
+const steps = (area: Node) => children(children(area)[0]!);
+const triggers = (node: Node) =>
+  ((node["Triggers"] as Node | undefined)?.["$values"] as ReadonlyArray<Node> | undefined) ?? [];
 
 describe("toNinaSequenceJson", () => {
   const root = JSON.parse(toNinaSequenceJson(sequence, filters)) as Node;
@@ -40,9 +44,11 @@ describe("toNinaSequenceJson", () => {
       "TargetAreaContainer",
       "EndAreaContainer",
     ]);
-    expect(children(start!).map(shortType)).toEqual(["UnparkScope", "CoolCamera"]);
-    expect(children(start!)[1]).toMatchObject({ Temperature: -10 });
-    expect(children(end!).map(shortType)).toEqual(["WarmCamera", "ParkScope"]);
+    expect(children(start!)[0]).toMatchObject({ Name: "Beginning Sequence" });
+    expect(steps(start!).map(shortType)).toEqual(["UnparkScope", "CoolCamera"]);
+    expect(steps(start!)[1]).toMatchObject({ Temperature: -10, Duration: 6 });
+    expect(children(end!)[0]).toMatchObject({ Name: "Ending Sequence" });
+    expect(steps(end!).map(shortType)).toEqual(["WarmCamera", "ParkScope"]);
   });
 
   it("runs custom startup and teardown steps in order", () => {
@@ -64,7 +70,7 @@ describe("toNinaSequenceJson", () => {
       ),
     ) as Node;
     const [customStart, , customEnd] = children(custom);
-    expect(children(customStart!).map(shortType)).toEqual([
+    expect(steps(customStart!).map(shortType)).toEqual([
       "WaitUntilSafe",
       "ConnectAllEquipment",
       "CoolCamera",
@@ -72,13 +78,81 @@ describe("toNinaSequenceJson", () => {
       "DisconnectEquipment",
       "FindHome",
     ]);
-    expect(children(customStart!)[4]).toMatchObject({ SelectedDevice: "Flat Panel" });
-    expect(children(customEnd!).map(shortType)).toEqual([
+    expect(steps(customStart!)[4]).toMatchObject({ SelectedDevice: "Flat Panel" });
+    expect(steps(customEnd!).map(shortType)).toEqual([
       "ConnectEquipment",
       "CloseCover",
       "FindHome",
       "DisconnectAllEquipment",
     ]);
+  });
+
+  it("follows a full night's template: gates, guiding, and dawn teardown", () => {
+    const night = JSON.parse(
+      toNinaSequenceJson(
+        {
+          ...sequence,
+          guide: true,
+          minAltitudeDeg: 25,
+          waitForDusk: true,
+          startup: [
+            "connectSafetyMonitor",
+            "waitUntilSafe",
+            "connectAll",
+            "findHome",
+            "openCover",
+            "disconnectFlatPanel",
+            "cool",
+            "unpark",
+          ],
+          teardown: [
+            "stopGuiding",
+            "stopTracking",
+            "connectFlatPanel",
+            "closeCover",
+            "findHome",
+            "waitForDawn",
+            "warm",
+            "disconnectAll",
+          ],
+        },
+        filters,
+      ),
+    ) as Node;
+    const [nightStart, nightTargets, nightEnd] = children(night);
+    expect(steps(nightStart!)[0]).toMatchObject({ SelectedDevice: "Safety Monitor" });
+    expect(children(nightTargets!).map(shortType)).toEqual([
+      "WaitForAltitude",
+      "WaitForTime",
+      "DeepSkyObjectContainer",
+    ]);
+    expect(children(nightTargets!)[0]).toMatchObject({
+      AboveOrBelow: ">",
+      Data: { Offset: 25, Comparator: 3 },
+    });
+    expect(children(nightTargets!)[1]).toMatchObject({
+      SelectedProvider: { $type: expect.stringContaining("DuskProvider") },
+    });
+    expect(children(children(nightTargets!)[2]!).map(shortType)).toEqual([
+      "CenterAndRotate",
+      "RunAutofocus",
+      "StartGuiding",
+      "SequentialContainer",
+    ]);
+    expect(steps(nightEnd!).map(shortType)).toEqual([
+      "StopGuiding",
+      "SetTracking",
+      "ConnectEquipment",
+      "CloseCover",
+      "FindHome",
+      "WaitForTime",
+      "WarmCamera",
+      "DisconnectAllEquipment",
+    ]);
+    expect(steps(nightEnd!)[1]).toMatchObject({ TrackingMode: 5 });
+    expect(steps(nightEnd!)[5]).toMatchObject({
+      SelectedProvider: { $type: expect.stringContaining("NauticalDawnProvider") },
+    });
   });
 
   it("writes the target in NINA's sexagesimal coordinates", () => {
@@ -98,14 +172,26 @@ describe("toNinaSequenceJson", () => {
     });
   });
 
-  it("centers, focuses, then runs one smart exposure per row", () => {
+  it("centers and rotates, focuses, then images under flip and refocus triggers", () => {
     expect(children(target).map(shortType)).toEqual([
-      "Center",
+      "CenterAndRotate",
       "RunAutofocus",
-      "SmartExposure",
-      "SmartExposure",
+      "SequentialContainer",
     ]);
-    const green = children(target)[3]!;
+    expect(children(target)[0]).toMatchObject({ PositionAngle: 90 });
+    const imaging = children(target)[2]!;
+    expect(imaging["Name"]).toBe("Target Imaging Instructions");
+    expect(triggers(imaging).map(shortType)).toEqual([
+      "MeridianFlipTrigger",
+      "AutofocusAfterHFRIncreaseTrigger",
+      "AutofocusAfterFilterChange",
+    ]);
+    expect(triggers(imaging)[1]).toMatchObject({ Amount: 5, SampleSize: 10 });
+    expect(children(triggers(imaging)[1]!["TriggerRunner"] as Node).map(shortType)).toEqual([
+      "RunAutofocus",
+    ]);
+    expect(children(imaging).map(shortType)).toEqual(["SmartExposure", "SmartExposure"]);
+    const green = children(imaging)[1]!;
     expect(children(green).map(shortType)).toEqual(["SwitchFilter", "TakeExposure"]);
     expect(children(green)[0]).toMatchObject({ Filter: { _name: "G", _position: 2 } });
     expect(children(green)[1]).toMatchObject({
@@ -134,10 +220,15 @@ describe("toNinaSequenceJson", () => {
     ) as Node;
     const [plainStart, plainTargets, plainEnd] = children(plain);
     const plainTarget = children(plainTargets!)[0]!;
-    expect(children(plainStart!).map(shortType)).toEqual(["UnparkScope"]);
-    expect(children(plainTarget).map(shortType)).toEqual(["SlewScopeToRaDec", "SmartExposure"]);
-    expect(children(children(plainTarget)[1]!).map(shortType)).toEqual(["TakeExposure"]);
-    expect(children(plainEnd!)).toEqual([]);
+    expect(steps(plainStart!).map(shortType)).toEqual(["UnparkScope"]);
+    expect(children(plainTarget).map(shortType)).toEqual([
+      "SlewScopeToRaDec",
+      "SequentialContainer",
+    ]);
+    const plainImaging = children(plainTarget)[1]!;
+    expect(triggers(plainImaging).map(shortType)).toEqual(["MeridianFlipTrigger"]);
+    expect(children(children(plainImaging)[0]!).map(shortType)).toEqual(["TakeExposure"]);
+    expect(steps(plainEnd!)).toEqual([]);
   });
 
   // Newtonsoft resolves a $ref only to an object it has already read.

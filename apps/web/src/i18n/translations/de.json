@@ -13586,5 +13586,14 @@
   "55ed25fb6234d78e": "Optionale geordnete Schritte vor und nach der Aufnahme. Bleibt eine Liste leer, gilt die Standardsequenz (entparken und kühlen zum Start; aufwärmen und parken zum Schluss). Trennen löst Geräte aus NINA und ASCOM, ohne sie abzuschalten.",
   "67e00424f5e3aeac": "Sequenz speichern",
   "2769ade1e5eccf30": "Neu",
-  "cc5aa3cfa7254e07": "Noch keine gespeicherten Sequenzen. Füge hier eine hinzu oder bitte einen Agenten, ein Ziel zu planen, dann erscheint sie hier."
+  "cc5aa3cfa7254e07": "Noch keine gespeicherten Sequenzen. Füge hier eine hinzu oder bitte einen Agenten, ein Ziel zu planen, dann erscheint sie hier.",
+  "f675a0fc85948b13": "Sicherheitsmonitor verbinden",
+  "9a4e0d5ff9f4f436": "Guiding beenden",
+  "1bbe9f2afa177d57": "Nachführung stoppen",
+  "c616026243861024": "Auf nautische Morgendämmerung warten",
+  "f6e4cd24ea58bf6c": "Die Mindesthöhe muss zwischen 0 und 90° liegen.",
+  "c9d0b02c2af950b7": "Nicht warten",
+  "2be5de1df8562a9d": "Warten, bis das Ziel höher steht als (°)",
+  "fc3031aa1fe798f2": "Guiding",
+  "ecbb76eb7e643437": "Auf Abenddämmerung warten"
 }

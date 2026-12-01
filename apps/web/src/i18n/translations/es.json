@@ -13581,5 +13581,14 @@
   "55ed25fb6234d78e": "Pasos ordenados opcionales antes y después de capturar. Si una lista queda vacía se usa la secuencia predeterminada (desaparcar y enfriar al inicio; calentar y aparcar al terminar). Desconectar libera los dispositivos de NINA y ASCOM sin apagarlos.",
   "67e00424f5e3aeac": "Guardar secuencia",
   "2769ade1e5eccf30": "Nueva",
-  "cc5aa3cfa7254e07": "Aún no hay secuencias guardadas. Añade una aquí o pídele a un agente que planifique un objetivo y aparecerá aquí."
+  "cc5aa3cfa7254e07": "Aún no hay secuencias guardadas. Añade una aquí o pídele a un agente que planifique un objetivo y aparecerá aquí.",
+  "f675a0fc85948b13": "Conectar monitor de seguridad",
+  "9a4e0d5ff9f4f436": "Detener guiado",
+  "1bbe9f2afa177d57": "Detener seguimiento",
+  "c616026243861024": "Esperar al alba náutica",
+  "f6e4cd24ea58bf6c": "La altitud mínima debe estar entre 0 y 90°.",
+  "c9d0b02c2af950b7": "No esperar",
+  "2be5de1df8562a9d": "Esperar a que el objetivo supere (°)",
+  "fc3031aa1fe798f2": "Guiar",
+  "ecbb76eb7e643437": "Esperar al anochecer"
 }

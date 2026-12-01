@@ -449,6 +449,20 @@ function SequenceEditorForm({
                   onChange={(event) => updateDraft({ ditherEvery: event.target.value })}
                 />
               </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${baseId}-altitude`}>
+                  <T>Wait until target above (°)</T>
+                </Label>
+                <Input
+                  id={`${baseId}-altitude`}
+                  type="number"
+                  step="any"
+                  font="mono"
+                  placeholder={gt("Don't wait")}
+                  value={draft.minAltitudeDeg}
+                  onChange={(event) => updateDraft({ minAltitudeDeg: event.target.value })}
+                />
+              </div>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               <label className="flex items-center gap-2 text-sm">
@@ -464,6 +478,20 @@ function SequenceEditorForm({
                   onCheckedChange={(checked) => updateDraft({ center: checked === true })}
                 />
                 <T>Plate-solve and center</T>
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={draft.guide}
+                  onCheckedChange={(checked) => updateDraft({ guide: checked === true })}
+                />
+                <T>Guide</T>
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={draft.waitForDusk}
+                  onCheckedChange={(checked) => updateDraft({ waitForDusk: checked === true })}
+                />
+                <T>Wait for dusk</T>
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox

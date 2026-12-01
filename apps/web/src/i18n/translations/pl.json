@@ -13593,5 +13593,14 @@
   "55ed25fb6234d78e": "Opcjonalne uporządkowane kroki przed i po akwizycji. Pusta lista oznacza domyślną sekwencję (odparkowanie i chłodzenie na starcie; ogrzanie i parkowanie na końcu). Rozłączenie odłącza urządzenia w NINA i ASCOM bez wyłączania zasilania.",
   "67e00424f5e3aeac": "Zapisz sekwencję",
   "2769ade1e5eccf30": "Nowa",
-  "cc5aa3cfa7254e07": "Brak zapisanych sekwencji. Dodaj tutaj nową lub poproś agenta o zaplanowanie obiektu, a pojawi się tutaj."
+  "cc5aa3cfa7254e07": "Brak zapisanych sekwencji. Dodaj tutaj nową lub poproś agenta o zaplanowanie obiektu, a pojawi się tutaj.",
+  "f675a0fc85948b13": "Połącz monitor bezpieczeństwa",
+  "9a4e0d5ff9f4f436": "Zatrzymaj guiding",
+  "1bbe9f2afa177d57": "Zatrzymaj prowadzenie",
+  "c616026243861024": "Czekaj na świt żeglarski",
+  "f6e4cd24ea58bf6c": "Minimalna wysokość musi wynosić od 0 do 90°.",
+  "c9d0b02c2af950b7": "Nie czekaj",
+  "2be5de1df8562a9d": "Czekaj, aż cel wzniesie się ponad (°)",
+  "fc3031aa1fe798f2": "Guiding",
+  "ecbb76eb7e643437": "Czekaj na zmierzch"
 }

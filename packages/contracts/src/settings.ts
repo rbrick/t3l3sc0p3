@@ -1436,6 +1436,7 @@ export type ObservatoryProviderKind = typeof ObservatoryProviderKind.Type;
 const NINA_DEFAULT_API_PORT = 1888;
 
 export const ObservatorySessionStep = Schema.Literals([
+  "connectSafetyMonitor",
   "waitUntilSafe",
   "connectAll",
   "disconnectAll",
@@ -1448,6 +1449,9 @@ export const ObservatorySessionStep = Schema.Literals([
   "park",
   "cool",
   "warm",
+  "stopGuiding",
+  "stopTracking",
+  "waitForDawn",
 ]);
 export type ObservatorySessionStep = typeof ObservatorySessionStep.Type;
 
@@ -1480,18 +1484,29 @@ export const ObservatorySequence = Schema.Struct({
   /** Dither after this many frames; omit to never dither. */
   ditherEvery: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   park: Schema.Boolean,
+  guide: Schema.optionalKey(
+    Schema.Boolean.annotate({ description: "Start guiding after focusing; end with stopGuiding." }),
+  ),
+  minAltitudeDeg: Schema.optionalKey(
+    Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 90 })).annotate({
+      description: "Wait until the target is above this altitude before imaging.",
+    }),
+  ),
+  waitForDusk: Schema.optionalKey(
+    Schema.Boolean.annotate({ description: "Wait for astronomical dusk before imaging." }),
+  ),
   /** Replaces the default start (unpark, then cool). */
   startup: Schema.optionalKey(
     Schema.Array(ObservatorySessionStep).annotate({
       description:
-        "Ordered steps before imaging, replacing the default unpark and cool, e.g. waitUntilSafe, connectAll, cool, openCover, disconnectFlatPanel, findHome, unpark. cool uses coolToC.",
+        "Ordered steps before imaging, replacing the default unpark and cool, e.g. connectSafetyMonitor, waitUntilSafe, connectAll, findHome, openCover, disconnectFlatPanel, cool, unpark. cool uses coolToC.",
     }),
   ),
   /** Replaces the default end (warm, then park). */
   teardown: Schema.optionalKey(
     Schema.Array(ObservatorySessionStep).annotate({
       description:
-        "Ordered steps after imaging, replacing the default warm and park, e.g. connectFlatPanel, closeCover, findHome, park, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
+        "Ordered steps after imaging, replacing the default warm and park, e.g. stopGuiding, stopTracking, connectFlatPanel, closeCover, findHome, waitForDawn, warm, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
     }),
   ),
 });

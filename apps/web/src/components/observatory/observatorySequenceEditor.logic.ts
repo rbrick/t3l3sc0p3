@@ -4,6 +4,7 @@ import { msg } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 export const OBSERVATORY_SESSION_STEPS: ReadonlyArray<ObservatorySessionStep> = [
+  "connectSafetyMonitor",
   "waitUntilSafe",
   "connectAll",
   "cool",
@@ -15,11 +16,42 @@ export const OBSERVATORY_SESSION_STEPS: ReadonlyArray<ObservatorySessionStep> = 
   "warm",
   "connectFlatPanel",
   "closeCover",
+  "stopGuiding",
+  "stopTracking",
+  "waitForDawn",
+  "disconnectAll",
+];
+
+/** A typical night: safe to open, devices up, cover open, camera cold, mount ready. */
+const DEFAULT_STARTUP: ReadonlyArray<ObservatorySessionStep> = [
+  "connectSafetyMonitor",
+  "waitUntilSafe",
+  "connectAll",
+  "findHome",
+  "openCover",
+  "disconnectFlatPanel",
+  "cool",
+  "unpark",
+];
+
+/** Stop, cover the scope, wait out the night, warm up, then free the devices. */
+const DEFAULT_TEARDOWN: ReadonlyArray<ObservatorySessionStep> = [
+  "stopGuiding",
+  "stopTracking",
+  "connectFlatPanel",
+  "closeCover",
+  "findHome",
+  "waitForDawn",
+  "warm",
   "disconnectAll",
 ];
 
 export const SESSION_STEP_LABELS: Record<ObservatorySessionStep, string> = {
+  connectSafetyMonitor: msg("Connect safety monitor"),
   waitUntilSafe: msg("Wait until safe"),
+  stopGuiding: msg("Stop guiding"),
+  stopTracking: msg("Stop tracking"),
+  waitForDawn: msg("Wait for nautical dawn"),
   connectAll: msg("Connect all devices"),
   disconnectAll: msg("Disconnect all devices"),
   connectFlatPanel: msg("Connect flat panel"),
@@ -54,6 +86,9 @@ export interface SequenceDraft {
   readonly autofocus: boolean;
   readonly center: boolean;
   readonly park: boolean;
+  readonly guide: boolean;
+  readonly minAltitudeDeg: string;
+  readonly waitForDusk: boolean;
   readonly startup: ReadonlyArray<ObservatorySessionStep>;
   readonly teardown: ReadonlyArray<ObservatorySessionStep>;
 }
@@ -71,7 +106,8 @@ export type SequenceDraftError =
   | { readonly code: "invalidGain"; readonly row: number }
   | { readonly code: "invalidBinning"; readonly row: number }
   | { readonly code: "invalidCoolToC" }
-  | { readonly code: "invalidDitherEvery" };
+  | { readonly code: "invalidDitherEvery" }
+  | { readonly code: "invalidMinAltitude" };
 
 export function emptyExposureRowDraft(filter = "", id = "row-1"): ExposureRowDraft {
   return {
@@ -97,8 +133,11 @@ export function emptySequenceDraft(defaultFilter?: string): SequenceDraft {
     autofocus: true,
     center: true,
     park: true,
-    startup: [],
-    teardown: [],
+    guide: true,
+    minAltitudeDeg: "25",
+    waitForDusk: true,
+    startup: DEFAULT_STARTUP,
+    teardown: DEFAULT_TEARDOWN,
   };
 }
 
@@ -125,6 +164,9 @@ export function sequenceToDraft(sequence: ObservatorySequence): SequenceDraft {
     autofocus: sequence.autofocus,
     center: sequence.center,
     park: sequence.park,
+    guide: sequence.guide === true,
+    minAltitudeDeg: sequence.minAltitudeDeg === undefined ? "" : String(sequence.minAltitudeDeg),
+    waitForDusk: sequence.waitForDusk === true,
     startup: sequence.startup ?? [],
     teardown: sequence.teardown ?? [],
   };
@@ -236,6 +278,14 @@ export function parseSequenceDraft(
     return { ok: false, error: { code: "invalidDitherEvery" } };
   }
 
+  const minAltitudeDeg = parseOptionalNumberField(draft.minAltitudeDeg);
+  if (
+    minAltitudeDeg === null ||
+    (minAltitudeDeg !== undefined && (minAltitudeDeg < 0 || minAltitudeDeg > 90))
+  ) {
+    return { ok: false, error: { code: "invalidMinAltitude" } };
+  }
+
   return {
     ok: true,
     sequence: {
@@ -252,6 +302,9 @@ export function parseSequenceDraft(
       center: draft.center,
       ...(ditherEvery === undefined ? {} : { ditherEvery }),
       park: draft.park,
+      ...(draft.guide ? { guide: true } : {}),
+      ...(minAltitudeDeg === undefined ? {} : { minAltitudeDeg }),
+      ...(draft.waitForDusk ? { waitForDusk: true } : {}),
       ...(draft.startup.length === 0 ? {} : { startup: [...draft.startup] }),
       ...(draft.teardown.length === 0 ? {} : { teardown: [...draft.teardown] }),
     },
@@ -297,6 +350,8 @@ export function formatSequenceDraftError(
       return resolve(msg("Camera cooling temperature must be between -50 and 30 °C."));
     case "invalidDitherEvery":
       return resolve(msg("Dither interval must be a whole number of at least 1 frame."));
+    case "invalidMinAltitude":
+      return resolve(msg("Minimum altitude must be between 0 and 90°."));
   }
 }
 

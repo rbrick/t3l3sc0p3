@@ -109,6 +109,7 @@ export type MountAction =
 /** One target's imaging run, independent of any control program's sequence format. */
 /** One step of a session's startup or teardown, outside the imaging itself. */
 export type SessionStep =
+  | "connectSafetyMonitor"
   | "waitUntilSafe"
   | "connectAll"
   | "disconnectAll"
@@ -120,7 +121,10 @@ export type SessionStep =
   | "unpark"
   | "park"
   | "cool"
-  | "warm";
+  | "warm"
+  | "stopGuiding"
+  | "stopTracking"
+  | "waitForDawn";
 
 export interface ImagingSequence {
   readonly name: string;
@@ -137,6 +141,12 @@ export interface ImagingSequence {
   readonly center: boolean;
   readonly ditherEvery?: number;
   readonly park: boolean;
+  /** Start guiding after focusing on the target. */
+  readonly guide?: boolean;
+  /** Wait until the target climbs above this altitude before imaging. */
+  readonly minAltitudeDeg?: number;
+  /** Wait for astronomical dusk before imaging. */
+  readonly waitForDusk?: boolean;
   /** Replaces the default start: unpark, then cool. */
   readonly startup?: ReadonlyArray<SessionStep>;
   /** Replaces the default end: warm, then park. */

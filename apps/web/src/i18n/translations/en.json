@@ -13594,5 +13594,14 @@
   "55ed25fb6234d78e": "Optional ordered steps before and after imaging. Leaving a list empty uses the default sequence (unpark and cool to start; warm and park to finish). Disconnecting frees devices from NINA and ASCOM without powering them off.",
   "67e00424f5e3aeac": "Save sequence",
   "2769ade1e5eccf30": "New",
-  "cc5aa3cfa7254e07": "No saved sequences yet. Add one here or ask an agent to plan a target, and it appears here."
+  "cc5aa3cfa7254e07": "No saved sequences yet. Add one here or ask an agent to plan a target, and it appears here.",
+  "f675a0fc85948b13": "Connect safety monitor",
+  "9a4e0d5ff9f4f436": "Stop guiding",
+  "1bbe9f2afa177d57": "Stop tracking",
+  "c616026243861024": "Wait for nautical dawn",
+  "f6e4cd24ea58bf6c": "Minimum altitude must be between 0 and 90°.",
+  "c9d0b02c2af950b7": "Don't wait",
+  "2be5de1df8562a9d": "Wait until target above (°)",
+  "fc3031aa1fe798f2": "Guide",
+  "ecbb76eb7e643437": "Wait for dusk"
 }
