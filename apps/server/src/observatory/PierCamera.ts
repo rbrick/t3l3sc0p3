@@ -3,7 +3,9 @@ import type { AccessUnit } from "@t3tools/observatory-camera/h264";
 import * as RtspSession from "@t3tools/observatory-camera/RtspSession";
 import { PierCameraError } from "@t3tools/observatory-camera/RtspSession";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
@@ -56,6 +58,8 @@ export class PierCamera extends Context.Service<
 
 const CONNECT_TIMEOUT = "5 seconds";
 const PROBE_TIMEOUT = "10 seconds";
+/** Long night exposures delay the first keyframe; astrocam-rtsp caps them near 5 seconds. */
+const CODEC_TIMEOUT = "15 seconds";
 const IDLE_TIME_TO_LIVE = "10 seconds";
 const SUBSCRIBER_BUFFER = 256;
 // A long night exposure re-sends the same frame; cap the cached group so memory stays bounded.
@@ -68,6 +72,8 @@ interface Indexed {
 
 interface Feed {
   readonly codec: () => string | undefined;
+  /** Resolves with the codec once the first in-band SPS arrives. */
+  readonly codecKnown: Effect.Effect<string>;
   readonly pubsub: PubSub.PubSub<Indexed>;
   readonly group: () => ReadonlyArray<Indexed>;
 }
@@ -236,6 +242,8 @@ const make = Effect.gen(function* () {
       const session = yield* RtspSession.play(url, yield* dial(url));
       const pubsub = yield* PubSub.sliding<Indexed>(SUBSCRIBER_BUFFER);
       yield* Effect.addFinalizer(() => PubSub.shutdown(pubsub));
+      // Cameras like astrocam-rtsp send SPS only in-band, so the codec is known at the first keyframe.
+      const codecKnown = yield* Deferred.make<string>();
       let index = 0;
       let group: Array<Indexed> = [];
       yield* session.next.pipe(
@@ -247,7 +255,12 @@ const make = Effect.gen(function* () {
               if (unit.keyframe) group = [indexed];
               else if (group.length > 0 && group.length < MAX_CACHED_UNITS) group.push(indexed);
               else group = [];
-              return PubSub.publish(pubsub, indexed);
+              const codec = session.description().codec;
+              return PubSub.publish(pubsub, indexed).pipe(
+                Effect.andThen(
+                  codec === undefined ? Effect.void : Deferred.succeed(codecKnown, codec),
+                ),
+              );
             },
             { discard: true },
           ),
@@ -258,7 +271,12 @@ const make = Effect.gen(function* () {
         Effect.ignore,
         Effect.forkScoped,
       );
-      return { codec: () => session.description().codec, pubsub, group: () => group };
+      return {
+        codec: () => session.description().codec,
+        codecKnown: Deferred.await(codecKnown),
+        pubsub,
+        group: () => group,
+      };
     }),
   });
 
@@ -305,11 +323,17 @@ const make = Effect.gen(function* () {
     }
     const feed = yield* RcMap.get(feeds, url);
     const subscription = yield* PubSub.subscribe(feed.pubsub);
+    const codec =
+      feed.codec() ??
+      (yield* feed.codecKnown.pipe(
+        Effect.timeoutOption(CODEC_TIMEOUT),
+        Effect.map(Option.getOrUndefined),
+      ));
     // Units published after subscribing may also be in the snapshot; the index drops duplicates.
     const replay = feed.group();
     const last = replay.at(-1)?.index ?? 0;
     return {
-      codec: feed.codec(),
+      codec,
       units: Stream.concat(
         Stream.fromIterable(replay),
         Stream.fromSubscription(subscription).pipe(Stream.filter((item) => item.index > last)),

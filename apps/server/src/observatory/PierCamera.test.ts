@@ -45,43 +45,54 @@ const rtp = (sequence: number, timestamp: number, nal: ReadonlyArray<number>) =>
 };
 
 /** Answers DESCRIBE/SETUP/PLAY like astrocam-rtsp, then sends a keyframe and a delta frame. */
-const fakeCamera = Effect.acquireRelease(
-  Effect.callback<{
-    readonly port: number;
-    readonly connections: () => number;
-    readonly server: NodeNet.Server;
-  }>((resume) => {
-    let connections = 0;
-    const server = NodeNet.createServer((socket) => {
-      connections++;
-      let pending = "";
-      socket.on("data", (chunk) => {
-        pending += chunk.toString("latin1");
-        let end = pending.indexOf("\r\n\r\n");
-        while (end !== -1) {
-          const request = pending.slice(0, end);
-          pending = pending.slice(end + 4);
-          const method = request.split(" ")[0];
-          const cseq = /CSeq: (\d+)/.exec(request)?.[1] ?? "0";
-          if (method === "DESCRIBE") socket.write(reply(cseq, {}, SDP));
-          else if (method === "SETUP") socket.write(reply(cseq, { Session: "s1" }));
-          else if (method === "PLAY") {
-            socket.write(reply(cseq, { Session: "s1" }));
-            socket.write(rtp(1, 0, [0x65, 0x88]));
-            socket.write(rtp(2, 3000, [0x41, 0x9a]));
-          } else socket.write(reply(cseq));
-          end = pending.indexOf("\r\n\r\n");
-        }
+/** Like astrocam-rtsp: no sprop-parameter-sets, SPS/PPS only beside the first keyframe. */
+const IN_BAND_SDP = SDP.replace(";sprop-parameter-sets=Z0LAHw==,aM48gA==", "");
+const IN_BAND_KEYFRAME = [
+  24, 0, 4, 0x67, 0x42, 0xc0, 0x1f, 0, 4, 0x68, 0xce, 0x3c, 0x80, 0, 2, 0x65, 0x88,
+];
+
+const fakeCameraWith = (options: { readonly inBandParameterSets?: boolean } = {}) =>
+  Effect.acquireRelease(
+    Effect.callback<{
+      readonly port: number;
+      readonly connections: () => number;
+      readonly server: NodeNet.Server;
+    }>((resume) => {
+      let connections = 0;
+      const server = NodeNet.createServer((socket) => {
+        connections++;
+        let pending = "";
+        socket.on("data", (chunk) => {
+          pending += chunk.toString("latin1");
+          let end = pending.indexOf("\r\n\r\n");
+          while (end !== -1) {
+            const request = pending.slice(0, end);
+            pending = pending.slice(end + 4);
+            const method = request.split(" ")[0];
+            const cseq = /CSeq: (\d+)/.exec(request)?.[1] ?? "0";
+            if (method === "DESCRIBE")
+              socket.write(reply(cseq, {}, options.inBandParameterSets ? IN_BAND_SDP : SDP));
+            else if (method === "SETUP") socket.write(reply(cseq, { Session: "s1" }));
+            else if (method === "PLAY") {
+              socket.write(reply(cseq, { Session: "s1" }));
+              socket.write(
+                rtp(1, 0, options.inBandParameterSets ? IN_BAND_KEYFRAME : [0x65, 0x88]),
+              );
+              socket.write(rtp(2, 3000, [0x41, 0x9a]));
+            } else socket.write(reply(cseq));
+            end = pending.indexOf("\r\n\r\n");
+          }
+        });
+        socket.on("error", () => {});
       });
-      socket.on("error", () => {});
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address() as NodeNet.AddressInfo;
-      resume(Effect.succeed({ port: address.port, connections: () => connections, server }));
-    });
-  }),
-  ({ server }) => Effect.callback<void>((resume) => void server.close(() => resume(Effect.void))),
-);
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address() as NodeNet.AddressInfo;
+        resume(Effect.succeed({ port: address.port, connections: () => connections, server }));
+      });
+    }),
+    ({ server }) => Effect.callback<void>((resume) => void server.close(() => resume(Effect.void))),
+  );
+const fakeCamera = fakeCameraWith();
 
 const cameraLayer = (
   pierCameraRtspUrl: string,
@@ -124,6 +135,18 @@ const withCamera = <A, E>(
   }).pipe(Effect.scoped);
 
 describe("PierCamera", () => {
+  it.live("tells the first viewer the codec when the camera sends SPS only in-band", () =>
+    Effect.gen(function* () {
+      const camera = yield* fakeCameraWith({ inBandParameterSets: true });
+      const feed = yield* PierCamera.PierCamera.pipe(
+        Effect.flatMap((pier) => pier.watch),
+        Effect.provide(cameraLayer(`rtsp://127.0.0.1:${camera.port}/piercam`)),
+      );
+      expect(feed.codec).toBe("avc1.42C01F");
+      expect((yield* firstUnit(feed)).keyframe).toBe(true);
+    }).pipe(Effect.scoped),
+  );
+
   it.live("serializes local starts, stops only its child, and releases it on shutdown", () =>
     Effect.gen(function* () {
       const camera = yield* fakeCamera;
