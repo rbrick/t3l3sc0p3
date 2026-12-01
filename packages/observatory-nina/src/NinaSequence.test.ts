@@ -45,6 +45,42 @@ describe("toNinaSequenceJson", () => {
     expect(children(end!).map(shortType)).toEqual(["WarmCamera", "ParkScope"]);
   });
 
+  it("runs custom startup and teardown steps in order", () => {
+    const custom = JSON.parse(
+      toNinaSequenceJson(
+        {
+          ...sequence,
+          startup: [
+            "waitUntilSafe",
+            "connectAll",
+            "cool",
+            "openCover",
+            "disconnectFlatPanel",
+            "findHome",
+          ],
+          teardown: ["connectFlatPanel", "closeCover", "findHome", "disconnectAll"],
+        },
+        filters,
+      ),
+    ) as Node;
+    const [customStart, , customEnd] = children(custom);
+    expect(children(customStart!).map(shortType)).toEqual([
+      "WaitUntilSafe",
+      "ConnectAllEquipment",
+      "CoolCamera",
+      "OpenCover",
+      "DisconnectEquipment",
+      "FindHome",
+    ]);
+    expect(children(customStart!)[4]).toMatchObject({ SelectedDevice: "Flat Panel" });
+    expect(children(customEnd!).map(shortType)).toEqual([
+      "ConnectEquipment",
+      "CloseCover",
+      "FindHome",
+      "DisconnectAllEquipment",
+    ]);
+  });
+
   it("writes the target in NINA's sexagesimal coordinates", () => {
     expect(shortType(target)).toBe("DeepSkyObjectContainer");
     expect(target["Target"]).toMatchObject({

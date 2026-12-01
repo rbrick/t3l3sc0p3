@@ -165,7 +165,7 @@ const takeover = Schema.optionalKey(
 const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
   ...shared,
   description:
-    "Build a sequence for one target (unpark, optional cooling, slew or plate-solve center, optional autofocus, frames per filter with optional dither, then optional warm and park) and load it into the control software without starting it. Give `saved` to load a saved sequence, or `sequence` to load a new one, adding `save` to keep it for reuse. Replaces whatever was loaded, so never call it while a sequence runs.",
+    "Build a sequence for one target (startup steps, slew or plate-solve center, optional autofocus, frames per filter with optional dither, then teardown steps; set `startup` and `teardown` to fit the rig's devices) and load it into the control software without starting it. Give `saved` to load a saved sequence, or `sequence` to load a new one, adding `save` to keep it for reuse. Replaces whatever was loaded, so never call it while a sequence runs.",
   parameters: Schema.Struct({
     saved: Schema.optionalKey(
       Schema.String.annotate({ description: "A name from `savedSequences` in status." }),

@@ -1,4 +1,4 @@
-import type { ImagingSequence } from "@t3tools/observatory-core/driver";
+import type { ImagingSequence, SessionStep } from "@t3tools/observatory-core/driver";
 
 /**
  * Builds a NINA 3 Advanced Sequencer file (Newtonsoft JSON with `$id`/`$type`/`$ref`). Type names
@@ -166,15 +166,44 @@ export const toNinaSequenceJson = (
             ],
     }));
 
+  const stepItems = (step: SessionStep, parent: string) => {
+    switch (step) {
+      case "waitUntilSafe":
+        return [item("SafetyMonitor.WaitUntilSafe", parent)];
+      case "connectAll":
+        return [item("Connect.ConnectAllEquipment", parent)];
+      case "disconnectAll":
+        return [item("Connect.DisconnectAllEquipment", parent)];
+      case "connectFlatPanel":
+        return [item("Connect.ConnectEquipment", parent, { SelectedDevice: "Flat Panel" })];
+      case "disconnectFlatPanel":
+        return [item("Connect.DisconnectEquipment", parent, { SelectedDevice: "Flat Panel" })];
+      case "openCover":
+        return [item("FlatDevice.OpenCover", parent)];
+      case "closeCover":
+        return [item("FlatDevice.CloseCover", parent)];
+      case "findHome":
+        return [item("Telescope.FindHome", parent)];
+      case "unpark":
+        return [item("Telescope.UnparkScope", parent)];
+      case "park":
+        return [item("Telescope.ParkScope", parent)];
+      // An uncooled camera has nothing to cool or warm.
+      case "cool":
+        return sequence.coolToC === undefined
+          ? []
+          : [item("Camera.CoolCamera", parent, { Temperature: sequence.coolToC, Duration: 0 })];
+      case "warm":
+        return sequence.coolToC === undefined
+          ? []
+          : [item("Camera.WarmCamera", parent, { Duration: 0 })];
+    }
+  };
+
   const root = container("Container.SequenceRootContainer", sequence.name, null, (rootId) => ({
     items: [
       container("Container.StartAreaContainer", "Start", rootId, (start) => ({
-        items: [
-          item("Telescope.UnparkScope", start),
-          ...(sequence.coolToC === undefined
-            ? []
-            : [item("Camera.CoolCamera", start, { Temperature: sequence.coolToC, Duration: 0 })]),
-        ],
+        items: (sequence.startup ?? ["unpark", "cool"]).flatMap((step) => stepItems(step, start)),
       })),
       container("Container.TargetAreaContainer", "Targets", rootId, (targets) => ({
         items: [
@@ -210,12 +239,9 @@ export const toNinaSequenceJson = (
         ],
       })),
       container("Container.EndAreaContainer", "End", rootId, (end) => ({
-        items: [
-          ...(sequence.coolToC === undefined
-            ? []
-            : [item("Camera.WarmCamera", end, { Duration: 0 })]),
-          ...(sequence.park ? [item("Telescope.ParkScope", end)] : []),
-        ],
+        items: (
+          sequence.teardown ?? ["warm", ...(sequence.park ? (["park"] as const) : [])]
+        ).flatMap((step) => stepItems(step, end)),
       })),
     ],
   }));

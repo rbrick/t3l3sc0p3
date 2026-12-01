@@ -1435,6 +1435,22 @@ export type ObservatoryProviderKind = typeof ObservatoryProviderKind.Type;
 
 const NINA_DEFAULT_API_PORT = 1888;
 
+export const ObservatorySessionStep = Schema.Literals([
+  "waitUntilSafe",
+  "connectAll",
+  "disconnectAll",
+  "connectFlatPanel",
+  "disconnectFlatPanel",
+  "openCover",
+  "closeCover",
+  "findHome",
+  "unpark",
+  "park",
+  "cool",
+  "warm",
+]);
+export type ObservatorySessionStep = typeof ObservatorySessionStep.Type;
+
 /** A reusable imaging plan for one target, which the control provider turns into its own sequence. */
 export const ObservatorySequence = Schema.Struct({
   name: TrimmedString.check(Schema.isMinLength(1)),
@@ -1464,6 +1480,20 @@ export const ObservatorySequence = Schema.Struct({
   /** Dither after this many frames; omit to never dither. */
   ditherEvery: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   park: Schema.Boolean,
+  /** Replaces the default start (unpark, then cool). */
+  startup: Schema.optionalKey(
+    Schema.Array(ObservatorySessionStep).annotate({
+      description:
+        "Ordered steps before imaging, replacing the default unpark and cool, e.g. waitUntilSafe, connectAll, cool, openCover, disconnectFlatPanel, findHome, unpark. cool uses coolToC.",
+    }),
+  ),
+  /** Replaces the default end (warm, then park). */
+  teardown: Schema.optionalKey(
+    Schema.Array(ObservatorySessionStep).annotate({
+      description:
+        "Ordered steps after imaging, replacing the default warm and park, e.g. connectFlatPanel, closeCover, findHome, park, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
+    }),
+  ),
 });
 export type ObservatorySequence = typeof ObservatorySequence.Type;
 

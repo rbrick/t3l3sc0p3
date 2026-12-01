@@ -107,6 +107,21 @@ export type MountAction =
   | { readonly action: "slew"; readonly target: Target; readonly center: boolean };
 
 /** One target's imaging run, independent of any control program's sequence format. */
+/** One step of a session's startup or teardown, outside the imaging itself. */
+export type SessionStep =
+  | "waitUntilSafe"
+  | "connectAll"
+  | "disconnectAll"
+  | "connectFlatPanel"
+  | "disconnectFlatPanel"
+  | "openCover"
+  | "closeCover"
+  | "findHome"
+  | "unpark"
+  | "park"
+  | "cool"
+  | "warm";
+
 export interface ImagingSequence {
   readonly name: string;
   readonly target: Target & { readonly positionAngleDeg?: number };
@@ -122,6 +137,10 @@ export interface ImagingSequence {
   readonly center: boolean;
   readonly ditherEvery?: number;
   readonly park: boolean;
+  /** Replaces the default start: unpark, then cool. */
+  readonly startup?: ReadonlyArray<SessionStep>;
+  /** Replaces the default end: warm, then park. */
+  readonly teardown?: ReadonlyArray<SessionStep>;
 }
 
 /** One control backend (NINA today; Ekos, INDI, ASCOM Alpaca or ASIAIR would each be one more). */
