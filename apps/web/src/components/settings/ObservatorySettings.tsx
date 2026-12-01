@@ -14,6 +14,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { ObservatoryCameraServer } from "../observatory/ObservatoryCameraServer";
+import { ObservatoryUsbCameraSetup } from "../observatory/ObservatoryUsbCameraSetup";
 import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
 import { ObservatorySequences } from "../observatory/ObservatorySequences";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -232,55 +233,86 @@ export function ObservatorySettings() {
       <SettingsRow
         serverScoped
         settingKeys={["observatory"]}
-        title={gt("RTSP server location")}
+        title={gt("USB video camera")}
         description={gt(
-          "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",
+          "Find cameras connected to this rig. The small streaming server downloads automatically; no Rust or camera SDK is needed.",
         )}
         control={
-          <TextSetting
-            value={observatory.cameraServer.executablePath}
-            label={gt("RTSP server location")}
-            disabled={!canWrite}
-            isValid={() => true}
-            onCommit={(executablePath) => saveCameraServer({ executablePath })}
-          />
-        }
-      />
-      <SettingsRow
-        serverScoped
-        settingKeys={["observatory"]}
-        title={gt("Camera SDK location")}
-        description={gt(
-          "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
-        )}
-        control={
-          <TextSetting
-            value={observatory.cameraServer.sdkPath}
-            label={gt("Camera SDK location")}
-            disabled={!canWrite}
-            isValid={() => true}
-            onCommit={(sdkPath) => saveCameraServer({ sdkPath })}
-          />
-        }
-      />
-      <SettingsRow
-        serverScoped
-        settingKeys={["observatory"]}
-        title={gt("Use a test pattern")}
-        description={gt(
-          "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.",
-        )}
-        control={
-          <Switch
-            checked={observatory.cameraServer.camera === "test-pattern"}
-            disabled={!canWrite}
-            aria-label={gt("Use a test pattern")}
-            onCheckedChange={(checked) =>
-              saveCameraServer({ camera: checked ? "test-pattern" : "zwo" })
+          <ObservatoryUsbCameraSetup
+            environmentId={environmentId}
+            deviceId={
+              observatory.cameraServer.camera === "usb" ? observatory.cameraServer.deviceId : ""
+            }
+            disabled={!canWrite || !canOperate}
+            onSelect={(deviceId) =>
+              saveCameraServer({ camera: "usb", deviceId, executablePath: "astrocam-rtsp" })
             }
           />
         }
       />
+      <details className="px-4 py-3">
+        <summary className="cursor-pointer text-muted-foreground text-sm">
+          <T>Advanced camera settings</T>
+        </summary>
+        <SettingsRow
+          serverScoped
+          settingKeys={["observatory"]}
+          title={gt("RTSP server location")}
+          description={gt(
+            "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",
+          )}
+          control={
+            <TextSetting
+              value={observatory.cameraServer.executablePath}
+              label={gt("RTSP server location")}
+              disabled={!canWrite}
+              isValid={() => true}
+              onCommit={(executablePath) => saveCameraServer({ executablePath })}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          settingKeys={["observatory"]}
+          title={gt("Camera SDK location")}
+          description={gt(
+            "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
+          )}
+          control={
+            <TextSetting
+              value={observatory.cameraServer.sdkPath}
+              label={gt("Camera SDK location")}
+              disabled={!canWrite}
+              isValid={() => true}
+              onCommit={(sdkPath) => saveCameraServer({ sdkPath })}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          settingKeys={["observatory"]}
+          title={gt("Use a test pattern")}
+          description={gt(
+            "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.",
+          )}
+          control={
+            <Switch
+              checked={observatory.cameraServer.camera === "test-pattern"}
+              disabled={!canWrite}
+              aria-label={gt("Use a test pattern")}
+              onCheckedChange={(checked) =>
+                saveCameraServer({
+                  camera: checked
+                    ? "test-pattern"
+                    : observatory.cameraServer.deviceId
+                      ? "usb"
+                      : "zwo",
+                })
+              }
+            />
+          }
+        />
+      </details>
       <div className="px-4 py-3">
         <ObservatoryCameraServer
           environmentId={environmentId}

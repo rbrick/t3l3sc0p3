@@ -13165,5 +13165,16 @@
   "d82450ad6fecfdf1": "Kamera-SDK-Pfad",
   "25b652feac31a464": "Optionaler Pfad zu ASICamera2.dll für eine ZWO-Kamera. Verwende eine Kamera, die NINA und andere Programme nicht nutzen.",
   "e7550d3b2525ff36": "Testbild verwenden",
-  "afb1b500407e006c": "Streaming ohne angeschlossene Kamera testen. Nach Änderungen den RTSP-Server stoppen und neu starten."
+  "afb1b500407e006c": "Streaming ohne angeschlossene Kamera testen. Nach Änderungen den RTSP-Server stoppen und neu starten.",
+  "36cfc1dd269bb520": "RTSP-Server herunterladen",
+  "f1330b3845bedd88": "USB-Videogeräte konnten nicht aufgelistet werden.",
+  "8000d0c6d2afb350": "USB-Videogerät",
+  "e851dc5f8f1a2d2e": "USB-Kamera auswählen",
+  "275c7640980dfc2b": "Kameraliste wird vorbereitet…",
+  "17875ba730733b15": "USB-Kameras suchen",
+  "0b1b3c21d452a61c": "Keine USB-Videogeräte gefunden. Prüfe die Verbindung und die Windows-Kameraberechtigungen.",
+  "c3413c5f2837ed7f": "Eine USB-Kamera ist ausgewählt. Suche nach Kameras, um sie zu ändern.",
+  "68a3a80bc0f33e1a": "USB-Videokamera",
+  "6409271c5adfe3e1": "Suche Kameras an diesem Rig. Der kleine Streaming-Server wird automatisch heruntergeladen; Rust und Kamera-SDK sind nicht nötig.",
+  "6fdc9ce84c07bd59": "Erweiterte Kameraeinstellungen"
 }

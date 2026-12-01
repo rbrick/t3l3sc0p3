@@ -13172,5 +13172,16 @@
   "d82450ad6fecfdf1": "Kamera-SDK:ns plats",
   "25b652feac31a464": "Valfri sökväg till ASICamera2.dll för en ZWO-kamera. Använd en kamera som NINA och andra program inte använder.",
   "e7550d3b2525ff36": "Använd ett testmönster",
-  "afb1b500407e006c": "Testa strömning utan ansluten kamera. Stoppa och starta RTSP-servern efter att du ändrat dess inställningar."
+  "afb1b500407e006c": "Testa strömning utan ansluten kamera. Stoppa och starta RTSP-servern efter att du ändrat dess inställningar.",
+  "36cfc1dd269bb520": "Ladda ner RTSP-server",
+  "f1330b3845bedd88": "Kunde inte lista USB-videoenheter.",
+  "8000d0c6d2afb350": "USB-videoenhet",
+  "e851dc5f8f1a2d2e": "Välj en USB-kamera",
+  "275c7640980dfc2b": "Förbereder kameralista…",
+  "17875ba730733b15": "Sök USB-kameror",
+  "0b1b3c21d452a61c": "Inga USB-videoenheter hittades. Kontrollera anslutningen och Windows kamerabehörigheter.",
+  "c3413c5f2837ed7f": "En USB-kamera är vald. Sök efter kameror för att ändra den.",
+  "68a3a80bc0f33e1a": "USB-videokamera",
+  "6409271c5adfe3e1": "Sök efter kameror anslutna till den här riggen. Den lilla strömningsservern laddas ner automatiskt; Rust och kamera-SDK behövs inte.",
+  "6fdc9ce84c07bd59": "Avancerade kamerainställningar"
 }

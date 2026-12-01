@@ -13160,5 +13160,16 @@
   "d82450ad6fecfdf1": "Ubicación del SDK de cámara",
   "25b652feac31a464": "Ruta opcional a ASICamera2.dll para una cámara ZWO. Usa una cámara que NINA y otros programas no estén utilizando.",
   "e7550d3b2525ff36": "Usar un patrón de prueba",
-  "afb1b500407e006c": "Prueba la transmisión sin una cámara conectada. Detén e inicia el servidor RTSP después de cambiar sus ajustes."
+  "afb1b500407e006c": "Prueba la transmisión sin una cámara conectada. Detén e inicia el servidor RTSP después de cambiar sus ajustes.",
+  "36cfc1dd269bb520": "Descargar servidor RTSP",
+  "f1330b3845bedd88": "No se pudieron listar los dispositivos de vídeo USB.",
+  "8000d0c6d2afb350": "Dispositivo de vídeo USB",
+  "e851dc5f8f1a2d2e": "Elige una cámara USB",
+  "275c7640980dfc2b": "Preparando lista de cámaras…",
+  "17875ba730733b15": "Buscar cámaras USB",
+  "0b1b3c21d452a61c": "No se encontraron dispositivos de vídeo USB. Comprueba la conexión y los permisos de cámara de Windows.",
+  "c3413c5f2837ed7f": "Hay una cámara USB seleccionada. Busca cámaras para cambiarla.",
+  "68a3a80bc0f33e1a": "Cámara de vídeo USB",
+  "6409271c5adfe3e1": "Busca cámaras conectadas a este equipo. El pequeño servidor de transmisión se descarga automáticamente; no necesitas Rust ni un SDK de cámara.",
+  "6fdc9ce84c07bd59": "Ajustes avanzados de cámara"
 }

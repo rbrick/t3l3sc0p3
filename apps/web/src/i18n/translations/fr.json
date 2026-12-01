@@ -13165,5 +13165,16 @@
   "d82450ad6fecfdf1": "Emplacement du SDK de caméra",
   "25b652feac31a464": "Chemin facultatif vers ASICamera2.dll pour une caméra ZWO. Utilisez une caméra qui n’est utilisée ni par NINA ni par un autre programme.",
   "e7550d3b2525ff36": "Utiliser une mire",
-  "afb1b500407e006c": "Testez le flux sans caméra connectée. Arrêtez puis redémarrez le serveur RTSP après avoir modifié ses paramètres."
+  "afb1b500407e006c": "Testez le flux sans caméra connectée. Arrêtez puis redémarrez le serveur RTSP après avoir modifié ses paramètres.",
+  "36cfc1dd269bb520": "Télécharger le serveur RTSP",
+  "f1330b3845bedd88": "Impossible de lister les périphériques vidéo USB.",
+  "8000d0c6d2afb350": "Périphérique vidéo USB",
+  "e851dc5f8f1a2d2e": "Choisir une caméra USB",
+  "275c7640980dfc2b": "Préparation de la liste des caméras…",
+  "17875ba730733b15": "Rechercher les caméras USB",
+  "0b1b3c21d452a61c": "Aucun périphérique vidéo USB trouvé. Vérifiez la connexion et les autorisations de caméra Windows.",
+  "c3413c5f2837ed7f": "Une caméra USB est sélectionnée. Recherchez les caméras pour la changer.",
+  "68a3a80bc0f33e1a": "Caméra vidéo USB",
+  "6409271c5adfe3e1": "Recherchez les caméras connectées à cet équipement. Le petit serveur de diffusion se télécharge automatiquement ; Rust et un SDK de caméra ne sont pas nécessaires.",
+  "6fdc9ce84c07bd59": "Paramètres avancés de caméra"
 }

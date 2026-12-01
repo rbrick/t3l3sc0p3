@@ -15,13 +15,19 @@ import * as Semaphore from "effect/Semaphore";
 import * as Schedule from "effect/Schedule";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { ObservatoryCameraServerStatus } from "@t3tools/contracts";
+import type {
+  ObservatoryCameraServerAction,
+  ObservatoryCameraServerStatus,
+} from "@t3tools/contracts";
 import type * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
+import { FetchHttpClient } from "effect/http";
 
 import type { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 
 import * as Observatory from "./Observatory.ts";
+import * as ProcessRunner from "../processRunner.ts";
+import * as CameraServerInstall from "./CameraServerInstall.ts";
 
 export { PierCameraError };
 
@@ -44,7 +50,7 @@ export class PierCamera extends Context.Service<
   PierCamera,
   {
     readonly server: (
-      action: "status" | "start" | "stop",
+      action: ObservatoryCameraServerAction,
     ) => Effect.Effect<ObservatoryCameraServerStatus, ObservatoryDriverError>;
     readonly status: Effect.Effect<PierCameraStatus, ObservatoryDriverError>;
     /** One camera connection per address, shared by every viewer and closed shortly after the last leaves. */
@@ -104,6 +110,7 @@ const dial = (url: string): Effect.Effect<Socket.Socket, PierCameraError> => {
 
 const make = Effect.gen(function* () {
   const observatory = yield* Observatory.Observatory;
+  const installer = yield* CameraServerInstall.CameraServerInstall;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const lifetime = yield* Effect.scope;
   const lock = yield* Semaphore.make(1);
@@ -112,7 +119,7 @@ const make = Effect.gen(function* () {
     | undefined;
   let lastError: string | undefined;
 
-  const server = Effect.fn("PierCamera.server")(function* (action: "status" | "start" | "stop") {
+  const server = Effect.fn("PierCamera.server")(function* (action: ObservatoryCameraServerAction) {
     return yield* lock
       .withPermit(
         Effect.gen(function* () {
@@ -120,9 +127,19 @@ const make = Effect.gen(function* () {
             managed === undefined
               ? false
               : yield* managed.child.isRunning.pipe(Effect.orElseSucceed(() => false));
+          if (action === "devices")
+            return { running, installed: true, devices: yield* installer.devices };
+          if (action === "download") {
+            yield* installer.download;
+            return { running, installed: true };
+          }
           if (action === "status") {
             const detail = managed?.output.trim() || lastError;
-            return { running, ...(!running && detail ? { detail } : {}) };
+            return {
+              running,
+              installed: yield* installer.installed,
+              ...(!running && detail ? { detail } : {}),
+            };
           }
           if (action === "stop" || !running) {
             if (managed !== undefined) yield* Scope.close(managed.scope, Exit.void);
@@ -131,6 +148,14 @@ const make = Effect.gen(function* () {
           if (action === "stop") return { running: false };
           if (running) return { running: true };
           const settings = yield* observatory.settings;
+          if (settings.cameraServer.camera === "usb" && !settings.cameraServer.deviceId)
+            return { running: false, detail: "Select a USB video device first." };
+          const executable =
+            settings.cameraServer.executablePath === "astrocam-rtsp"
+              ? settings.cameraServer.camera === "usb"
+                ? yield* installer.download
+                : yield* installer.executable
+              : settings.cameraServer.executablePath;
           const address = settings.pierCameraRtspUrl || "rtsp://127.0.0.1:8554/piercam";
           if (!URL.canParse(address))
             return { running: false, detail: "The pier camera address is invalid." };
@@ -162,9 +187,11 @@ const make = Effect.gen(function* () {
           ];
           if (settings.cameraServer.sdkPath !== "")
             args.push("--sdk", settings.cameraServer.sdkPath);
+          if (settings.cameraServer.camera === "usb")
+            args.push("--device", settings.cameraServer.deviceId);
           const spawned = yield* spawner
             .spawn(
-              ChildProcess.make(settings.cameraServer.executablePath, args, {
+              ChildProcess.make(executable, args, {
                 shell: false,
                 detached: false,
                 stdin: "ignore",
@@ -229,6 +256,11 @@ const make = Effect.gen(function* () {
         Effect.tap((next) =>
           Effect.sync(() => {
             if (action !== "status") lastError = "detail" in next ? next.detail : undefined;
+          }),
+        ),
+        Effect.tapError((error) =>
+          Effect.sync(() => {
+            lastError = error.detail;
           }),
         ),
       );
@@ -344,4 +376,8 @@ const make = Effect.gen(function* () {
   return PierCamera.of({ status, watch, server });
 });
 
-export const layer = Layer.effect(PierCamera, make);
+export const layer = Layer.effect(PierCamera, make).pipe(
+  Layer.provide(CameraServerInstall.layer),
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provide(ProcessRunner.layer),
+);

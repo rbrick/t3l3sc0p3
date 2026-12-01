@@ -1,5 +1,6 @@
 import {
   ObservatoryCameraServerStatus,
+  ObservatoryCameraServerAction,
   ObservatorySequence,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
@@ -205,8 +206,8 @@ const MountTool = Tool.make("t3_observatory_mount", {
 const CameraServerTool = Tool.make("t3_observatory_camera_server", {
   ...shared,
   description:
-    "Read the local astrocam-rtsp process status, start it on loopback using this host's camera settings, or stop the process T3 started. Does not stop independently started camera servers. A failed launch returns detail. Start only when the user asks to stream the pier camera.",
-  parameters: Schema.Struct({ action: Schema.Literals(["status", "start", "stop"]) }),
+    "Manage this host's pier camera: status, download the Windows streaming server, list USB video devices (devices downloads the server if needed), start on loopback using saved settings, or stop T3's process. Leaves independently started servers alone. Failures return detail. Start only when the user asks to stream the camera.",
+  parameters: Schema.Struct({ action: ObservatoryCameraServerAction }),
   success: ObservatoryCameraServerStatus,
 })
   .annotate(Tool.Destructive, true)

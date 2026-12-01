@@ -13173,5 +13173,16 @@
   "d82450ad6fecfdf1": "Camera SDK location",
   "25b652feac31a464": "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
   "e7550d3b2525ff36": "Use a test pattern",
-  "afb1b500407e006c": "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings."
+  "afb1b500407e006c": "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.",
+  "36cfc1dd269bb520": "Download RTSP server",
+  "f1330b3845bedd88": "Could not list USB video devices.",
+  "8000d0c6d2afb350": "USB video device",
+  "e851dc5f8f1a2d2e": "Choose a USB camera",
+  "275c7640980dfc2b": "Preparing camera list…",
+  "17875ba730733b15": "Find USB cameras",
+  "0b1b3c21d452a61c": "No USB video devices found. Check the connection and Windows camera permissions.",
+  "c3413c5f2837ed7f": "A USB camera is selected. Find cameras to change it.",
+  "68a3a80bc0f33e1a": "USB video camera",
+  "6409271c5adfe3e1": "Find cameras connected to this rig. The small streaming server downloads automatically; no Rust or camera SDK is needed.",
+  "6fdc9ce84c07bd59": "Advanced camera settings"
 }

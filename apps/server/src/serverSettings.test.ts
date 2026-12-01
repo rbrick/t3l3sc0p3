@@ -316,6 +316,43 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("saves telescope settings with default camera fields omitted and reloads them", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      const initial = (yield* service.getSettings).observatory;
+      const observatory = {
+        ...initial,
+        cameraServer: { ...initial.cameraServer, camera: "test-pattern" as const },
+      };
+      yield* service.updateSettings({ observatory });
+      const persisted = yield* fs.readFileString(config.settingsPath);
+      const reloaded = yield* decodeServerSettingsJson(persisted);
+      assert.deepStrictEqual(reloaded.observatory, observatory);
+      yield* service.updateSettings({ observatory: { ...observatory, provider: "nina" } });
+      assert.equal(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath))).observatory
+          .provider,
+        "nina",
+      );
+      const usb = {
+        ...observatory,
+        cameraServer: {
+          ...observatory.cameraServer,
+          camera: "usb" as const,
+          deviceId: "USB Camera #1",
+        },
+      };
+      yield* service.updateSettings({ observatory: usb });
+      assert.deepStrictEqual(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath)))
+          .observatory,
+        usb,
+      );
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("sends clients a known secret provider's config but never an unknown kind's", () =>
     Effect.gen(function* () {
       const settings = yield* decodeServerSettings({

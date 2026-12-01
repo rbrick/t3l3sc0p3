@@ -74,9 +74,20 @@ export const ObservatoryStatus = Schema.Struct({
 });
 export type ObservatoryStatus = typeof ObservatoryStatus.Type;
 
+export const ObservatoryCameraDevice = Schema.Struct({ id: Schema.String, name: Schema.String });
+export const ObservatoryCameraServerAction = Schema.Literals([
+  "status",
+  "start",
+  "stop",
+  "download",
+  "devices",
+]);
+export type ObservatoryCameraServerAction = typeof ObservatoryCameraServerAction.Type;
 export const ObservatoryCameraServerStatus = Schema.Struct({
   running: Schema.Boolean,
   detail: Schema.optionalKey(Schema.String),
+  installed: Schema.optionalKey(Schema.Boolean),
+  devices: Schema.optionalKey(Schema.Array(ObservatoryCameraDevice)),
 });
 export type ObservatoryCameraServerStatus = typeof ObservatoryCameraServerStatus.Type;
 

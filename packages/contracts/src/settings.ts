@@ -1465,15 +1465,21 @@ export const ObservatorySettings = Schema.Struct({
   /** Empty when the rig has no pier camera. */
   pierCameraRtspUrl: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   cameraServer: Schema.Struct({
-    executablePath: TrimmedString,
-    camera: Schema.Literals(["zwo", "test-pattern"]),
-    sdkPath: TrimmedString,
+    executablePath: TrimmedString.pipe(
+      Schema.withDecodingDefaultKey(Effect.succeed("astrocam-rtsp")),
+    ),
+    camera: Schema.Literals(["zwo", "test-pattern", "usb"]).pipe(
+      Schema.withDecodingDefaultKey(Effect.succeed("zwo" as const)),
+    ),
+    sdkPath: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+    deviceId: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   }).pipe(
     Schema.withDecodingDefaultKey(
       Effect.succeed({
         executablePath: "astrocam-rtsp",
         camera: "zwo" as const,
         sdkPath: "",
+        deviceId: "",
       }),
     ),
   ),
@@ -1488,7 +1494,7 @@ export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
   provider: "none",
   nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
   pierCameraRtspUrl: "",
-  cameraServer: { executablePath: "astrocam-rtsp", camera: "zwo", sdkPath: "" },
+  cameraServer: { executablePath: "astrocam-rtsp", camera: "zwo", sdkPath: "", deviceId: "" },
   sequences: [],
 };
 

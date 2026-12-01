@@ -1,4 +1,4 @@
-import type { ObservatorySequenceCommand } from "@t3tools/contracts";
+import type { ObservatorySequenceCommand, ObservatoryCameraServerAction } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -10,9 +10,13 @@ import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environment
 const STATUS_TIMEOUT_MS = 20_000;
 
 export const controlObservatoryCameraServer = Effect.fn("clientRuntime.observatory.cameraServer")(
-  function* (prepared: PreparedConnection, action: "status" | "start" | "stop") {
+  function* (prepared: PreparedConnection, action: ObservatoryCameraServerAction) {
     return yield* executeAuthenticatedEnvironmentHttpRequest({
       ...(yield* request(prepared)),
+      timeoutMs:
+        action === "download" || action === "devices" || action === "start"
+          ? 120_000
+          : STATUS_TIMEOUT_MS,
       method: "POST",
       url: (urls) => urls.cameraServer(),
       request: ({ client, headers }) => client.cameraServer({ headers, payload: { action } }),

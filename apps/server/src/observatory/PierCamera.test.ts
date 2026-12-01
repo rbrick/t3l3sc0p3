@@ -10,6 +10,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
 
 import * as ServerSettings from "../serverSettings.ts";
+import * as ServerConfig from "../config.ts";
 import * as Observatory from "./Observatory.ts";
 import * as PierCamera from "./PierCamera.ts";
 
@@ -101,6 +102,7 @@ const cameraLayer = (
 ) =>
   PierCamera.layer.pipe(
     Layer.provideMerge(Observatory.layer),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-camera-install-test-" })),
     Layer.provide(
       ServerSettings.ServerSettingsService.layerTest({
         observatory: { ...DEFAULT_OBSERVATORY_SETTINGS, pierCameraRtspUrl, ...settings },
@@ -194,7 +196,7 @@ describe("PierCamera", () => {
         });
         expect(results).toEqual([{ running: true }, { running: true }]);
         expect(launches).toBe(1);
-        expect(yield* pier.server("status")).toEqual({ running: true });
+        expect(yield* pier.server("status")).toMatchObject({ running: true });
         expect(yield* pier.server("stop")).toEqual({ running: false });
         expect(stopped).toBe(1);
         expect(yield* pier.server("start")).toEqual({ running: true });
@@ -220,7 +222,7 @@ describe("PierCamera", () => {
           running: false,
           detail: expect.stringContaining("Could not start"),
         });
-        expect(yield* pier.server("status")).toEqual(result);
+        expect(yield* pier.server("status")).toMatchObject(result);
       }).pipe(
         Effect.provide(
           cameraLayer("", {
@@ -228,6 +230,7 @@ describe("PierCamera", () => {
               executablePath: "t3-missing-astrocam-executable",
               camera: "test-pattern",
               sdkPath: "",
+              deviceId: "",
             },
           }),
         ),
@@ -236,11 +239,16 @@ describe("PierCamera", () => {
         const pier = yield* PierCamera.PierCamera;
         const result = yield* pier.server("start");
         expect(result).toMatchObject({ running: false, detail: expect.any(String) });
-        expect(yield* pier.server("status")).toEqual(result);
+        expect(yield* pier.server("status")).toMatchObject(result);
       }).pipe(
         Effect.provide(
           cameraLayer("rtsp://127.0.0.1:1/piercam", {
-            cameraServer: { executablePath: process.execPath, camera: "test-pattern", sdkPath: "" },
+            cameraServer: {
+              executablePath: process.execPath,
+              camera: "test-pattern",
+              sdkPath: "",
+              deviceId: "",
+            },
           }),
         ),
       );

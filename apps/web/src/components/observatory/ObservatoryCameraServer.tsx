@@ -56,7 +56,7 @@ export function ObservatoryCameraServer({
     };
   }, [prepared]);
 
-  const command = (action: "start" | "stop") => {
+  const command = (action: "start" | "stop" | "download") => {
     if (prepared._tag === "None") return;
     setBusy(true);
     setError(false);
@@ -69,6 +69,16 @@ export function ObservatoryCameraServer({
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        {status?.installed === false ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!canOperate || busy}
+            onClick={() => command("download")}
+          >
+            <T>Download RTSP server</T>
+          </Button>
+        ) : null}
         <span className="text-muted-foreground text-sm">
           {status?.running ? <T>Local RTSP server running</T> : <T>Local RTSP server stopped</T>}
         </span>
