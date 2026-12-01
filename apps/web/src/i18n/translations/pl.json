@@ -13604,5 +13604,20 @@
   "fc3031aa1fe798f2": "Guiding",
   "ecbb76eb7e643437": "Czekaj na zmierzch",
   "7157190f241ef539": "Przesunięcie względem świtu musi być liczbą całkowitą minut od -240 do 240.",
-  "ef5e356f7d4645ae": "Minuty po świcie żeglarskim"
+  "ef5e356f7d4645ae": "Minuty po świcie żeglarskim",
+  "d242d3ee00f8fa07": "Żaden obiekt katalogowy nie pasuje do tej nazwy.",
+  "7fbb29486b891e12": "Znajdź cel",
+  "dd1e3c0b3499d89a": "Znajdź cel, np. M31 lub Mgławica Dusza",
+  "204899cdf2ea89d7": "Kadrowanie wymaga kamery i ogniskowej zestawu. Połącz kamerę w NINA i ustaw ogniskową teleskopu w profilu.",
+  "37ce8226f2d91d7c": "Obrót",
+  "6c9f2b964838430f": [
+    "Pole ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · obrazy nieba: DSS2 z CDS"
+  ],
+  "10376060bbe3323b": "Kadruj na niebie"
 }

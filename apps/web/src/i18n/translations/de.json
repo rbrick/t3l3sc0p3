@@ -13597,5 +13597,20 @@
   "fc3031aa1fe798f2": "Guiding",
   "ecbb76eb7e643437": "Auf Abenddämmerung warten",
   "7157190f241ef539": "Der Versatz zur Morgendämmerung muss eine ganze Zahl von Minuten zwischen -240 und 240 sein.",
-  "ef5e356f7d4645ae": "Minuten nach nautischer Morgendämmerung"
+  "ef5e356f7d4645ae": "Minuten nach nautischer Morgendämmerung",
+  "d242d3ee00f8fa07": "Kein Katalogobjekt passt zu diesem Namen.",
+  "7fbb29486b891e12": "Ziel suchen",
+  "dd1e3c0b3499d89a": "Ziel suchen, z. B. M31 oder Seelennebel",
+  "204899cdf2ea89d7": "Für die Bildausschnittplanung werden Kamera und Brennweite des Rigs benötigt. Verbinde die Kamera in NINA und trage die Brennweite des Teleskops im Profil ein.",
+  "37ce8226f2d91d7c": "Drehung",
+  "6c9f2b964838430f": [
+    "Feld ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Himmelsbilder: DSS2 über CDS"
+  ],
+  "10376060bbe3323b": "Am Himmel ausrichten"
 }

@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 
 import type { Site } from "./planner.ts";
 import type { Target } from "./target.ts";
+import type { Optics } from "./framing.ts";
 
 export class ObservatoryDriverError extends Schema.TaggedError<
   ObservatoryDriverError,
@@ -69,6 +70,8 @@ export interface ObservatoryStatus {
   readonly sequence: SequenceActivity | undefined;
   /** This session's last frames, oldest first. */
   readonly recentImages: ReadonlyArray<ImageSummary>;
+  /** The imaging camera and scope, for framing; undefined until both are known. */
+  readonly optics: Optics | undefined;
 }
 
 export interface SequenceActivity {

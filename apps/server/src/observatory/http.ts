@@ -6,6 +6,8 @@ import {
   type ObservatoryStatus,
 } from "@t3tools/contracts";
 import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
+import { resolveTarget } from "@t3tools/observatory-core/target";
+import { HttpClient } from "effect/http";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -58,6 +60,7 @@ const readStatus = Effect.gen(function* () {
       ...(status.filters.length === 0 ? {} : { filters: status.filters }),
       ...(status.safe === undefined ? {} : { safe: status.safe }),
       ...(status.sequence === undefined ? {} : { sequence: status.sequence }),
+      ...(status.optics === undefined ? {} : { optics: status.optics }),
       recentImages: status.recentImages.map((image) => ({
         index: image.index,
         imageType: image.imageType,
@@ -157,6 +160,20 @@ export const layer = HttpApiBuilder.group(
           return {
             profiles: yield* observatory.profiles.pipe(Effect.orElseSucceed(() => [])),
           };
+        }),
+      )
+      .handle(
+        "target",
+        Effect.fn("environment.observatory.target")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          // Looked up by the rig, so the same catalog answers the planner and the agent.
+          return yield* resolveTarget(args.query.name).pipe(
+            Effect.provideService(HttpClient.HttpClient, observatory.http),
+            Effect.catchTags({
+              TargetNotFoundError: () => failEnvironmentInvalidRequest("invalid_command"),
+            }),
+          );
         }),
       )
       .handle(

@@ -7,6 +7,10 @@
       "types": "./src/driver.ts",
       "import": "./src/driver.ts"
     },
+    "./framing": {
+      "types": "./src/framing.ts",
+      "import": "./src/framing.ts"
+    },
     "./planner": {
       "types": "./src/planner.ts",
       "import": "./src/planner.ts"

@@ -13604,5 +13604,20 @@
   "fc3031aa1fe798f2": "Guidning",
   "ecbb76eb7e643437": "Vänta på skymning",
   "7157190f241ef539": "Gryningsförskjutningen måste vara ett heltal minuter från -240 till 240.",
-  "ef5e356f7d4645ae": "Minuter efter nautisk gryning"
+  "ef5e356f7d4645ae": "Minuter efter nautisk gryning",
+  "d242d3ee00f8fa07": "Inget katalogobjekt matchar det namnet.",
+  "7fbb29486b891e12": "Hitta ett mål",
+  "dd1e3c0b3499d89a": "Hitta ett mål, t.ex. M31 eller Själnebulosan",
+  "204899cdf2ea89d7": "Inramning kräver riggens kamera och brännvidd. Anslut kameran i NINA och ange teleskopets brännvidd i profilen.",
+  "37ce8226f2d91d7c": "Rotation",
+  "6c9f2b964838430f": [
+    "Fält ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · himmelsbilder: DSS2 via CDS"
+  ],
+  "10376060bbe3323b": "Rama in på himlen"
 }

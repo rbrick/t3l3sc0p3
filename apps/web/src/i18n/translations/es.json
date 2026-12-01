@@ -13592,5 +13592,20 @@
   "fc3031aa1fe798f2": "Guiar",
   "ecbb76eb7e643437": "Esperar al anochecer",
   "7157190f241ef539": "El desfase del alba debe ser un número entero de minutos entre -240 y 240.",
-  "ef5e356f7d4645ae": "Minutos después del alba náutica"
+  "ef5e356f7d4645ae": "Minutos después del alba náutica",
+  "d242d3ee00f8fa07": "Ningún objeto del catálogo coincide con ese nombre.",
+  "7fbb29486b891e12": "Buscar un objetivo",
+  "dd1e3c0b3499d89a": "Buscar un objetivo, p. ej. M31 o nebulosa del Alma",
+  "204899cdf2ea89d7": "El encuadre necesita la cámara y la distancia focal del equipo. Conecta la cámara en NINA y define la distancia focal del telescopio en su perfil.",
+  "37ce8226f2d91d7c": "Rotación",
+  "6c9f2b964838430f": [
+    "Campo ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · imágenes del cielo: DSS2 vía CDS"
+  ],
+  "10376060bbe3323b": "Encuadrar en el cielo"
 }

@@ -77,6 +77,15 @@ export const ObservatoryStatus = Schema.Struct({
     ),
   ),
   pierCamera: ObservatoryPierCameraState,
+  /** The imaging camera and scope, for framing. */
+  optics: Schema.optionalKey(
+    Schema.Struct({
+      widthPx: Schema.Number,
+      heightPx: Schema.Number,
+      pixelSizeUm: Schema.Number,
+      focalLengthMm: Schema.Number,
+    }),
+  ),
   /** The thread whose agent last moved the rig. */
   controllerThreadId: Schema.optionalKey(ThreadId),
 });

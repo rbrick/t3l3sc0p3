@@ -53,6 +53,7 @@ const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: Thr
       safe: true,
       sequence: { running: false, runningPath: [] },
       recentImages: [],
+      optics: undefined,
     }),
     mount: () => Effect.succeed("Slewed."),
     readSequence: Effect.succeed({}),

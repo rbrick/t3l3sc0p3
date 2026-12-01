@@ -251,6 +251,7 @@ export function ObservatorySequences({
       ) : null}
       {onSave ? (
         <ObservatorySequenceEditor
+          environmentId={environmentId}
           open={editor.mode !== "closed"}
           draftKey={editor.mode === "closed" ? "closed" : `${editor.mode}-${editor.key}`}
           initialSequence={editor.mode === "edit" ? editor.sequence : null}

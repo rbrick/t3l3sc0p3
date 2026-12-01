@@ -76,6 +76,19 @@ export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observato
   },
 );
 
+/** A target's catalog position, looked up by name on the rig. */
+export const resolveObservatoryTarget = Effect.fn("clientRuntime.observatory.target")(function* (
+  prepared: PreparedConnection,
+  name: string,
+) {
+  return yield* executeAuthenticatedEnvironmentHttpRequest({
+    ...(yield* request(prepared)),
+    method: "GET",
+    url: (urls) => urls.target({ query: { name } }),
+    request: ({ client, headers }) => client.target({ headers, query: { name } }),
+  });
+});
+
 /** A downscaled JPEG of one frame from `recentImages`, as base64. */
 export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(function* (
   prepared: PreparedConnection,

@@ -13597,5 +13597,20 @@
   "fc3031aa1fe798f2": "Autoguidage",
   "ecbb76eb7e643437": "Attendre le crépuscule",
   "7157190f241ef539": "Le décalage par rapport à l’aube doit être un nombre entier de minutes entre -240 et 240.",
-  "ef5e356f7d4645ae": "Minutes après l’aube nautique"
+  "ef5e356f7d4645ae": "Minutes après l’aube nautique",
+  "d242d3ee00f8fa07": "Aucun objet du catalogue ne correspond à ce nom.",
+  "7fbb29486b891e12": "Chercher une cible",
+  "dd1e3c0b3499d89a": "Chercher une cible, p. ex. M31 ou nébuleuse de l’Âme",
+  "204899cdf2ea89d7": "Le cadrage nécessite la caméra et la focale du setup. Connectez la caméra dans NINA et indiquez la focale du télescope dans son profil.",
+  "37ce8226f2d91d7c": "Rotation",
+  "6c9f2b964838430f": [
+    "Champ ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · images du ciel : DSS2 via CDS"
+  ],
+  "10376060bbe3323b": "Cadrer sur le ciel"
 }

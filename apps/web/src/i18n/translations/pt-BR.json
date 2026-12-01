@@ -13597,5 +13597,20 @@
   "fc3031aa1fe798f2": "Guiar",
   "ecbb76eb7e643437": "Aguardar o anoitecer",
   "7157190f241ef539": "O deslocamento do amanhecer deve ser um número inteiro de minutos entre -240 e 240.",
-  "ef5e356f7d4645ae": "Minutos após o amanhecer náutico"
+  "ef5e356f7d4645ae": "Minutos após o amanhecer náutico",
+  "d242d3ee00f8fa07": "Nenhum objeto do catálogo corresponde a esse nome.",
+  "7fbb29486b891e12": "Encontrar um alvo",
+  "dd1e3c0b3499d89a": "Encontrar um alvo, ex.: M31 ou Nebulosa da Alma",
+  "204899cdf2ea89d7": "O enquadramento precisa da câmera e da distância focal do equipamento. Conecte a câmera no NINA e defina a distância focal do telescópio no perfil.",
+  "37ce8226f2d91d7c": "Rotação",
+  "6c9f2b964838430f": [
+    "Campo ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · imagens do céu: DSS2 via CDS"
+  ],
+  "10376060bbe3323b": "Enquadrar no céu"
 }

@@ -924,6 +924,19 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
+    HttpApiEndpoint.get("target", "/api/observatory/target", {
+      headers: OptionalBearerHeaders,
+      query: Schema.Struct({ name: Schema.String }),
+      success: Schema.Struct({ name: Schema.String, raDeg: Schema.Number, decDeg: Schema.Number }),
+      error: [
+        EnvironmentAuthInvalidError,
+        EnvironmentScopeRequiredError,
+        EnvironmentRequestInvalidError,
+        EnvironmentInternalError,
+      ],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
     HttpApiEndpoint.get("image", "/api/observatory/image", {
       headers: OptionalBearerHeaders,
       query: Schema.Struct({ index: Schema.NumberFromString.check(Schema.isInt()) }),

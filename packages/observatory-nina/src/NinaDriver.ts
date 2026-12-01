@@ -52,6 +52,9 @@ const reading = (value: unknown): number => {
 
 const CameraInfo = Schema.Struct({
   ...Device,
+  XSize: Schema.optional(Schema.Number),
+  YSize: Schema.optional(Schema.Number),
+  PixelSize: Schema.optional(Schema.Number),
   Temperature: Schema.optional(Schema.Number),
   IsExposing: Schema.optional(Schema.Boolean),
 });
@@ -149,6 +152,21 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     ),
   );
 
+  /** The active profile's telescope focal length; the camera itself reports its sensor. */
+  const focalLength = call("read profile", "/profile/show", { active: true }).pipe(
+    Effect.map((profile) => {
+      const telescope =
+        typeof profile === "object" && profile !== null && "TelescopeSettings" in profile
+          ? profile.TelescopeSettings
+          : undefined;
+      const value =
+        typeof telescope === "object" && telescope !== null && "FocalLength" in telescope
+          ? telescope.FocalLength
+          : undefined;
+      return typeof value === "number" && value > 0 ? value : undefined;
+    }),
+  );
+
   const status = Effect.all(
     {
       mount: read("status", "/equipment/mount/info", MountInfo),
@@ -180,6 +198,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         Effect.orElseSucceed(() => undefined),
       ),
       recentImages: recentImages.pipe(Effect.orElseSucceed(() => [])),
+      focalLengthMm: focalLength.pipe(Effect.orElseSucceed(() => undefined)),
     },
     { concurrency: "unbounded" },
   ).pipe(
@@ -192,6 +211,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         others,
         sequence,
         recentImages,
+        focalLengthMm,
       }): ObservatoryStatus => ({
         driver: "NINA",
         devices: [
@@ -237,6 +257,20 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         safe: safety.Connected ? safety.IsSafe : undefined,
         sequence,
         recentImages,
+        optics:
+          camera.Connected &&
+          camera.XSize !== undefined &&
+          camera.YSize !== undefined &&
+          camera.PixelSize !== undefined &&
+          camera.PixelSize > 0 &&
+          focalLengthMm !== undefined
+            ? {
+                widthPx: camera.XSize,
+                heightPx: camera.YSize,
+                pixelSizeUm: camera.PixelSize,
+                focalLengthMm,
+              }
+            : undefined,
       }),
     ),
     Effect.withSpan("NinaDriver.status"),

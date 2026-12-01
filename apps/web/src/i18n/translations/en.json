@@ -13605,5 +13605,20 @@
   "fc3031aa1fe798f2": "Guide",
   "ecbb76eb7e643437": "Wait for dusk",
   "7157190f241ef539": "Dawn offset must be a whole number of minutes from -240 to 240.",
-  "ef5e356f7d4645ae": "Minutes after nautical dawn"
+  "ef5e356f7d4645ae": "Minutes after nautical dawn",
+  "d242d3ee00f8fa07": "No catalog object matches that name.",
+  "7fbb29486b891e12": "Find a target",
+  "dd1e3c0b3499d89a": "Find a target, e.g. M31 or Soul Nebula",
+  "204899cdf2ea89d7": "Framing needs the rig's camera and focal length. Connect the camera in NINA and set the telescope's focal length in its profile.",
+  "37ce8226f2d91d7c": "Rotation",
+  "6c9f2b964838430f": [
+    "Field ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · sky imagery: DSS2 via CDS"
+  ],
+  "10376060bbe3323b": "Frame on the sky"
 }

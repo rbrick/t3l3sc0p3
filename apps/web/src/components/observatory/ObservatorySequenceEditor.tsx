@@ -1,4 +1,8 @@
-import type { ObservatorySequence, ObservatorySessionStep } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ObservatorySequence,
+  ObservatorySessionStep,
+} from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
@@ -30,6 +34,7 @@ import {
   type SequenceDraft,
   type SequenceDraftError,
 } from "./observatorySequenceEditor.logic";
+import { ObservatoryFraming, type Framing } from "./ObservatoryFraming";
 
 function withStepKeys(steps: ReadonlyArray<ObservatorySessionStep>) {
   const counts = new Map<ObservatorySessionStep, number>();
@@ -126,13 +131,30 @@ function StepListEditor({
   );
 }
 
+/** The draft's target as a framing, once it has usable coordinates. */
+function draftFraming(draft: SequenceDraft): Framing | null {
+  const raDeg = Number(draft.raDeg);
+  const decDeg = Number(draft.decDeg);
+  if (draft.raDeg.trim() === "" || draft.decDeg.trim() === "") return null;
+  if (!Number.isFinite(raDeg) || !Number.isFinite(decDeg)) return null;
+  const positionAngleDeg = Number(draft.positionAngleDeg);
+  return {
+    targetName: draft.targetName,
+    raDeg,
+    decDeg,
+    positionAngleDeg: Number.isFinite(positionAngleDeg) ? positionAngleDeg : 0,
+  };
+}
+
 function SequenceEditorForm({
+  environmentId,
   initialSequence,
   existingNames,
   availableFilters,
   onCancel,
   onSave,
 }: {
+  readonly environmentId: EnvironmentId;
   readonly initialSequence: ObservatorySequence | null;
   readonly existingNames: ReadonlyArray<string>;
   readonly availableFilters?: ReadonlyArray<string> | undefined;
@@ -281,6 +303,25 @@ function SequenceEditorForm({
                 />
               </div>
             </div>
+            <details open={initialSequence === null}>
+              <summary className="cursor-pointer text-sm">
+                <T>Frame on the sky</T>
+              </summary>
+              <div className="mt-2">
+                <ObservatoryFraming
+                  environmentId={environmentId}
+                  value={draftFraming(draft)}
+                  onChange={(framing) =>
+                    updateDraft({
+                      ...(framing.targetName ? { targetName: framing.targetName } : {}),
+                      raDeg: framing.raDeg.toFixed(5),
+                      decDeg: framing.decDeg.toFixed(5),
+                      positionAngleDeg: String(Math.round(framing.positionAngleDeg)),
+                    })
+                  }
+                />
+              </div>
+            </details>
           </fieldset>
 
           <fieldset className="grid gap-2">
@@ -570,6 +611,7 @@ function SequenceEditorForm({
 
 /** Modal form for creating or editing a saved observatory imaging sequence. */
 export function ObservatorySequenceEditor({
+  environmentId,
   open,
   draftKey,
   initialSequence,
@@ -578,6 +620,7 @@ export function ObservatorySequenceEditor({
   onOpenChange,
   onSave,
 }: {
+  readonly environmentId: EnvironmentId;
   readonly open: boolean;
   readonly draftKey: string;
   readonly initialSequence: ObservatorySequence | null;
@@ -592,6 +635,7 @@ export function ObservatorySequenceEditor({
         {open ? (
           <SequenceEditorForm
             key={draftKey}
+            environmentId={environmentId}
             initialSequence={initialSequence}
             existingNames={existingNames}
             availableFilters={availableFilters}
