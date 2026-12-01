@@ -324,6 +324,33 @@ describe("PierCamera", () => {
     ),
   );
 
+  it.live("starts a set-up camera server on its own and reports it offline when it can't", () =>
+    Effect.gen(function* () {
+      const pier = yield* PierCamera.PierCamera;
+      // A viewer retries the start; a missing executable leaves the camera offline, not absent.
+      const error = yield* pier.watch.pipe(Effect.flip);
+      expect(error._tag).toBe("PierCameraError");
+      expect(yield* pier.status).toMatchObject({
+        state: "offline",
+        reason: "unreachable",
+        detail: expect.stringContaining("Could not start"),
+      });
+    }).pipe(
+      Effect.provide(
+        cameraLayer("", {
+          cameraServer: {
+            executablePath: "t3-missing-astrocam-executable",
+            camera: "usb",
+            sdkPath: "",
+            deviceId: "usb:0",
+            autoWhiteBalance: true,
+          },
+        }),
+      ),
+      Effect.scoped,
+    ),
+  );
+
   it.live("reports and refuses a rig without a pier camera", () =>
     withCamera(
       (pier) =>

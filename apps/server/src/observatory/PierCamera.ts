@@ -330,9 +330,33 @@ const make = Effect.gen(function* () {
     ),
   );
 
+  /** T3 runs the camera server itself: no external RTSP URL, and a camera device was chosen. */
+  const managedCamera = observatory.settings.pipe(
+    Effect.map(
+      (settings) =>
+        settings.pierCameraRtspUrl === "" &&
+        (settings.cameraServer.deviceId !== "" || settings.cameraServer.camera === "test-pattern"),
+    ),
+    Effect.orElseSucceed(() => false),
+  );
+
+  /** Starts T3's camera server if the rig has one set up and it isn't running. */
+  const ensureCameraServer = Effect.gen(function* () {
+    if (managed !== undefined || !(yield* managedCamera)) return;
+    yield* server("start").pipe(Effect.ignore);
+  });
+
   const status: PierCamera["Service"]["status"] = Effect.gen(function* () {
     const url = yield* cameraUrl;
-    if (url === "") return { state: "notConfigured" } as const;
+    if (url === "") {
+      // A set-up camera whose server is down is offline, not absent, so viewers still see it.
+      if (!(yield* managedCamera)) return { state: "notConfigured" } as const;
+      return {
+        state: "offline",
+        reason: "unreachable",
+        detail: lastError ?? "The pier camera server is not running.",
+      } as const;
+    }
     return yield* dial(url).pipe(
       Effect.flatMap((socket) => RtspSession.probe(url, socket)),
       Effect.scoped,
@@ -356,6 +380,7 @@ const make = Effect.gen(function* () {
   });
 
   const watch: PierCamera["Service"]["watch"] = Effect.gen(function* () {
+    yield* ensureCameraServer;
     const url = yield* cameraUrl;
     if (url === "") {
       return yield* new PierCameraError({
@@ -382,6 +407,9 @@ const make = Effect.gen(function* () {
       ).pipe(Stream.map((item) => item.unit)),
     };
   });
+
+  // After a restart, bring the pier camera back without anyone opening the camera settings.
+  yield* ensureCameraServer.pipe(Effect.forkScoped);
 
   return PierCamera.of({ status, watch, server });
 });
