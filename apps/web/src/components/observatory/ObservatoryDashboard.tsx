@@ -300,6 +300,7 @@ function RigCard({
               </span>
             ) : null}
           </p>
+          {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
           {status?.latestImage ? (
             <LatestImage environmentId={environmentId} image={status.latestImage} />
           ) : null}
