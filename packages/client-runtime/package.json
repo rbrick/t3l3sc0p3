@@ -83,6 +83,10 @@
       "types": "./src/observatory/camera.ts",
       "default": "./src/observatory/camera.ts"
     },
+    "./observatory/fmp4": {
+      "types": "./src/observatory/fmp4.ts",
+      "default": "./src/observatory/fmp4.ts"
+    },
     "./observatory/status": {
       "types": "./src/observatory/status.ts",
       "default": "./src/observatory/status.ts"

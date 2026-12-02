@@ -5881,5 +5881,209 @@
   "f8cfb0a4af931a49": "Favoriten",
   "47d674b1232b75b5": "{count, plural, =1 {Pull Requests gesucht} other {{count}-mal nach Pull Requests gesucht}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Versucht, nach Pull Requests zu suchen} other {{count}-mal versucht, nach Pull Requests zu suchen}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
+  "54d080bd28e0a373": "Observatorium",
+  "23c4e395e150a245": "Verlauf ({count})",
+  "dc142e4f2d2ab02b": "Vorschaubild konnte nicht geladen werden.",
+  "9684c1071cc5a436": "Vorheriges Bild",
+  "5858a4971b15faff": "Nächstes Bild",
+  "373b56631be65f81": "Neuestes Bild",
+  "501480bae243aefd": [
+    "In Warteschlange (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Vorschau wird geladen…",
+  "b63109319aba3416": "Nachführung",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS gesamt ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "Die Anlage ist nicht erreichbar.",
+  "16ebba4c7586722a": "Steuerung der Anlage übernehmen?",
+  "00f78b712897aac4": "Eine Chat-Sitzung steuert diese Anlage derzeit.",
+  "b8d263f338dc3f7a": "Getrennt.",
+  "71382683855f08d9": "Verbunden.",
+  "36c20e86fb636fd6": "Montierung",
+  "f9620aff574410af": "Geparkt",
+  "5813f9c860ab791b": "Nachführung",
+  "c00ebf1160eb225b": "Entparken",
+  "d6f507e5c21bd6fa": "Parken",
+  "7ed2c9f73b7281bc": "Montierung entparkt.",
+  "e5a89e0055ad5333": "Montierung geparkt.",
+  "0f7b09949cd32a3b": "Zur Startseite",
+  "bda6752a8c4e3085": "Montierung fährt in Home-Position.",
+  "482dfade044f6284": "Nachführung aus",
+  "1aadbf6c327b28dd": "Nachführen",
+  "fb911ca9cf6098f6": "Nachführung gestoppt.",
+  "bff01fa46d88e502": "Nachführung aktiviert.",
+  "614e5ad58a795fb5": "Stoppen",
+  "1c4eb0adfe3e9f46": "Montierung gestoppt.",
+  "5ec965b5187ad2a8": "Aufnahmekamera",
+  "4148994c1a47f8d6": "Belichtet",
+  "43e425f6119341a8": "Sek.",
+  "951916cb0158df38": "Gain",
+  "3ed6b263e5d5a07f": "Belichten",
+  "e49d801ee0dbaf1d": "Gib eine positive Belichtungszeit und einen ganzzahligen Gain ein.",
+  "cfc8898ae0879bae": "Bild mit {sec}s aufgenommen.",
+  "ae4dac5c83473d1e": "Kühlen",
+  "86265ee4500fe962": "Gib eine Temperatur zwischen -50°C und 30°C ein.",
+  "59f23e70a3aa5b5c": "Kamera wird auf {temp}°C gekühlt.",
+  "399edee9e959958c": "Aufwärmen",
+  "8c615b062a7e18d2": "Kamera wird aufgewärmt.",
+  "3bab7f40bca98245": "Abbrechen",
+  "ba630ecc60318b1b": "Belichtung abgebrochen.",
+  "603bb297b13ee2e1": "Filterrad",
+  "0a105eea2b3bbb17": "Filter {filter} gewählt.",
+  "6b2b710e77781fea": "Fokussierer",
+  "19091d0016d3574e": "Autofokus",
+  "be4aed38c708233d": "Autofokus gestartet.",
+  "0ccebe95bc0ec402": "AF abbrechen",
+  "6a889a9f3fa8e423": "Autofokus abgebrochen.",
+  "7f2fd8bcfc4b3c54": "Fokussierer gestoppt.",
+  "8058650d162880ad": "Gib eine gültige Fokusposition ein.",
+  "c81117c380ef2709": "Fokussierer bewegt sich zu {position}.",
+  "5dde13db57dc280f": "Fokussierer nach {position} bewegt.",
+  "cf6f54f1ee8fcef1": "Guider",
+  "7577c36f52744875": "Guiding starten",
+  "230448317c2d2ab0": "Guiding gestartet.",
+  "c953adbf252db745": "Kalibrieren",
+  "e0694e2c68b88347": "Guider kalibriert.",
+  "0d57fda2f6c15795": "Guiding gestoppt.",
+  "d104dc12c7ce148e": "Flat-Panel",
+  "2ccca8c3fe68a2df": "Licht an",
+  "c10e6caeccaa1c02": "Licht aus",
+  "d9a247da717a859e": "Abdeckung öffnen",
+  "bee237f407431039": "Flat-Abdeckung wird geöffnet.",
+  "36001714cdfb0e52": "Abdeckung schließen",
+  "86ed2b1931002adf": "Flat-Abdeckung wird geschlossen.",
+  "35f45c297a00fa8b": "Flat-Licht eingeschaltet.",
+  "af5459ff16870d30": "Flat-Licht ausgeschaltet.",
+  "94ac6fe9f693bd09": "Helligkeit setzen",
+  "b6d74f08bb0dc442": "Gib einen gültigen Helligkeitswert ein.",
+  "c5d40c70cac231a8": "Helligkeit auf {brightness} gesetzt.",
+  "2a847ec15fb30c9f": "Kuppel",
+  "b2be70822d55f16a": "Geöffnet",
+  "d9f568009b53a11b": "Kuppel wird geöffnet.",
+  "d429631b9ac35cc0": "Kuppel wird geschlossen.",
+  "248e725aca8c4af7": "Kuppel wird geparkt.",
+  "45bb63009bf26790": "Kuppel gestoppt.",
+  "6fe16fa048b859d0": "Manuelle Steuerung",
+  "bcc9a4b1c42d2680": "Starten",
+  "426054ed1563e3fa": "Sequenz gestartet.",
+  "64126f56536ebc57": "Sequenz gestoppt.",
+  "5c889536dc3e409a": "Geladen",
+  "644d112397a9d946": "Laden",
+  "7efaebf3e3f0e769": "Sequenz {name} geladen.",
+  "eaec50b0e4f01ce9": "Sequenzen",
+  "04f9db96780ca260": [
+    "Geladen: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "Läuft",
+  "ff0be1536cb028ad": "Noch keine gespeicherten Sequenzen auf dieser Anlage.",
+  "653eaf37ca3c39db": "Ansehen",
+  "187ad26872f1fe96": "Kameraserver wird geprüft…",
+  "69a6f0fab3bb93e8": "Kameraserver läuft",
+  "097c2a4b14163eef": "Kameraserver gestoppt",
+  "37d872a5b3197a9c": "Server stoppen",
+  "e570c6dd0d4da7a6": "Server starten",
+  "9445144e2a24fdea": "Stream der Säulenkamera unterbrochen.",
+  "7174f10fe9aff8bd": "Kamera ist bereit. Tippe auf Ansehen, um den Live-Stream zu öffnen.",
+  "9588023089b8d04c": "Säulenkamera ist offline.",
+  "f41d2f4db3a6fbc9": "Säulenkamera",
+  "cbc007e30176b42c": "Verbindung mit der Montierungskamera wird hergestellt…",
+  "2859992ac8a14f83": "H.264-MSE-Wiedergabe ist in dieser WebView nicht verfügbar.",
+  "135e7a63e027d985": "Keine Teleskop-Anlagen konfiguriert",
+  "00fcddc503053932": "Konfiguriere NINA oder füge einen Remote-Rig-Server auf einer verbundenen Umgebung in den Desktop- oder Web-Einstellungen von T3 Code hinzu.",
+  "f0a34341d5d94945": "Sicher",
+  "c954d9ca4a83ad47": "Unsicher",
+  "9fef50356cbff890": "NINA wird gestartet…",
+  "13174f3dd7d3462a": "NINA starten",
+  "1219a325dd110baf": "Mit Profil",
+  "c2a7ebd81c1538b9": "NINA-Profil wählen",
+  "92bf81f6dfadeaae": "Rig-Status wird gelesen…",
+  "776d772f39863fb8": "Keine Steuerungssoftware auf dieser Anlage konfiguriert.",
+  "2252c202442904ae": [
+    "Läuft: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " geladen · Inaktiv"
+  ],
+  "26ebf66d1cef18d6": "Bereit",
+  "30ee3df47c0ae36b": [
+    "Alle ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " Geräte verbunden"
+  ],
+  "9794795a70fdaab6": "Eine Chat-Sitzung steuert diese Anlage.",
+  "ca1a540911845172": "Profile werden gelesen…",
+  "261631f2cb876c12": "Keine NINA-Profile auf diesem Host gefunden.",
+  "aac2cf45624909da": "observatorium",
+  "a873b94ad8da7fdd": "teleskop",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "rig",
+  "7cd1b6b797ebfb04": "kamera",
+  "84202f4293ed3897": "guiding",
+  "ef9fe2bb313ae093": "sequenz",
+  "44900b60d9795def": "montierung",
+  "4bbf6bbcf35b2e7b": [
+    "Getrennt: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }

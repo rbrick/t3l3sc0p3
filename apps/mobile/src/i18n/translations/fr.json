@@ -5875,5 +5875,210 @@
   "f8cfb0a4af931a49": "Favoris",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests recherchées} other {Recherche de pull requests effectuée {count} fois}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentative de recherche de pull requests} other {{count} tentatives de recherche de pull requests}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
+  "54d080bd28e0a373": "Observatoire",
+  "23c4e395e150a245": "Historique ({count})",
+  "dc142e4f2d2ab02b": "Impossible de charger l’image d’aperçu.",
+  "9684c1071cc5a436": "Image précédente",
+  "5858a4971b15faff": "Image suivante",
+  "373b56631be65f81": "Dernière image",
+  "501480bae243aefd": [
+    "En file (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Chargement de l’aperçu…",
+  "b63109319aba3416": "Autoguidage",
+  "dee2e8216a2fa8a7": [
+    "AD ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Déc ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS total ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "Impossible de joindre l'installation.",
+  "16ebba4c7586722a": "Prendre le contrôle du setup ?",
+  "00f78b712897aac4": "Une session de chat pilote actuellement ce setup.",
+  "b8d263f338dc3f7a": "Déconnecté.",
+  "71382683855f08d9": "Connecté.",
+  "36c20e86fb636fd6": "Monture",
+  "f9620aff574410af": "Parquée",
+  "5813f9c860ab791b": "Suivi actif",
+  "c00ebf1160eb225b": "Déparquer",
+  "d6f507e5c21bd6fa": "Parquer",
+  "7ed2c9f73b7281bc": "Monture déparquée.",
+  "e5a89e0055ad5333": "Monture parquée.",
+  "0f7b09949cd32a3b": "Revenir à l’accueil",
+  "bda6752a8c4e3085": "Retour de la monture à l’origine.",
+  "482dfade044f6284": "Arrêter suivi",
+  "1aadbf6c327b28dd": "Suivre",
+  "fb911ca9cf6098f6": "Suivi arrêté.",
+  "bff01fa46d88e502": "Suivi activé.",
+  "614e5ad58a795fb5": "Arrêter",
+  "1c4eb0adfe3e9f46": "Monture arrêtée.",
+  "5ec965b5187ad2a8": "Caméra d'imagerie",
+  "4148994c1a47f8d6": "En pose",
+  "43e425f6119341a8": "s",
+  "951916cb0158df38": "Gain",
+  "3ed6b263e5d5a07f": "Exposer",
+  "e49d801ee0dbaf1d": "Saisissez une durée positive et un gain entier.",
+  "cfc8898ae0879bae": "Image de {sec}s capturée.",
+  "ae4dac5c83473d1e": "Refroidir",
+  "86265ee4500fe962": "Saisissez une température entre -50°C et 30°C.",
+  "59f23e70a3aa5b5c": "Refroidissement de la caméra à {temp}°C.",
+  "399edee9e959958c": "Réchauffer",
+  "8c615b062a7e18d2": "Réchauffement de la caméra.",
+  "3bab7f40bca98245": "Abandonner",
+  "ba630ecc60318b1b": "Pose annulée.",
+  "603bb297b13ee2e1": "Roue à filtres",
+  "0a105eea2b3bbb17": "Filtre {filter} sélectionné.",
+  "6b2b710e77781fea": "Porte-oculaire",
+  "19091d0016d3574e": "Autofocus",
+  "be4aed38c708233d": "Autofocus démarré.",
+  "0ccebe95bc0ec402": "Annuler AF",
+  "6a889a9f3fa8e423": "Autofocus annulé.",
+  "7f2fd8bcfc4b3c54": "Porte-oculaire arrêté.",
+  "8058650d162880ad": "Saisissez une position de focuser valide.",
+  "c81117c380ef2709": "Déplacement du porte-oculaire vers {position}.",
+  "5dde13db57dc280f": "Focuser déplacé vers {position}.",
+  "cf6f54f1ee8fcef1": "Autoguidage",
+  "7577c36f52744875": "Démarrer guidage",
+  "230448317c2d2ab0": "Guidage démarré.",
+  "c953adbf252db745": "Calibrer",
+  "e0694e2c68b88347": "Calibration du guideur en cours.",
+  "0d57fda2f6c15795": "Guidage arrêté.",
+  "d104dc12c7ce148e": "Panneau à flats",
+  "2ccca8c3fe68a2df": "Allumer",
+  "c10e6caeccaa1c02": "Lumière éteinte",
+  "d9a247da717a859e": "Ouvrir le couvercle",
+  "bee237f407431039": "Ouverture du couvercle.",
+  "36001714cdfb0e52": "Fermer le couvercle",
+  "86ed2b1931002adf": "Fermeture du couvercle.",
+  "35f45c297a00fa8b": "Lumière allumée.",
+  "af5459ff16870d30": "Lumière éteinte.",
+  "94ac6fe9f693bd09": "Régler luminosité",
+  "b6d74f08bb0dc442": "Saisissez une valeur de luminosité valide.",
+  "c5d40c70cac231a8": "Luminosité réglée sur {brightness}.",
+  "2a847ec15fb30c9f": "Coupole",
+  "b2be70822d55f16a": "Ouvert",
+  "d9f568009b53a11b": "Ouverture de la coupole.",
+  "d429631b9ac35cc0": "Fermeture de la coupole.",
+  "248e725aca8c4af7": "Parquage de la coupole.",
+  "45bb63009bf26790": "Coupole arrêtée.",
+  "6fe16fa048b859d0": "Commandes manuelles",
+  "bcc9a4b1c42d2680": "Démarrer",
+  "426054ed1563e3fa": "Séquence démarrée.",
+  "64126f56536ebc57": "Séquence arrêtée.",
+  "5c889536dc3e409a": "Chargée",
+  "644d112397a9d946": "Charger",
+  "7efaebf3e3f0e769": "Séquence {name} chargée.",
+  "eaec50b0e4f01ce9": "Séquences",
+  "04f9db96780ca260": [
+    "Chargée : ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "En cours",
+  "ff0be1536cb028ad": "Aucune séquence enregistrée sur ce setup pour le moment.",
+  "653eaf37ca3c39db": "Regarder",
+  "187ad26872f1fe96": "Vérification du serveur caméra…",
+  "69a6f0fab3bb93e8": "Serveur caméra actif",
+  "097c2a4b14163eef": "Serveur caméra arrêté",
+  "37d872a5b3197a9c": "Arrêter le serveur",
+  "e570c6dd0d4da7a6": "Démarrer le serveur",
+  "9445144e2a24fdea": "Flux de la caméra de pilier interrompu.",
+  "7174f10fe9aff8bd": "Caméra prête. Appuyez sur Regarder pour ouvrir le flux vidéo.",
+  "9588023089b8d04c": "La caméra de pilier est hors ligne.",
+  "f41d2f4db3a6fbc9": "Caméra de pilier",
+  "cbc007e30176b42c": "Connexion à la caméra de la monture…",
+  "2859992ac8a14f83": "La lecture MSE H.264 n’est pas disponible sur cette WebView.",
+  "135e7a63e027d985": "Aucun setup télescope configuré",
+  "00fcddc503053932": "Configurez NINA ou ajoutez un serveur rig distant sur un environnement connecté dans les réglages T3 Code Desktop ou Web.",
+  "f0a34341d5d94945": "Sûr",
+  "c954d9ca4a83ad47": "Dangereux",
+  "9fef50356cbff890": "Démarrage de NINA…",
+  "13174f3dd7d3462a": "Démarrer NINA",
+  "1219a325dd110baf": "Avec profil",
+  "c2a7ebd81c1538b9": "Choisir le profil NINA",
+  "92bf81f6dfadeaae": "Lecture de l'état du télescope…",
+  "776d772f39863fb8": "Aucun logiciel de contrôle configuré sur ce setup.",
+  "2252c202442904ae": [
+    "En cours : ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    "Chargée ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Inactif"
+  ],
+  "26ebf66d1cef18d6": "Inactive",
+  "30ee3df47c0ae36b": [
+    "Les ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " appareils sont connectés"
+  ],
+  "9794795a70fdaab6": "Une session de chat pilote ce setup.",
+  "ca1a540911845172": "Lecture des profils…",
+  "261631f2cb876c12": "Aucun profil NINA trouvé sur cet hôte.",
+  "aac2cf45624909da": "observatoire",
+  "a873b94ad8da7fdd": "télescope",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "rig",
+  "7cd1b6b797ebfb04": "caméra",
+  "84202f4293ed3897": "guidage",
+  "ef9fe2bb313ae093": "séquence",
+  "44900b60d9795def": "monture",
+  "4bbf6bbcf35b2e7b": [
+    "Déconnectés : ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }

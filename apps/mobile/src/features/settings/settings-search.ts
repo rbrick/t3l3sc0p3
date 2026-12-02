@@ -177,6 +177,16 @@ const SETTINGS_SEARCH_TERMS = {
     msg("restart", { $context: "settings search keyword" }),
     msg("manage environments", { $context: "settings search keyword" }),
   ],
+  SettingsObservatory: [
+    msg("observatory", { $context: "settings search keyword" }),
+    msg("telescope", { $context: "settings search keyword" }),
+    msg("nina", { $context: "settings search keyword" }),
+    msg("rig", { $context: "settings search keyword" }),
+    msg("camera", { $context: "settings search keyword" }),
+    msg("guiding", { $context: "settings search keyword" }),
+    msg("sequence", { $context: "settings search keyword" }),
+    msg("mount", { $context: "settings search keyword" }),
+  ],
   SettingsAbout: [
     msg("version", { $context: "settings search keyword" }),
     msg("diagnostics", { $context: "settings search keyword" }),

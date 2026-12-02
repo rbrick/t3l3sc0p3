@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createFmp4Muxer, splitAnnexB, spsDimensions } from "./fmp4";
+import { createFmp4Muxer, splitAnnexB, spsDimensions } from "./fmp4.ts";
 
 class BitWriter {
   readonly bits: number[] = [];

@@ -5881,5 +5881,210 @@
   "f8cfb0a4af931a49": "Favoriter",
   "47d674b1232b75b5": "{count, plural, =1 {Sökte efter pull requests} other {Sökte efter pull requests {count} gånger}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Försökte söka efter pull requests} other {Försökte söka efter pull requests {count} gånger}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}",
+  "54d080bd28e0a373": "Observatorium",
+  "23c4e395e150a245": "Historik ({count})",
+  "dc142e4f2d2ab02b": "Det gick inte att läsa in förhandsgranskningen.",
+  "9684c1071cc5a436": "Föregående bild",
+  "5858a4971b15faff": "Nästa bild",
+  "373b56631be65f81": "Senaste bild",
+  "501480bae243aefd": [
+    "I kö (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Läser in förhandsgranskning…",
+  "b63109319aba3416": "Guidning",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "Total RMS ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "Det gick inte att nå riggen.",
+  "16ebba4c7586722a": "Ta över styrningen av utrustningen?",
+  "00f78b712897aac4": "En chattsession styr för närvarande utrustningen.",
+  "b8d263f338dc3f7a": "Frånkopplad.",
+  "71382683855f08d9": "Ansluten.",
+  "36c20e86fb636fd6": "Montering",
+  "f9620aff574410af": "Parkerad",
+  "5813f9c860ab791b": "Följer",
+  "c00ebf1160eb225b": "Avparkera",
+  "d6f507e5c21bd6fa": "Parkera",
+  "7ed2c9f73b7281bc": "Montering avparkerad.",
+  "e5a89e0055ad5333": "Montering parkerad.",
+  "0f7b09949cd32a3b": "Gå till startsidan",
+  "bda6752a8c4e3085": "Monteringen går till hemposition.",
+  "482dfade044f6284": "Följning av",
+  "1aadbf6c327b28dd": "Följ",
+  "fb911ca9cf6098f6": "Följning stoppad.",
+  "bff01fa46d88e502": "Följning aktiverad.",
+  "614e5ad58a795fb5": "Stoppa",
+  "1c4eb0adfe3e9f46": "Monteringen stoppad.",
+  "5ec965b5187ad2a8": "Huvudkamera",
+  "4148994c1a47f8d6": "Exponerar",
+  "43e425f6119341a8": "s",
+  "951916cb0158df38": "Gain",
+  "3ed6b263e5d5a07f": "Exponera",
+  "e49d801ee0dbaf1d": "Ange en positiv exponeringstid och heltalsgain.",
+  "cfc8898ae0879bae": "Bild {sec}s tagen.",
+  "ae4dac5c83473d1e": "Kyl",
+  "86265ee4500fe962": "Ange en temperatur mellan -50°C och 30°C.",
+  "59f23e70a3aa5b5c": "Kyler kamera till {temp}°C.",
+  "399edee9e959958c": "Värm",
+  "8c615b062a7e18d2": "Värmer kamera.",
+  "3bab7f40bca98245": "Avbryt",
+  "ba630ecc60318b1b": "Exponering avbruten.",
+  "603bb297b13ee2e1": "Filterhjul",
+  "0a105eea2b3bbb17": "Valde filter {filter}.",
+  "6b2b710e77781fea": "Fokuserare",
+  "19091d0016d3574e": "Autofokus",
+  "be4aed38c708233d": "Autofokus startad.",
+  "0ccebe95bc0ec402": "Avbryt AF",
+  "6a889a9f3fa8e423": "Autofokus avbruten.",
+  "7f2fd8bcfc4b3c54": "Fokuserare stoppad.",
+  "8058650d162880ad": "Ange en giltig fokuseringsposition.",
+  "c81117c380ef2709": "Flyttar fokuseraren till {position}.",
+  "5dde13db57dc280f": "Fokuserare flyttad till {position}.",
+  "cf6f54f1ee8fcef1": "Guidare",
+  "7577c36f52744875": "Starta guidning",
+  "230448317c2d2ab0": "Guidning startad.",
+  "c953adbf252db745": "Kalibrera",
+  "e0694e2c68b88347": "Kalibrerar guidaren.",
+  "0d57fda2f6c15795": "Guidning stoppad.",
+  "d104dc12c7ce148e": "Flatpanel",
+  "2ccca8c3fe68a2df": "Tänd ljus",
+  "c10e6caeccaa1c02": "Ljus av",
+  "d9a247da717a859e": "Öppna lock",
+  "bee237f407431039": "Öppnar locket.",
+  "36001714cdfb0e52": "Stäng lock",
+  "86ed2b1931002adf": "Stänger locket.",
+  "35f45c297a00fa8b": "Flatljuset tändes.",
+  "af5459ff16870d30": "Flatljuset släcktes.",
+  "94ac6fe9f693bd09": "Sätt ljusstyrka",
+  "b6d74f08bb0dc442": "Ange ett giltigt ljusstyrkevärde.",
+  "c5d40c70cac231a8": "Ljusstyrka inställd på {brightness}.",
+  "2a847ec15fb30c9f": "Kupol",
+  "b2be70822d55f16a": "Öppen",
+  "d9f568009b53a11b": "Öppnar kupolen.",
+  "d429631b9ac35cc0": "Stänger kupolen.",
+  "248e725aca8c4af7": "Parkerar kupolen.",
+  "45bb63009bf26790": "Kupol stoppad.",
+  "6fe16fa048b859d0": "Manuell styrning",
+  "bcc9a4b1c42d2680": "Starta",
+  "426054ed1563e3fa": "Sekvensen har startats.",
+  "64126f56536ebc57": "Sekvensen har stoppats.",
+  "5c889536dc3e409a": "Inläst",
+  "644d112397a9d946": "Läs in",
+  "7efaebf3e3f0e769": "Läste in sekvens {name}.",
+  "eaec50b0e4f01ce9": "Sekvenser",
+  "04f9db96780ca260": [
+    "Inläst: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "Pågår",
+  "ff0be1536cb028ad": "Inga sparade sekvenser på denna utrustning ännu.",
+  "653eaf37ca3c39db": "Titta",
+  "187ad26872f1fe96": "Kontrollerar kameraserver…",
+  "69a6f0fab3bb93e8": "Kameraserver körs",
+  "097c2a4b14163eef": "Kameraserver stoppad",
+  "37d872a5b3197a9c": "Stoppa server",
+  "e570c6dd0d4da7a6": "Starta server",
+  "9445144e2a24fdea": "Pirkamerans ström avbröts.",
+  "7174f10fe9aff8bd": "Kameran är redo. Tryck på Titta för att öppna liveflödet.",
+  "9588023089b8d04c": "Pirkameran är offline.",
+  "f41d2f4db3a6fbc9": "Pelarkamera",
+  "cbc007e30176b42c": "Ansluter till monteringskameran…",
+  "2859992ac8a14f83": "H.264 MSE-uppspelning är inte tillgänglig i denna WebView.",
+  "135e7a63e027d985": "Inga teleskopriggar konfigurerade",
+  "00fcddc503053932": "Konfigurera NINA eller lägg till en fjärransluten riggserver på en ansluten miljö i T3 Code Desktop eller Webbinställningar.",
+  "f0a34341d5d94945": "Säkert",
+  "c954d9ca4a83ad47": "Osäkert",
+  "9fef50356cbff890": "Startar NINA…",
+  "13174f3dd7d3462a": "Starta NINA",
+  "1219a325dd110baf": "Med profil",
+  "c2a7ebd81c1538b9": "Välj NINA-profil",
+  "92bf81f6dfadeaae": "Läser riggstatus…",
+  "776d772f39863fb8": "Ingen styrprogramvara konfigurerad på denna utrustning.",
+  "2252c202442904ae": [
+    "Kör: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    "Inläst ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Inaktiv"
+  ],
+  "26ebf66d1cef18d6": "Inaktiv",
+  "30ee3df47c0ae36b": [
+    "Alla ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " enheter anslutna"
+  ],
+  "9794795a70fdaab6": "En chattsession styr denna utrustning.",
+  "ca1a540911845172": "Läser profiler…",
+  "261631f2cb876c12": "Inga NINA-profiler hittades på denna värd.",
+  "aac2cf45624909da": "observatorium",
+  "a873b94ad8da7fdd": "teleskop",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "rigg",
+  "7cd1b6b797ebfb04": "kamera",
+  "84202f4293ed3897": "guidning",
+  "ef9fe2bb313ae093": "sekvens",
+  "44900b60d9795def": "montering",
+  "4bbf6bbcf35b2e7b": [
+    "Frånkopplad: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }

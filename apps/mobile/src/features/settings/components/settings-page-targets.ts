@@ -23,6 +23,7 @@ export const SETTINGS_PAGE_TARGETS = [
   "SettingsProjectGrouping",
   "SettingsClientStorage",
   "SettingsDiagnostics",
+  "SettingsObservatory",
   "SettingsOpenSourceLicenses",
   "SettingsUsage",
 ] as const;

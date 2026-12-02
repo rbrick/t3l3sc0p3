@@ -5883,5 +5883,210 @@
   "f8cfb0a4af931a49": "Ulubione",
   "47d674b1232b75b5": "{count, plural, =1 {Wyszukano pull requesty} other {Wyszukano pull requesty {count} razy}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Podjęto próbę wyszukania pull requestów} few {Podjęto {count} próby wyszukania pull requestów} other {Podjęto {count} prób wyszukania pull requestów}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
+  "54d080bd28e0a373": "Obserwatorium",
+  "23c4e395e150a245": "Historia ({count})",
+  "dc142e4f2d2ab02b": "Nie udało się wczytać podglądu.",
+  "9684c1071cc5a436": "Poprzedni obraz",
+  "5858a4971b15faff": "Następny obraz",
+  "373b56631be65f81": "Najnowszy obraz",
+  "501480bae243aefd": [
+    "W kolejce (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Ładowanie podglądu…",
+  "b63109319aba3416": "Prowadzenie",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "Całkowite RMS ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "Nie udało się połączyć z zestawem.",
+  "16ebba4c7586722a": "Przejąć kontrolę nad zestawem?",
+  "00f78b712897aac4": "Sesja czatu obecnie steruje tym zestawem.",
+  "b8d263f338dc3f7a": "Rozłączono.",
+  "71382683855f08d9": "Połączono.",
+  "36c20e86fb636fd6": "Montaż",
+  "f9620aff574410af": "Zaparkowany",
+  "5813f9c860ab791b": "Śledzenie",
+  "c00ebf1160eb225b": "Odparkuj",
+  "d6f507e5c21bd6fa": "Zaparkuj",
+  "7ed2c9f73b7281bc": "Montaż odparkowany.",
+  "e5a89e0055ad5333": "Montaż zaparkowany.",
+  "0f7b09949cd32a3b": "Wróć na stronę główną",
+  "bda6752a8c4e3085": "Montaż wraca do pozycji bazowej.",
+  "482dfade044f6284": "Wyłącz śledzenie",
+  "1aadbf6c327b28dd": "Śledź",
+  "fb911ca9cf6098f6": "Śledzenie zatrzymane.",
+  "bff01fa46d88e502": "Śledzenie włączone.",
+  "614e5ad58a795fb5": "Zatrzymaj",
+  "1c4eb0adfe3e9f46": "Montaż zatrzymany.",
+  "5ec965b5187ad2a8": "Kamera główna",
+  "4148994c1a47f8d6": "Ekspozycja",
+  "43e425f6119341a8": "sek.",
+  "951916cb0158df38": "Gain",
+  "3ed6b263e5d5a07f": "Naświetlaj",
+  "e49d801ee0dbaf1d": "Wprowadź dodatni czas ekspozycji i całkowity gain.",
+  "cfc8898ae0879bae": "Zrobiono klatkę {sec}s.",
+  "ae4dac5c83473d1e": "Schłodź",
+  "86265ee4500fe962": "Wpisz temperaturę od -50°C do 30°C.",
+  "59f23e70a3aa5b5c": "Chłodzenie kamery do {temp}°C.",
+  "399edee9e959958c": "Ogrzej",
+  "8c615b062a7e18d2": "Ogrzewanie kamery.",
+  "3bab7f40bca98245": "Przerwij",
+  "ba630ecc60318b1b": "Przerwano ekspozycję.",
+  "603bb297b13ee2e1": "Koło filtrowe",
+  "0a105eea2b3bbb17": "Wybrano filtr {filter}.",
+  "6b2b710e77781fea": "Wyciąg okularowy",
+  "19091d0016d3574e": "Autofokus",
+  "be4aed38c708233d": "Rozpoczęto autofokus.",
+  "0ccebe95bc0ec402": "Anuluj AF",
+  "6a889a9f3fa8e423": "Anulowano autofokus.",
+  "7f2fd8bcfc4b3c54": "Zatrzymano wyciąg.",
+  "8058650d162880ad": "Wprowadź poprawną pozycję wyciągu.",
+  "c81117c380ef2709": "Przesuwanie wyciągu do {position}.",
+  "5dde13db57dc280f": "Przesunięto wyciąg do {position}.",
+  "cf6f54f1ee8fcef1": "Guider",
+  "7577c36f52744875": "Włącz guiding",
+  "230448317c2d2ab0": "Uruchomiono guiding.",
+  "c953adbf252db745": "Kalibruj",
+  "e0694e2c68b88347": "Kalibrowanie guidera.",
+  "0d57fda2f6c15795": "Zatrzymano guiding.",
+  "d104dc12c7ce148e": "Panel flat",
+  "2ccca8c3fe68a2df": "Włącz światło",
+  "c10e6caeccaa1c02": "Światło wyłączone",
+  "d9a247da717a859e": "Otwórz pokrywę",
+  "bee237f407431039": "Otwieranie pokrywy panelu.",
+  "36001714cdfb0e52": "Zamknij pokrywę",
+  "86ed2b1931002adf": "Zamykanie pokrywy panelu.",
+  "35f45c297a00fa8b": "Włączono światło panelu.",
+  "af5459ff16870d30": "Wyłączono światło panelu.",
+  "94ac6fe9f693bd09": "Ustaw jasność",
+  "b6d74f08bb0dc442": "Wprowadź poprawną wartość jasności.",
+  "c5d40c70cac231a8": "Jasność ustawiona na {brightness}.",
+  "2a847ec15fb30c9f": "Kopuła",
+  "b2be70822d55f16a": "Otwarta",
+  "d9f568009b53a11b": "Otwieranie kopuły.",
+  "d429631b9ac35cc0": "Zamykanie kopuły.",
+  "248e725aca8c4af7": "Parkowanie kopuły.",
+  "45bb63009bf26790": "Kopuła zatrzymana.",
+  "6fe16fa048b859d0": "Sterowanie ręczne",
+  "bcc9a4b1c42d2680": "Uruchom",
+  "426054ed1563e3fa": "Sekwencja uruchomiona.",
+  "64126f56536ebc57": "Sekwencja zatrzymana.",
+  "5c889536dc3e409a": "Załadowana",
+  "644d112397a9d946": "Załaduj",
+  "7efaebf3e3f0e769": "Załadowano sekwencję {name}.",
+  "eaec50b0e4f01ce9": "Sekwencje",
+  "04f9db96780ca260": [
+    "Załadowano: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "Trwa",
+  "ff0be1536cb028ad": "Brak zapisanych sekwencji na tym zestawie.",
+  "653eaf37ca3c39db": "Oglądaj",
+  "187ad26872f1fe96": "Sprawdzanie serwera kamery…",
+  "69a6f0fab3bb93e8": "Serwer kamery uruchomiony",
+  "097c2a4b14163eef": "Serwer kamery zatrzymany",
+  "37d872a5b3197a9c": "Zatrzymaj serwer",
+  "e570c6dd0d4da7a6": "Uruchom serwer",
+  "9445144e2a24fdea": "Strumień kamery kolumny przerwany.",
+  "7174f10fe9aff8bd": "Kamera gotowa. Dotknij Oglądaj, aby otworzyć transmisję na żywo.",
+  "9588023089b8d04c": "Kamera kolumny jest offline.",
+  "f41d2f4db3a6fbc9": "Kamera montażu",
+  "cbc007e30176b42c": "Łączenie z kamerą montażu…",
+  "2859992ac8a14f83": "Odtwarzanie H.264 MSE jest niedostępne w tym widoku WebView.",
+  "135e7a63e027d985": "Brak skonfigurowanych zestawów teleskopowych",
+  "00fcddc503053932": "Skonfiguruj NINA lub dodaj zdalny serwer zestawu na połączonym środowisku w ustawieniach T3 Code Desktop lub Web.",
+  "f0a34341d5d94945": "Bezpiecznie",
+  "c954d9ca4a83ad47": "Niebezpiecznie",
+  "9fef50356cbff890": "Uruchamianie NINA…",
+  "13174f3dd7d3462a": "Uruchom NINA",
+  "1219a325dd110baf": "Z profilem",
+  "c2a7ebd81c1538b9": "Wybierz profil NINA",
+  "92bf81f6dfadeaae": "Odczytywanie stanu zestawu…",
+  "776d772f39863fb8": "Na tym zestawie nie skonfigurowano oprogramowania sterującego.",
+  "2252c202442904ae": [
+    "Trwa: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    "Załadowana ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Bezczynne"
+  ],
+  "26ebf66d1cef18d6": "Bezczynny",
+  "30ee3df47c0ae36b": [
+    "Wszystkie urządzenia połączone (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9794795a70fdaab6": "Sesja czatu steruje tym zestawem.",
+  "ca1a540911845172": "Odczytywanie profili…",
+  "261631f2cb876c12": "Nie znaleziono profili NINA na tym hoście.",
+  "aac2cf45624909da": "obserwatorium",
+  "a873b94ad8da7fdd": "teleskop",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "zestaw",
+  "7cd1b6b797ebfb04": "kamera",
+  "84202f4293ed3897": "guiding",
+  "ef9fe2bb313ae093": "sekwencja",
+  "44900b60d9795def": "montaż",
+  "4bbf6bbcf35b2e7b": [
+    "Rozłączone: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }

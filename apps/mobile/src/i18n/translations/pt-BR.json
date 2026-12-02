@@ -5875,5 +5875,210 @@
   "f8cfb0a4af931a49": "Favoritos",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests buscados} other {Pull requests buscados {count} vezes}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentou buscar pull requests} other {Tentou buscar pull requests {count} vezes}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Pull requests buscados} failed {Falha ao buscar pull requests} declined {Busca de pull requests recusada} stopped {Busca de pull requests interrompida} other {Buscando pull requests}}",
+  "54d080bd28e0a373": "Observatório",
+  "23c4e395e150a245": "Histórico ({count})",
+  "dc142e4f2d2ab02b": "Não foi possível carregar a imagem de pré-visualização.",
+  "9684c1071cc5a436": "Imagem anterior",
+  "5858a4971b15faff": "Próxima imagem",
+  "373b56631be65f81": "Última imagem",
+  "501480bae243aefd": [
+    "Na fila (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Carregando pré-visualização…",
+  "b63109319aba3416": "Guiagem",
+  "dee2e8216a2fa8a7": [
+    "AR ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "RMS total ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "Não foi possível acessar o equipamento.",
+  "16ebba4c7586722a": "Assumir o controle do equipamento?",
+  "00f78b712897aac4": "Uma sessão de chat está controlando este equipamento.",
+  "b8d263f338dc3f7a": "Desconectado.",
+  "71382683855f08d9": "Conectado.",
+  "36c20e86fb636fd6": "Montagem",
+  "f9620aff574410af": "Estacionada",
+  "5813f9c860ab791b": "Rastreando",
+  "c00ebf1160eb225b": "Desestacionar",
+  "d6f507e5c21bd6fa": "Estacionar",
+  "7ed2c9f73b7281bc": "Montagem desestacionada.",
+  "e5a89e0055ad5333": "Montagem estacionada.",
+  "0f7b09949cd32a3b": "Ir para o início",
+  "bda6752a8c4e3085": "Levando a montagem para início.",
+  "482dfade044f6284": "Desligar rastreio",
+  "1aadbf6c327b28dd": "Rastrear",
+  "fb911ca9cf6098f6": "Rastreamento interrompido.",
+  "bff01fa46d88e502": "Rastreamento ativado.",
+  "614e5ad58a795fb5": "Parar",
+  "1c4eb0adfe3e9f46": "Montagem parada.",
+  "5ec965b5187ad2a8": "Câmera principal",
+  "4148994c1a47f8d6": "Expondo",
+  "43e425f6119341a8": "s",
+  "951916cb0158df38": "Ganho",
+  "3ed6b263e5d5a07f": "Expor",
+  "e49d801ee0dbaf1d": "Informe uma exposição positiva e ganho inteiro.",
+  "cfc8898ae0879bae": "Quadro de {sec}s capturado.",
+  "ae4dac5c83473d1e": "Resfriar",
+  "86265ee4500fe962": "Informe uma temperatura entre -50°C e 30°C.",
+  "59f23e70a3aa5b5c": "Resfriando câmera para {temp}°C.",
+  "399edee9e959958c": "Aquecer",
+  "8c615b062a7e18d2": "Aquecendo câmera.",
+  "3bab7f40bca98245": "Abortar",
+  "ba630ecc60318b1b": "Exposição abortada.",
+  "603bb297b13ee2e1": "Roda de filtros",
+  "0a105eea2b3bbb17": "Filtro {filter} selecionado.",
+  "6b2b710e77781fea": "Focalizador",
+  "19091d0016d3574e": "Autofoco",
+  "be4aed38c708233d": "Autofoco iniciado.",
+  "0ccebe95bc0ec402": "Cancelar AF",
+  "6a889a9f3fa8e423": "Autofoco cancelado.",
+  "7f2fd8bcfc4b3c54": "Focalizador parado.",
+  "8058650d162880ad": "Informe uma posição válida do focalizador.",
+  "c81117c380ef2709": "Movendo focalizador para {position}.",
+  "5dde13db57dc280f": "Focalizador movido para {position}.",
+  "cf6f54f1ee8fcef1": "Guiagem",
+  "7577c36f52744875": "Iniciar guiagem",
+  "230448317c2d2ab0": "Guiagem iniciada.",
+  "c953adbf252db745": "Calibrar",
+  "e0694e2c68b88347": "Calibrando guiador.",
+  "0d57fda2f6c15795": "Guiagem parada.",
+  "d104dc12c7ce148e": "Painel de flat",
+  "2ccca8c3fe68a2df": "Ligar luz",
+  "c10e6caeccaa1c02": "Luz desligada",
+  "d9a247da717a859e": "Abrir tampa",
+  "bee237f407431039": "Abrindo tampa do painel.",
+  "36001714cdfb0e52": "Fechar tampa",
+  "86ed2b1931002adf": "Fechando tampa do painel.",
+  "35f45c297a00fa8b": "Luz do painel ligada.",
+  "af5459ff16870d30": "Luz do painel desligada.",
+  "94ac6fe9f693bd09": "Definir brilho",
+  "b6d74f08bb0dc442": "Informe um valor de brilho válido.",
+  "c5d40c70cac231a8": "Brilho definido para {brightness}.",
+  "2a847ec15fb30c9f": "Cúpula",
+  "b2be70822d55f16a": "Aberta",
+  "d9f568009b53a11b": "Abrindo cúpula.",
+  "d429631b9ac35cc0": "Fechando cúpula.",
+  "248e725aca8c4af7": "Estacionando cúpula.",
+  "45bb63009bf26790": "Cúpula parada.",
+  "6fe16fa048b859d0": "Controles manuais",
+  "bcc9a4b1c42d2680": "Iniciar",
+  "426054ed1563e3fa": "Sequência iniciada.",
+  "64126f56536ebc57": "Sequência interrompida.",
+  "5c889536dc3e409a": "Carregada",
+  "644d112397a9d946": "Carregar",
+  "7efaebf3e3f0e769": "Sequência {name} carregada.",
+  "eaec50b0e4f01ce9": "Sequências",
+  "04f9db96780ca260": [
+    "Carregada: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "Em andamento",
+  "ff0be1536cb028ad": "Ainda não há sequências salvas neste equipamento.",
+  "653eaf37ca3c39db": "Assistir",
+  "187ad26872f1fe96": "Verificando servidor da câmera…",
+  "69a6f0fab3bb93e8": "Servidor da câmera em execução",
+  "097c2a4b14163eef": "Servidor da câmera parado",
+  "37d872a5b3197a9c": "Parar servidor",
+  "e570c6dd0d4da7a6": "Iniciar servidor",
+  "9445144e2a24fdea": "Transmissão da câmera do pilar interrompida.",
+  "7174f10fe9aff8bd": "Câmera pronta. Toque em Assistir para abrir o vídeo ao vivo.",
+  "9588023089b8d04c": "A câmera do pilar está offline.",
+  "f41d2f4db3a6fbc9": "Câmera do pilar",
+  "cbc007e30176b42c": "Conectando à câmera da montagem…",
+  "2859992ac8a14f83": "A reprodução H.264 MSE não está disponível nesta WebView.",
+  "135e7a63e027d985": "Nenhum equipamento de telescópio configurado",
+  "00fcddc503053932": "Configure o NINA ou adicione um servidor remoto em um ambiente conectado nas Configurações do T3 Code Desktop ou Web.",
+  "f0a34341d5d94945": "Seguro",
+  "c954d9ca4a83ad47": "Inseguro",
+  "9fef50356cbff890": "Iniciando o NINA…",
+  "13174f3dd7d3462a": "Iniciar o NINA",
+  "1219a325dd110baf": "Com perfil",
+  "c2a7ebd81c1538b9": "Escolher perfil do NINA",
+  "92bf81f6dfadeaae": "Lendo status do equipamento…",
+  "776d772f39863fb8": "Nenhum software de controle configurado neste equipamento.",
+  "2252c202442904ae": [
+    "Em andamento: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    "Carregada ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Ocioso"
+  ],
+  "26ebf66d1cef18d6": "Ociosa",
+  "30ee3df47c0ae36b": [
+    "Todos os ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " dispositivos conectados"
+  ],
+  "9794795a70fdaab6": "Uma sessão de chat controla este equipamento.",
+  "ca1a540911845172": "Lendo perfis…",
+  "261631f2cb876c12": "Nenhum perfil NINA encontrado neste host.",
+  "aac2cf45624909da": "observatório",
+  "a873b94ad8da7fdd": "telescópio",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "rig",
+  "7cd1b6b797ebfb04": "câmera",
+  "84202f4293ed3897": "guiagem",
+  "ef9fe2bb313ae093": "sequência",
+  "44900b60d9795def": "montagem",
+  "4bbf6bbcf35b2e7b": [
+    "Desconectados: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }

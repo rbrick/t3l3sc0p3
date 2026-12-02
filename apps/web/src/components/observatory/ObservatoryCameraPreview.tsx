@@ -8,7 +8,7 @@ import { T } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
-import { createFmp4Muxer, type Fmp4Output } from "./fmp4";
+import { createFmp4Muxer, type Fmp4Output } from "@t3tools/client-runtime/observatory/fmp4";
 
 type CameraState = "connecting" | "streaming" | "unsupported" | "error";
 

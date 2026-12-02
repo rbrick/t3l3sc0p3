@@ -5883,5 +5883,210 @@
   "f8cfb0a4af931a49": "Favorites",
   "47d674b1232b75b5": "{count, plural, =1 {Searched pull requests} other {Searched pull requests {count} times}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tried to search pull requests} other {Tried to search pull requests {count} times}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
+  "54d080bd28e0a373": "Observatory",
+  "23c4e395e150a245": "History ({count})",
+  "dc142e4f2d2ab02b": "Could not load preview image.",
+  "9684c1071cc5a436": "Previous image",
+  "5858a4971b15faff": "Next image",
+  "373b56631be65f81": "Latest image",
+  "501480bae243aefd": [
+    "Queued (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")"
+  ],
+  "b725c61c6d7808ab": "Loading preview…",
+  "b63109319aba3416": "Guiding",
+  "dee2e8216a2fa8a7": [
+    "RA ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "45de248841edb420": [
+    "Dec ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "a19a46c95dbd4655": [
+    "Total RMS ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "″"
+  ],
+  "8f36bc755e61582c": "The rig could not be reached.",
+  "16ebba4c7586722a": "Take over rig control?",
+  "00f78b712897aac4": "A chat session is currently driving this rig.",
+  "b8d263f338dc3f7a": "Disconnected.",
+  "71382683855f08d9": "Connected.",
+  "36c20e86fb636fd6": "Mount",
+  "f9620aff574410af": "Parked",
+  "5813f9c860ab791b": "Tracking",
+  "c00ebf1160eb225b": "Unpark",
+  "d6f507e5c21bd6fa": "Park",
+  "7ed2c9f73b7281bc": "Mount unparked.",
+  "e5a89e0055ad5333": "Mount parked.",
+  "0f7b09949cd32a3b": "Go home",
+  "bda6752a8c4e3085": "Homing mount.",
+  "482dfade044f6284": "Tracking off",
+  "1aadbf6c327b28dd": "Track",
+  "fb911ca9cf6098f6": "Tracking stopped.",
+  "bff01fa46d88e502": "Tracking enabled.",
+  "614e5ad58a795fb5": "Stop",
+  "1c4eb0adfe3e9f46": "Mount stopped.",
+  "5ec965b5187ad2a8": "Imaging camera",
+  "4148994c1a47f8d6": "Exposing",
+  "43e425f6119341a8": "Sec",
+  "951916cb0158df38": "Gain",
+  "3ed6b263e5d5a07f": "Expose",
+  "e49d801ee0dbaf1d": "Enter a positive exposure and integer gain.",
+  "cfc8898ae0879bae": "Captured {sec}s frame.",
+  "ae4dac5c83473d1e": "Cool",
+  "86265ee4500fe962": "Enter a temperature between -50°C and 30°C.",
+  "59f23e70a3aa5b5c": "Cooling camera to {temp}°C.",
+  "399edee9e959958c": "Warm",
+  "8c615b062a7e18d2": "Warming camera.",
+  "3bab7f40bca98245": "Abort",
+  "ba630ecc60318b1b": "Exposure aborted.",
+  "603bb297b13ee2e1": "Filter wheel",
+  "0a105eea2b3bbb17": "Selected filter {filter}.",
+  "6b2b710e77781fea": "Focuser",
+  "19091d0016d3574e": "Autofocus",
+  "be4aed38c708233d": "Autofocus started.",
+  "0ccebe95bc0ec402": "Cancel AF",
+  "6a889a9f3fa8e423": "Autofocus canceled.",
+  "7f2fd8bcfc4b3c54": "Focuser stopped.",
+  "8058650d162880ad": "Enter a valid focuser step position.",
+  "c81117c380ef2709": "Moving focuser to {position}.",
+  "5dde13db57dc280f": "Moved focuser to {position}.",
+  "cf6f54f1ee8fcef1": "Guider",
+  "7577c36f52744875": "Start guiding",
+  "230448317c2d2ab0": "Guiding started.",
+  "c953adbf252db745": "Calibrate",
+  "e0694e2c68b88347": "Guider calibrating.",
+  "0d57fda2f6c15795": "Guiding stopped.",
+  "d104dc12c7ce148e": "Flat panel",
+  "2ccca8c3fe68a2df": "Light on",
+  "c10e6caeccaa1c02": "Light off",
+  "d9a247da717a859e": "Open cover",
+  "bee237f407431039": "Opening flat cover.",
+  "36001714cdfb0e52": "Close cover",
+  "86ed2b1931002adf": "Closing flat cover.",
+  "35f45c297a00fa8b": "Flat light on.",
+  "af5459ff16870d30": "Flat light off.",
+  "94ac6fe9f693bd09": "Set brightness",
+  "b6d74f08bb0dc442": "Enter a valid brightness value.",
+  "c5d40c70cac231a8": "Brightness set to {brightness}.",
+  "2a847ec15fb30c9f": "Dome",
+  "b2be70822d55f16a": "Open",
+  "d9f568009b53a11b": "Opening dome.",
+  "d429631b9ac35cc0": "Closing dome.",
+  "248e725aca8c4af7": "Parking dome.",
+  "45bb63009bf26790": "Dome stopped.",
+  "6fe16fa048b859d0": "Manual controls",
+  "bcc9a4b1c42d2680": "Start",
+  "426054ed1563e3fa": "Sequence started.",
+  "64126f56536ebc57": "Sequence stopped.",
+  "5c889536dc3e409a": "Loaded",
+  "644d112397a9d946": "Load",
+  "7efaebf3e3f0e769": "Loaded sequence {name}.",
+  "eaec50b0e4f01ce9": "Sequences",
+  "04f9db96780ca260": [
+    "Loaded: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "622a159ad0eabdcb": "Running",
+  "ff0be1536cb028ad": "No saved sequences on this rig yet.",
+  "653eaf37ca3c39db": "Watch",
+  "187ad26872f1fe96": "Checking camera server…",
+  "69a6f0fab3bb93e8": "Camera server running",
+  "097c2a4b14163eef": "Camera server stopped",
+  "37d872a5b3197a9c": "Stop server",
+  "e570c6dd0d4da7a6": "Start server",
+  "9445144e2a24fdea": "Pier camera stream interrupted.",
+  "7174f10fe9aff8bd": "Camera is ready. Tap Watch to open the live video feed.",
+  "9588023089b8d04c": "Pier camera is offline.",
+  "f41d2f4db3a6fbc9": "Pier camera",
+  "cbc007e30176b42c": "Connecting to pier camera…",
+  "2859992ac8a14f83": "H.264 MSE playback is unavailable on this WebView.",
+  "135e7a63e027d985": "No telescope rigs configured",
+  "00fcddc503053932": "Configure NINA or add a remote rig server on one of your connected environments in T3 Code Desktop or Web Settings.",
+  "f0a34341d5d94945": "Safe",
+  "c954d9ca4a83ad47": "Unsafe",
+  "9fef50356cbff890": "Starting NINA…",
+  "13174f3dd7d3462a": "Start NINA",
+  "1219a325dd110baf": "With profile",
+  "c2a7ebd81c1538b9": "Choose NINA profile",
+  "92bf81f6dfadeaae": "Reading rig status…",
+  "776d772f39863fb8": "No observatory control software is configured on this rig.",
+  "2252c202442904ae": [
+    "Running ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "1fe9acaef35af3f3": [
+    "Loaded ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Idle"
+  ],
+  "26ebf66d1cef18d6": "Idle",
+  "30ee3df47c0ae36b": [
+    "All ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " devices connected"
+  ],
+  "9794795a70fdaab6": "A chat session is driving this rig.",
+  "ca1a540911845172": "Reading profiles…",
+  "261631f2cb876c12": "No NINA profiles found on this host.",
+  "aac2cf45624909da": "observatory",
+  "a873b94ad8da7fdd": "telescope",
+  "ee6c4263397f1a41": "nina",
+  "266daf3b42e28f9d": "rig",
+  "7cd1b6b797ebfb04": "camera",
+  "84202f4293ed3897": "guiding",
+  "ef9fe2bb313ae093": "sequence",
+  "44900b60d9795def": "mount",
+  "4bbf6bbcf35b2e7b": [
+    "Disconnected: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ]
 }
