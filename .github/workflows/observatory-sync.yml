@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -27,8 +28,6 @@ jobs:
         with:
           ref: observatory
           fetch-depth: 0
-          # A push made with the default token would not start the release workflow.
-          token: ${{ secrets.SYNC_PUSH_TOKEN || github.token }}
 
       - name: Fetch upstream
         id: upstream
@@ -82,11 +81,15 @@ jobs:
       - name: Push to observatory
         if: steps.merge.outputs.status == '0' && steps.check.outcome == 'success'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ! git diff --quiet; then
             git commit -am "chore(observatory): refresh lockfile and budget after upstream sync"
           fi
           git push origin HEAD:observatory
+          # A push with the built-in token starts no workflows, but it may dispatch one.
+          gh workflow run observatory-release.yml --ref observatory
 
       - name: Open a pull request for a person
         if: always() && steps.upstream.outputs.behind != '0' && (steps.merge.outputs.status != '0' || steps.check.outcome == 'failure')
