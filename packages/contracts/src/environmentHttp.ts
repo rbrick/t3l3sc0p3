@@ -72,15 +72,7 @@ import {
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
-import {
-  ObservatoryCameraServerStatus,
-  ObservatoryEquipmentCommand,
-  ObservatoryGuiding,
-  ObservatoryImageResult,
-  ObservatoryCameraServerAction,
-  ObservatorySequenceCommand,
-  ObservatoryStatus,
-} from "./observatory.ts";
+import { makeObservatoryHttpApi } from "./observatoryHttp.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -107,7 +99,7 @@ import {
   RelayLinkProofRequest,
 } from "./relay.ts";
 
-const OptionalBearerHeaders = Schema.Struct({
+export const OptionalBearerHeaders = Schema.Struct({
   authorization: Schema.optionalKey(Schema.String),
   dpop: Schema.optionalKey(Schema.String),
 });
@@ -860,142 +852,16 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
   }).middleware(EnvironmentAuthenticatedAuth),
 ) {}
 
-class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
-  .add(
-    HttpApiEndpoint.post("cameraServer", "/api/observatory/camera-server", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      payload: Schema.Struct({ action: ObservatoryCameraServerAction }),
-      success: ObservatoryCameraServerStatus,
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("guiding", "/api/observatory/guiding", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      success: Schema.Struct({ guiding: Schema.optionalKey(ObservatoryGuiding) }),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("status", "/api/observatory/status", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      success: ObservatoryStatus,
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("detect", "/api/observatory/detect", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ provider: Schema.Literal("nina") }),
-      success: Schema.Struct({ paths: Schema.Array(Schema.String) }),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("profiles", "/api/observatory/profiles", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      success: Schema.Struct({
-        profiles: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
-      }),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("target", "/api/observatory/target", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({
-        name: Schema.String,
-        instance: Schema.optionalKey(Schema.String),
-      }),
-      success: Schema.Struct({ name: Schema.String, raDeg: Schema.Number, decDeg: Schema.Number }),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.get("image", "/api/observatory/image", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({
-        index: Schema.NumberFromString.check(Schema.isInt()),
-        retry: Schema.optionalKey(Schema.Literal("1")),
-        instance: Schema.optionalKey(Schema.String),
-      }),
-      success: ObservatoryImageResult,
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.post("sequence", "/api/observatory/sequence", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      payload: ObservatorySequenceCommand,
-      success: Schema.Union([
-        Schema.Struct({ ok: Schema.Literal(true) }),
-        Schema.Struct({ ok: Schema.Literal(false), detail: Schema.String }),
-      ]),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  )
-  .add(
-    HttpApiEndpoint.post("equipment", "/api/observatory/equipment", {
-      headers: OptionalBearerHeaders,
-      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
-      payload: ObservatoryEquipmentCommand,
-      success: Schema.Union([
-        Schema.Struct({ ok: Schema.Literal(true), message: Schema.optionalKey(Schema.String) }),
-        Schema.Struct({ ok: Schema.Literal(false), detail: Schema.String }),
-      ]),
-      error: [
-        EnvironmentAuthInvalidError,
-        EnvironmentScopeRequiredError,
-        EnvironmentRequestInvalidError,
-        EnvironmentInternalError,
-      ],
-    }).middleware(EnvironmentAuthenticatedAuth),
-  ) {}
+class EnvironmentObservatoryHttpApi extends makeObservatoryHttpApi({
+  headers: OptionalBearerHeaders,
+  error: [
+    EnvironmentAuthInvalidError,
+    EnvironmentScopeRequiredError,
+    EnvironmentRequestInvalidError,
+    EnvironmentInternalError,
+  ],
+  auth: EnvironmentAuthenticatedAuth,
+}) {}
 
 export class EnvironmentVoiceBodyLimit extends HttpApiMiddleware.Service<EnvironmentVoiceBodyLimit>()(
   "EnvironmentVoiceBodyLimit",
