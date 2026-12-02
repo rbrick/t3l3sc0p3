@@ -66,7 +66,6 @@ import {
   ArrowLeftIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
-  TelescopeIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
@@ -284,7 +283,7 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/UseInAnotherAppDialog";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { peekObservatoryStatus, resolveEnvironmentRigs } from "../state/observatoryStatus";
+import { useObservatoryCommandItems } from "./observatory/useObservatoryCommandItems";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
 import { Button } from "./ui/button";
@@ -553,9 +552,9 @@ function OpenCommandPaletteDialog(props: {
         ? scopeThreadRef(activeThread.environmentId, activeThread.id)
         : null;
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(referenceThreadRef);
+  const observatoryCommandItems = useObservatoryCommandItems();
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
-  const serverConfigs = useServerConfigs();
-  const activeThreadServerConfig = serverConfigs.get(
+  const activeThreadServerConfig = useServerConfigs().get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
   const canShareActiveThreadWithGuest = useAtomValue(
@@ -1659,16 +1658,7 @@ function OpenCommandPaletteDialog(props: {
         useRightPanelStore.getState().open(threadRef, "pull-requests");
       },
     });
-    actionItems.push({
-      kind: "action",
-      value: "action:open-telescope-panel",
-      searchTerms: ["telescope", "observatory", "rig", "panel", "nina", "camera", "sequence"],
-      title: gt`Open telescope panel`,
-      icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        useRightPanelStore.getState().open(threadRef, "telescope");
-      },
-    });
+    actionItems.push(...observatoryCommandItems.threadItems(threadRef));
   }
 
   if (activeThread !== null && canShareActiveThreadWithGuest) {
@@ -1901,50 +1891,7 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  actionItems.push({
-    kind: "action",
-    value: "action:observatory",
-    searchTerms: ["observatory", "telescope", "rig", "rigs", "nina", "astro", "sky", "imaging"],
-    title: gt`Open observatory`,
-    icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({ to: "/observatory" });
-    },
-  });
-
-  for (const [environmentId, config] of serverConfigs) {
-    const envLabel = environmentLabelById.get(environmentId) ?? config.environment.label;
-    for (const rig of resolveEnvironmentRigs(
-      environmentId,
-      envLabel,
-      config.settings.observatory,
-    )) {
-      actionItems.push({
-        kind: "action",
-        value: `action:observatory-rig:${rig.key}`,
-        searchTerms: ["go to rig", "rig", "telescope", "observatory", rig.label],
-        title: gt`Go to rig: ${{ rig: rig.label }}`,
-        icon: <TelescopeIcon className={ITEM_ICON_CLASS} />,
-        run: async () => {
-          const controllerThreadId = peekObservatoryStatus(
-            environmentId,
-            rig.instanceId,
-          )?.controllerThreadId;
-          if (controllerThreadId !== undefined) {
-            useRightPanelStore
-              .getState()
-              .open(scopeThreadRef(environmentId, controllerThreadId), "telescope");
-            await navigate({
-              to: "/$environmentId/$threadId",
-              params: { environmentId, threadId: controllerThreadId },
-            });
-            return;
-          }
-          await navigate({ to: "/observatory" });
-        },
-      });
-    }
-  }
+  actionItems.push(...observatoryCommandItems.globalItems);
 
   actionItems.push({
     kind: "action",
