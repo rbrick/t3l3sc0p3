@@ -163,3 +163,27 @@ describe("observatory MCP takeover", () => {
       }),
   );
 });
+
+describe("observatory MCP framing", () => {
+  it.effect("returns a t3-frame block the chat renders as a framing card", () =>
+    Effect.gen(function* () {
+      const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+      const framed = yield* callAs(controller, threadA, "t3_observatory_frame", {
+        target: "Horsehead Nebula",
+        raDeg: 85.25,
+        decDeg: -2.46,
+      });
+      expect(framed?.isFailure).toBe(false);
+      const { block } = framed!.result as { block: string };
+      expect(block.startsWith("```t3-frame\n")).toBe(true);
+      expect(JSON.parse(block.split("\n")[1]!)).toEqual({
+        target: "Horsehead Nebula",
+        raDeg: 85.25,
+        decDeg: -2.46,
+        positionAngleDeg: 0,
+      });
+      // Framing reads only; it never claims the rig.
+      expect(yield* Ref.get(controller)).toBeUndefined();
+    }),
+  );
+});

@@ -168,6 +168,16 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
+  t3_observatory_frame: McpToolAccess.reads(({ target, raDeg, decDeg, positionAngleDeg }) =>
+    Effect.succeed({
+      block: [
+        "```t3-frame",
+        JSON.stringify({ target, raDeg, decDeg, positionAngleDeg: positionAngleDeg ?? 0 }),
+        "```",
+      ].join("\n"),
+    }),
+  ),
+
   t3_observatory_sequence_read: McpToolAccess.reads(() =>
     withDriver((driver) => driver.readSequence).pipe(
       Effect.map((sequence) => ({ sequence })),

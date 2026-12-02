@@ -81,6 +81,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import React, {
+  lazy,
   Suspense,
   type ComponentProps,
   type ClipboardEvent as ReactClipboardEvent,
@@ -215,6 +216,8 @@ import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
+
+const ObservatoryFramingCard = lazy(() => import("./observatory/ObservatoryFramingCard"));
 import { MarkdownTable } from "./chat/MarkdownTable";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
@@ -1911,6 +1914,18 @@ const CHAT_MARKDOWN_COMPONENTS = {
         </Suspense>
       </RenderErrorBoundary>
     );
+    if (language === "t3-frame" && environmentId !== null && threadRef !== undefined) {
+      return (
+        <Suspense fallback={highlightedCode}>
+          <ObservatoryFramingCard
+            code={codeBlock.code}
+            environmentId={environmentId}
+            threadRef={threadRef}
+            fallback={highlightedCode}
+          />
+        </Suspense>
+      );
+    }
     if (language === "mermaid") {
       return (
         <MarkdownMermaidCodeBlock

@@ -146,6 +146,26 @@ const PlanTool = Tool.make("t3_observatory_plan", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+const FrameTool = Tool.make("t3_observatory_frame", {
+  ...shared,
+  description:
+    "Let the user frame a target: returns a block to put in your reply verbatim, which the chat shows as the rig's field of view over sky imagery to drag and rotate. Offer it before loading a sequence when the user wants to set the framing, then end your turn; their reply gives the center and position angle to use.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    target: Schema.String.annotate({ description: "The target's name." }),
+    raDeg: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 360 })),
+    decDeg: Schema.Number.check(Schema.isBetween({ minimum: -90, maximum: 90 })),
+    positionAngleDeg: Schema.optionalKey(
+      Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 360 })).annotate({
+        description: "A suggested starting angle. Default 0.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({ block: Schema.String }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
 const SequenceReadTool = Tool.make("t3_observatory_sequence_read", {
   ...shared,
   description:
@@ -228,6 +248,7 @@ export const ObservatoryToolkit = Toolkit.make(
   CameraServerTool,
   StatusTool,
   PlanTool,
+  FrameTool,
   SequenceReadTool,
   SequenceLoadTool,
   SequenceRunTool,

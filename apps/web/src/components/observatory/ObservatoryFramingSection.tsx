@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 import { ObservatoryFraming, type Framing } from "./ObservatoryFraming";
 
 /** Agent-facing text, so it stays in English like the rest of the prompt it joins. */
-const framingPrompt = (framing: Framing, field: string | undefined) =>
+export const framingPrompt = (framing: Framing, field: string | undefined) =>
   [
     `Framing${framing.targetName ? ` for ${framing.targetName}` : ""}:`,
     `RA ${framing.raDeg.toFixed(5)}°, Dec ${framing.decDeg.toFixed(5)}°,`,
