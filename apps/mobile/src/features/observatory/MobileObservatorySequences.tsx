@@ -74,7 +74,7 @@ export function MobileObservatorySequences({
       .catch((cause) => {
         setOutcome({
           ok: false,
-          message: errorDisplayMessage(cause) ?? gt("The rig could not be reached."),
+          message: errorDisplayMessage(cause) ?? gt`The rig could not be reached.`,
         });
       })
       .finally(() => {
@@ -88,9 +88,9 @@ export function MobileObservatorySequences({
       (command.action === "load" || command.action === "start")
     ) {
       Dialog.confirm({
-        title: gt("Take over rig control?"),
-        message: gt("A chat session is currently driving this rig."),
-        confirmText: gt("Continue"),
+        title: gt`Take over rig control?`,
+        message: gt`A chat session is currently driving this rig.`,
+        confirmText: gt`Continue`,
         onConfirm: () => runCommand(command, doneMessage),
       });
       return;
@@ -111,17 +111,17 @@ export function MobileObservatorySequences({
             size="compact"
             tone="primary"
             icon="play"
-            label={gt("Start")}
+            label={gt`Start`}
             disabled={controlsDisabled || running}
-            onPress={() => requestCommand({ action: "start" }, gt("Sequence started."))}
+            onPress={() => requestCommand({ action: "start" }, gt`Sequence started.`)}
           />
           <Button
             size="compact"
             tone="danger"
             icon="stop.fill"
-            label={gt("Stop")}
+            label={gt`Stop`}
             disabled={controlsDisabled || !running}
-            onPress={() => runCommand({ action: "stop" }, gt("Sequence stopped."))}
+            onPress={() => runCommand({ action: "stop" }, gt`Sequence stopped.`)}
           />
         </View>
       </View>
@@ -169,12 +169,12 @@ export function MobileObservatorySequences({
                 <Button
                   size="compact"
                   tone={isLoaded ? "primary" : "secondary"}
-                  label={isLoaded ? gt("Loaded") : gt("Load")}
+                  label={isLoaded ? gt`Loaded` : gt`Load`}
                   disabled={controlsDisabled}
                   onPress={() =>
                     requestCommand(
                       { action: "load", name: sequence.name },
-                      gt("Loaded sequence {name}.", { name: sequence.name }),
+                      gt`Loaded sequence ${{ name: sequence.name }}.`,
                     )
                   }
                 />

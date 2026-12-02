@@ -205,7 +205,7 @@ export function MobileFrameHistory({
           size="compact"
           tone={historyOpen ? "primary" : "secondary"}
           icon="square.grid.2x2"
-          label={gt("History ({count})", { count: images.length })}
+          label={gt`History (${{ count: images.length }})`}
           onPress={() => setHistoryOpen((open) => !open)}
         />
       </View>
@@ -226,13 +226,13 @@ export function MobileFrameHistory({
             <AppText textRole="footnote" className="text-center text-white">
               {statusForSelected.type === "failed"
                 ? statusForSelected.detail
-                : gt("Could not load preview image.")}
+                : gt`Could not load preview image.`}
             </AppText>
             <Button
               size="compact"
               tone="secondary"
               icon="arrow.clockwise"
-              label={gt("Retry")}
+              label={gt`Retry`}
               onPress={() => setRetryNonce((n) => n + 1)}
             />
           </View>
@@ -264,7 +264,7 @@ export function MobileFrameHistory({
             icon="chevron.left"
             variant="tonal"
             disabled={prevFrame === undefined}
-            accessibilityLabel={gt("Previous image")}
+            accessibilityLabel={gt`Previous image`}
             onPress={() => {
               if (prevFrame) setSelectedIndex(prevFrame.index);
             }}
@@ -273,7 +273,7 @@ export function MobileFrameHistory({
             icon="chevron.right"
             variant="tonal"
             disabled={nextFrame === undefined}
-            accessibilityLabel={gt("Next image")}
+            accessibilityLabel={gt`Next image`}
             onPress={() => {
               if (nextFrame) setSelectedIndex(nextFrame.index);
             }}

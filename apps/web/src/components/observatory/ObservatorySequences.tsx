@@ -101,7 +101,7 @@ export function ObservatorySequences({
         );
         onAfterCommand?.();
       })
-      .catch(() => setOutcome({ type: "failed", message: gt("The rig could not be reached.") }));
+      .catch(() => setOutcome({ type: "failed", message: gt`The rig could not be reached.` }));
   };
 
   const requestCommand = (command: ObservatorySequenceCommand, done: string) => {
@@ -149,7 +149,7 @@ export function ObservatorySequences({
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => requestCommand({ action: "start" }, gt("Sequence started."))}
+            onClick={() => requestCommand({ action: "start" }, gt`Sequence started.`)}
           >
             <PlayIcon className="size-3.5" />
             <T>Start</T>
@@ -158,7 +158,7 @@ export function ObservatorySequences({
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => send({ action: "stop" }, gt("Sequence stopped."))}
+            onClick={() => send({ action: "stop" }, gt`Sequence stopped.`)}
           >
             <SquareIcon className="size-3.5" />
             <T>Stop</T>
@@ -245,13 +245,11 @@ export function ObservatorySequences({
                   size="icon-sm"
                   variant="ghost-muted"
                   disabled={busy}
-                  aria-label={gt("Load {name} into NINA", { name: sequence.name })}
+                  aria-label={gt`Load ${{ name: sequence.name }} into NINA`}
                   onClick={() =>
                     requestCommand(
                       { action: "load", name: sequence.name },
-                      gt("{name} is loaded in NINA. Start it when the rig is ready.", {
-                        name: sequence.name,
-                      }),
+                      gt`${{ name: sequence.name }} is loaded in NINA. Start it when the rig is ready.`,
                     )
                   }
                 >
@@ -262,7 +260,7 @@ export function ObservatorySequences({
                     size="icon-sm"
                     variant="ghost-muted"
                     disabled={!canEdit}
-                    aria-label={gt("Edit {name}", { name: sequence.name })}
+                    aria-label={gt`Edit ${{ name: sequence.name }}`}
                     onClick={() => openEditEditor(sequence)}
                   >
                     <PencilIcon />
@@ -273,7 +271,7 @@ export function ObservatorySequences({
                     size="icon-sm"
                     variant="ghost-muted"
                     disabled={!canEdit}
-                    aria-label={gt("Delete {name}", { name: sequence.name })}
+                    aria-label={gt`Delete ${{ name: sequence.name }}`}
                     onClick={() => onDelete(sequence.name)}
                   >
                     <Trash2Icon />

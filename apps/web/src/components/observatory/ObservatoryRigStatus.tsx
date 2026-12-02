@@ -61,7 +61,7 @@ export function ObservatoryRigStatusView({
       <Button
         size="icon-sm"
         variant="ghost-muted"
-        aria-label={gt("Refresh")}
+        aria-label={gt`Refresh`}
         onClick={() => refreshObservatoryStatus(environmentId, instanceId)}
       >
         <RefreshCwIcon />

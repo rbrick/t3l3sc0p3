@@ -34,7 +34,7 @@ export function ObservatoryUsbCameraSetup({
         if (result.detail) setError(result.detail);
         else setDevices(result.devices ?? []);
       })
-      .catch(() => setError(gt("Could not list cameras.")))
+      .catch(() => setError(gt`Could not list cameras.`))
       .finally(() => setBusy(false));
   };
   return (
@@ -52,8 +52,8 @@ export function ObservatoryUsbCameraSetup({
           }}
           disabled={disabled || busy}
         >
-          <SelectTrigger aria-label={gt("Pier camera device")}>
-            <SelectValue placeholder={gt("Choose a camera")} />
+          <SelectTrigger aria-label={gt`Pier camera device`}>
+            <SelectValue placeholder={gt`Choose a camera`} />
           </SelectTrigger>
           <SelectPopup>
             {devices.map((device) => (

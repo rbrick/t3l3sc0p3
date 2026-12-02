@@ -116,7 +116,7 @@ export function ObservatoryFraming({
           positionAngleDeg: value?.positionAngleDeg ?? 0,
         });
       })
-      .catch(() => setSearchError(gt("No catalog object matches that name.")))
+      .catch(() => setSearchError(gt`No catalog object matches that name.`))
       .finally(() => setSearching(false));
   };
 
@@ -125,8 +125,8 @@ export function ObservatoryFraming({
   const searchRow = (
     <div className="flex gap-2">
       <Input
-        aria-label={gt("Find a target")}
-        placeholder={gt("Find a target, e.g. M31 or Soul Nebula")}
+        aria-label={gt`Find a target`}
+        placeholder={gt`Find a target, e.g. M31 or Soul Nebula`}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {

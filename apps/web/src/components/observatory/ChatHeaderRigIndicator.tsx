@@ -34,10 +34,10 @@ function ChatHeaderRigPill({
   const isDriving = status?.controllerThreadId === threadId;
   const tone = rigStatusTone(status);
   const tooltip = isDriving
-    ? gt("Driving {rig} · Open Telescope panel", { rig: label })
+    ? gt`Driving ${{ rig: label }} · Open Telescope panel`
     : status?.controllerThreadId !== undefined
-      ? gt("{rig} · Driven by another chat · Open Telescope panel", { rig: label })
-      : gt("{rig} · Open Telescope panel", { rig: label });
+      ? gt`${{ rig: label }} · Driven by another chat · Open Telescope panel`
+      : gt`${{ rig: label }} · Open Telescope panel`;
 
   return (
     <SharedTooltipTrigger

@@ -342,19 +342,19 @@ export function formatSequenceDraftError(
       return resolve(msg("Add at least one exposure row."));
     case "invalidExposureSec":
       return resolve(
-        msg("Exposure {row} needs a duration in seconds greater than 0.", { row: error.row }),
+        msg`Exposure ${{ row: error.row }} needs a duration in seconds greater than 0.`,
       );
     case "invalidCount":
       return resolve(
-        msg("Exposure {row} count must be a whole number of at least 1.", { row: error.row }),
+        msg`Exposure ${{ row: error.row }} count must be a whole number of at least 1.`,
       );
     case "invalidGain":
       return resolve(
-        msg("Exposure {row} gain must be a whole number of 0 or greater.", { row: error.row }),
+        msg`Exposure ${{ row: error.row }} gain must be a whole number of 0 or greater.`,
       );
     case "invalidBinning":
       return resolve(
-        msg("Exposure {row} binning must be a whole number from 1 to 4.", { row: error.row }),
+        msg`Exposure ${{ row: error.row }} binning must be a whole number from 1 to 4.`,
       );
     case "invalidCoolToC":
       return resolve(msg("Camera cooling temperature must be between -50 and 30 °C."));

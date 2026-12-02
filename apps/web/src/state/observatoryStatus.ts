@@ -284,7 +284,7 @@ export function rigShortStatus(status: ObservatoryStatus | null, resolve: Messag
   if (status.sequence?.running === true) {
     const path = status.sequence.runningPath;
     const step = path.slice(1).join(" › ") || path[0] || "";
-    return step === "" ? resolve(msg("Running")) : resolve(msg("Running {step}", { step }));
+    return step === "" ? resolve(msg("Running")) : resolve(msg`Running ${{ step }}`);
   }
   return resolve(msg("Idle"));
 }

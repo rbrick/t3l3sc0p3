@@ -96,7 +96,7 @@ function StepListEditor({
                   size="icon-xs"
                   variant="ghost-muted"
                   disabled={index === 0}
-                  aria-label={gt("Move {step} up", { step: label })}
+                  aria-label={gt`Move ${{ step: label }} up`}
                   onClick={() => onChange(moveSessionStep(steps, index, -1))}
                 >
                   <ArrowUpIcon />
@@ -106,7 +106,7 @@ function StepListEditor({
                   size="icon-xs"
                   variant="ghost-muted"
                   disabled={index === steps.length - 1}
-                  aria-label={gt("Move {step} down", { step: label })}
+                  aria-label={gt`Move ${{ step: label }} down`}
                   onClick={() => onChange(moveSessionStep(steps, index, 1))}
                 >
                   <ArrowDownIcon />
@@ -115,7 +115,7 @@ function StepListEditor({
                   type="button"
                   size="icon-xs"
                   variant="ghost-muted"
-                  aria-label={gt("Remove {step}", { step: label })}
+                  aria-label={gt`Remove ${{ step: label }}`}
                   onClick={() =>
                     onChange(steps.filter((_, candidateIndex) => candidateIndex !== index))
                   }
@@ -237,7 +237,7 @@ function SequenceEditorForm({
             </Label>
             <Input
               id={`${baseId}-name`}
-              placeholder={gt("e.g. M31 LRGB")}
+              placeholder={gt`e.g. M31 LRGB`}
               value={draft.name}
               onChange={(event) => updateDraft({ name: event.target.value })}
               autoFocus
@@ -254,7 +254,7 @@ function SequenceEditorForm({
               </Label>
               <Input
                 id={`${baseId}-target-name`}
-                placeholder={gt("e.g. Andromeda Galaxy")}
+                placeholder={gt`e.g. Andromeda Galaxy`}
                 value={draft.targetName}
                 onChange={(event) => updateDraft({ targetName: event.target.value })}
               />
@@ -297,7 +297,7 @@ function SequenceEditorForm({
                   type="number"
                   step="any"
                   font="mono"
-                  placeholder={gt("Optional")}
+                  placeholder={gt`Optional`}
                   value={draft.positionAngleDeg}
                   onChange={(event) => updateDraft({ positionAngleDeg: event.target.value })}
                 />
@@ -361,8 +361,8 @@ function SequenceEditorForm({
                   <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
                     <Input
                       size="sm"
-                      aria-label={gt("Filter for exposure {row}", { row: index + 1 })}
-                      placeholder={gt("None")}
+                      aria-label={gt`Filter for exposure ${{ row: index + 1 }}`}
+                      placeholder={gt`None`}
                       value={row.filter}
                       onChange={(event) => updateExposure(row.id, { filter: event.target.value })}
                     />
@@ -374,9 +374,7 @@ function SequenceEditorForm({
                               type="button"
                               size="icon-sm"
                               variant="outline"
-                              aria-label={gt("Choose filter for exposure {row}", {
-                                row: index + 1,
-                              })}
+                              aria-label={gt`Choose filter for exposure ${{ row: index + 1 }}`}
                             />
                           }
                         >
@@ -403,9 +401,7 @@ function SequenceEditorForm({
                     type="number"
                     step="any"
                     font="mono"
-                    aria-label={gt("Exposure duration in seconds for row {row}", {
-                      row: index + 1,
-                    })}
+                    aria-label={gt`Exposure duration in seconds for row ${{ row: index + 1 }}`}
                     placeholder="300"
                     value={row.exposureSec}
                     onChange={(event) =>
@@ -417,7 +413,7 @@ function SequenceEditorForm({
                     type="number"
                     step="1"
                     font="mono"
-                    aria-label={gt("Frame count for exposure {row}", { row: index + 1 })}
+                    aria-label={gt`Frame count for exposure ${{ row: index + 1 }}`}
                     placeholder="20"
                     value={row.count}
                     onChange={(event) => updateExposure(row.id, { count: event.target.value })}
@@ -427,8 +423,8 @@ function SequenceEditorForm({
                     type="number"
                     step="1"
                     font="mono"
-                    aria-label={gt("Gain for exposure {row}", { row: index + 1 })}
-                    placeholder={gt("Gain")}
+                    aria-label={gt`Gain for exposure ${{ row: index + 1 }}`}
+                    placeholder={gt`Gain`}
                     value={row.gain}
                     onChange={(event) => updateExposure(row.id, { gain: event.target.value })}
                   />
@@ -437,7 +433,7 @@ function SequenceEditorForm({
                     type="number"
                     step="1"
                     font="mono"
-                    aria-label={gt("Binning for exposure {row}", { row: index + 1 })}
+                    aria-label={gt`Binning for exposure ${{ row: index + 1 }}`}
                     placeholder="1–4"
                     value={row.binning}
                     onChange={(event) => updateExposure(row.id, { binning: event.target.value })}
@@ -447,7 +443,7 @@ function SequenceEditorForm({
                     size="icon-sm"
                     variant="ghost-muted"
                     disabled={draft.exposures.length <= 1}
-                    aria-label={gt("Remove exposure {row}", { row: index + 1 })}
+                    aria-label={gt`Remove exposure ${{ row: index + 1 }}`}
                     onClick={() => removeExposure(row.id)}
                   >
                     <Trash2Icon />
@@ -471,7 +467,7 @@ function SequenceEditorForm({
                   type="number"
                   step="any"
                   font="mono"
-                  placeholder={gt("Leave blank for uncooled")}
+                  placeholder={gt`Leave blank for uncooled`}
                   value={draft.coolToC}
                   onChange={(event) => updateDraft({ coolToC: event.target.value })}
                 />
@@ -485,7 +481,7 @@ function SequenceEditorForm({
                   type="number"
                   step="1"
                   font="mono"
-                  placeholder={gt("Never")}
+                  placeholder={gt`Never`}
                   value={draft.ditherEvery}
                   onChange={(event) => updateDraft({ ditherEvery: event.target.value })}
                 />
@@ -499,7 +495,7 @@ function SequenceEditorForm({
                   type="number"
                   step="any"
                   font="mono"
-                  placeholder={gt("Don't wait")}
+                  placeholder={gt`Don't wait`}
                   value={draft.minAltitudeDeg}
                   onChange={(event) => updateDraft({ minAltitudeDeg: event.target.value })}
                 />
@@ -577,12 +573,12 @@ function SequenceEditorForm({
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <StepListEditor
-                  title={gt("Startup")}
+                  title={gt`Startup`}
                   steps={draft.startup}
                   onChange={(startup) => updateDraft({ startup })}
                 />
                 <StepListEditor
-                  title={gt("Teardown")}
+                  title={gt`Teardown`}
                   steps={draft.teardown}
                   onChange={(teardown) => updateDraft({ teardown })}
                 />

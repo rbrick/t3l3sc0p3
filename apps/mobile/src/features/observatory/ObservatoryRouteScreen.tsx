@@ -149,14 +149,12 @@ export function ObservatoryRouteScreen() {
   const disconnectedDevices = chosenDevices.filter((device) => !device.connected);
 
   return (
-    <SettingsScreen title={gt("Observatory")}>
+    <SettingsScreen title={gt`Observatory`}>
       {selectedRig === null ? (
         <View className="flex-1 justify-center px-5 pb-10">
           <EmptyState
-            title={gt("No telescope rigs configured")}
-            detail={gt(
-              "Configure NINA or add a remote rig server on one of your connected environments in T3 Code Desktop or Web Settings.",
-            )}
+            title={gt`No telescope rigs configured`}
+            detail={gt`Configure NINA or add a remote rig server on one of your connected environments in T3 Code Desktop or Web Settings.`}
           />
         </View>
       ) : (
@@ -218,7 +216,7 @@ export function ObservatoryRouteScreen() {
                         : "font-t3-semibold text-danger-foreground"
                     }
                   >
-                    {status.safe ? gt("Safe") : gt("Unsafe")}
+                    {status.safe ? gt`Safe` : gt`Unsafe`}
                   </AppText>
                 </View>
               ) : null}
@@ -252,7 +250,7 @@ export function ObservatoryRouteScreen() {
                       icon="play"
                       loading={startingNina}
                       disabled={startingNina}
-                      label={startingNina ? gt("Starting NINA…") : gt("Start NINA")}
+                      label={startingNina ? gt`Starting NINA…` : gt`Start NINA`}
                       onPress={() => startNina()}
                     />
                     <Button
@@ -260,7 +258,7 @@ export function ObservatoryRouteScreen() {
                       tone="secondary"
                       icon="chevron.down"
                       disabled={startingNina}
-                      label={gt("With profile")}
+                      label={gt`With profile`}
                       onPress={openProfileSheet}
                     />
                   </View>
@@ -309,7 +307,7 @@ export function ObservatoryRouteScreen() {
                     tone="secondary"
                     loading={releasing}
                     disabled={releasing}
-                    label={gt("Release control")}
+                    label={gt`Release control`}
                     onPress={releaseRig}
                   />
                 ) : null}
@@ -380,7 +378,7 @@ export function ObservatoryRouteScreen() {
       )}
 
       {profileSheetOpen ? (
-        <Sheet title={gt("Choose NINA profile")} onClose={() => setProfileSheetOpen(false)}>
+        <Sheet title={gt`Choose NINA profile`} onClose={() => setProfileSheetOpen(false)}>
           <ScreenScrollView
             contentInsetAdjustmentBehavior="automatic"
             contentContainerClassName="gap-2 px-5 pt-2 pb-8"

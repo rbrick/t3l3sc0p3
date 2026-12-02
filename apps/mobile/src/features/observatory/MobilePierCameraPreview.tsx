@@ -200,7 +200,7 @@ export function MobilePierCameraPreview({
               size="compact"
               tone="secondary"
               icon="server.rack"
-              label={gt("Server")}
+              label={gt`Server`}
               onPress={toggleServerControls}
             />
           ) : null}
@@ -208,7 +208,7 @@ export function MobilePierCameraPreview({
             size="compact"
             tone={watching ? "secondary" : "primary"}
             icon={watching ? "stop.fill" : "play"}
-            label={watching ? gt("Stop") : gt("Watch")}
+            label={watching ? gt`Stop` : gt`Watch`}
             onPress={() => {
               if (!watching) setAttempt((n) => n + 1);
               setWatching((prev) => !prev);
@@ -222,10 +222,10 @@ export function MobilePierCameraPreview({
           <View className="flex-row flex-wrap items-center justify-between gap-2">
             <AppText textRole="footnote" className="flex-1 text-foreground-muted">
               {serverStatus === null
-                ? gt("Checking camera server…")
+                ? gt`Checking camera server…`
                 : serverStatus.running
-                  ? gt("Camera server running")
-                  : (serverStatus.detail ?? gt("Camera server stopped"))}
+                  ? gt`Camera server running`
+                  : (serverStatus.detail ?? gt`Camera server stopped`)}
             </AppText>
             <View className="flex-row items-center gap-2">
               {serverStatus?.running ? (
@@ -234,7 +234,7 @@ export function MobilePierCameraPreview({
                   tone="danger"
                   disabled={serverBusy}
                   loading={serverBusy}
-                  label={gt("Stop server")}
+                  label={gt`Stop server`}
                   onPress={() => runServerAction("stop")}
                 />
               ) : (
@@ -243,7 +243,7 @@ export function MobilePierCameraPreview({
                   tone="primary"
                   disabled={serverBusy}
                   loading={serverBusy}
-                  label={gt("Start server")}
+                  label={gt`Start server`}
                   onPress={() => runServerAction("start")}
                 />
               )}
@@ -301,13 +301,13 @@ export function MobilePierCameraPreview({
               ) : (
                 <>
                   <AppText textRole="footnote" className="text-center text-white">
-                    {pierCamera.detail ?? gt("Pier camera stream interrupted.")}
+                    {pierCamera.detail ?? gt`Pier camera stream interrupted.`}
                   </AppText>
                   <Button
                     size="compact"
                     tone="secondary"
                     icon="arrow.clockwise"
-                    label={gt("Retry")}
+                    label={gt`Retry`}
                     onPress={() => {
                       webViewReadyRef.current = false;
                       setAttempt((n) => n + 1);
@@ -322,8 +322,8 @@ export function MobilePierCameraPreview({
         <View className="rounded-xl bg-subtle px-3 py-2.5">
           <AppText textRole="footnote" className="text-foreground-muted">
             {pierCamera.state === "online"
-              ? gt("Camera is ready. Tap Watch to open the live video feed.")
-              : (pierCamera.detail ?? gt("Pier camera is offline."))}
+              ? gt`Camera is ready. Tap Watch to open the live video feed.`
+              : (pierCamera.detail ?? gt`Pier camera is offline.`)}
           </AppText>
         </View>
       )}

@@ -213,7 +213,7 @@ function RigCard({
             <Button
               size="icon-sm"
               variant="ghost-muted"
-              aria-label={watching ? gt("Stop pier camera") : gt("Watch pier camera")}
+              aria-label={watching ? gt`Stop pier camera` : gt`Watch pier camera`}
               onClick={() => setWatching(!watching)}
             >
               {watching ? <VideoOffIcon /> : <VideoIcon />}
@@ -304,7 +304,7 @@ function RigCard({
                     size="icon-sm"
                     variant="outline"
                     disabled={!canOperate || starting}
-                    aria-label={gt("Start NINA with a profile")}
+                    aria-label={gt`Start NINA with a profile`}
                   />
                 }
               >

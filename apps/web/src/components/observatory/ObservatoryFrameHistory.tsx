@@ -259,7 +259,7 @@ export function ObservatoryFrameHistory({
               <p className="max-w-xs break-words">
                 {activeStatus?.type === "failed"
                   ? activeStatus.detail
-                  : gt("Preview failed to render.")}
+                  : gt`Preview failed to render.`}
               </p>
               <Button size="xs" variant="outline" onClick={requestRetry}>
                 <RefreshCwIcon className="size-3" />
@@ -312,7 +312,7 @@ export function ObservatoryFrameHistory({
               <Button
                 size="icon-xs"
                 variant="ghost-muted"
-                aria-label={gt("Older frame")}
+                aria-label={gt`Older frame`}
                 disabled={olderIndex === null}
                 onClick={() => {
                   if (olderIndex !== null) setPicked(olderIndex);
@@ -323,7 +323,7 @@ export function ObservatoryFrameHistory({
               <Button
                 size="icon-xs"
                 variant="ghost-muted"
-                aria-label={gt("Newer frame")}
+                aria-label={gt`Newer frame`}
                 disabled={newerIndex === null}
                 onClick={() => {
                   if (newerIndex !== null)

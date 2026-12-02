@@ -221,7 +221,7 @@ export function ObservatoryManualControls({
         );
         onAfterCommand?.();
       })
-      .catch(() => setOutcome({ type: "failed", message: gt("The rig could not be reached.") }));
+      .catch(() => setOutcome({ type: "failed", message: gt`The rig could not be reached.` }));
   };
 
   const requestCommand = (command: ObservatoryEquipmentCommand, done: string) => {
@@ -245,9 +245,7 @@ export function ObservatoryManualControls({
     const label = resolve(DEVICE_LABELS[kind]);
     requestCommand(
       { target: "device", kind, action: connected ? "disconnect" : "connect" },
-      connected
-        ? gt("Disconnected {device}.", { device: label })
-        : gt("Connected {device}.", { device: label }),
+      connected ? gt`Disconnected ${{ device: label }}.` : gt`Connected ${{ device: label }}.`,
     );
   };
 
@@ -257,12 +255,12 @@ export function ObservatoryManualControls({
   const captureImage = () => {
     const durationSec = parsePositiveNumber(durationText);
     if (durationSec === null) {
-      setOutcome({ type: "failed", message: gt("Exposure duration must be greater than 0 s.") });
+      setOutcome({ type: "failed", message: gt`Exposure duration must be greater than 0 s.` });
       return;
     }
     const gain = parseOptionalNonNegativeInt(gainText);
     if (gain === null) {
-      setOutcome({ type: "failed", message: gt("Gain must be a whole number of 0 or greater.") });
+      setOutcome({ type: "failed", message: gt`Gain must be a whole number of 0 or greater.` });
       return;
     }
     requestCommand(
@@ -273,7 +271,7 @@ export function ObservatoryManualControls({
         ...(gain === undefined ? {} : { gain }),
         save: saveCapture,
       },
-      gt("Capture started."),
+      gt`Capture started.`,
     );
   };
 
@@ -282,13 +280,13 @@ export function ObservatoryManualControls({
     if (temperatureC === null) {
       setOutcome({
         type: "failed",
-        message: gt("Camera cooling temperature must be between -50 and 30 °C."),
+        message: gt`Camera cooling temperature must be between -50 and 30 °C.`,
       });
       return;
     }
     requestCommand(
       { target: "camera", action: "cool", temperatureC },
-      gt("Cooling camera to {temperature} °C.", { temperature: temperatureC }),
+      gt`Cooling camera to ${{ temperature: temperatureC }} °C.`,
     );
   };
 
@@ -302,14 +300,14 @@ export function ObservatoryManualControls({
         type: "failed",
         message:
           max === Infinity
-            ? gt("Brightness must be a whole number of {min} or greater.", { min })
-            : gt("Brightness must be a whole number from {min} to {max}.", { min, max }),
+            ? gt`Brightness must be a whole number of ${{ min }} or greater.`
+            : gt`Brightness must be a whole number from ${{ min }} to ${{ max }}.`,
       });
       return;
     }
     requestCommand(
       { target: "flatPanel", action: "setBrightness", brightness },
-      gt("Flat panel brightness set to {brightness}.", { brightness }),
+      gt`Flat panel brightness set to ${{ brightness }}.`,
     );
   };
 
@@ -317,7 +315,7 @@ export function ObservatoryManualControls({
     setFocuserTargetText(String(position));
     requestCommand(
       { target: "focuser", action: "move", position },
-      gt("Moving focuser to {position}.", { position }),
+      gt`Moving focuser to ${{ position }}.`,
     );
   };
 
@@ -326,7 +324,7 @@ export function ObservatoryManualControls({
     if (position === null) {
       setOutcome({
         type: "failed",
-        message: gt("Focuser position must be a whole number of 0 or greater."),
+        message: gt`Focuser position must be a whole number of 0 or greater.`,
       });
       return;
     }
@@ -334,15 +332,15 @@ export function ObservatoryManualControls({
   };
 
   const mountSummary = status.mount?.parked
-    ? gt("Parked")
+    ? gt`Parked`
     : status.mount?.slewing
-      ? gt("Slewing")
+      ? gt`Slewing`
       : status.mount?.tracking
-        ? gt("Tracking")
-        : gt("Idle");
+        ? gt`Tracking`
+        : gt`Idle`;
 
   const cameraSummary = [
-    status.camera?.exposing ? gt("Exposing") : gt("Idle"),
+    status.camera?.exposing ? gt`Exposing` : gt`Idle`,
     status.camera?.temperatureC === undefined
       ? null
       : `${status.camera.temperatureC.toFixed(1)} °C`,
@@ -354,15 +352,15 @@ export function ObservatoryManualControls({
     ? [
         status.flatPanel.supportsOpenClose
           ? status.flatPanel.coverState === "open"
-            ? gt("Open")
+            ? gt`Open`
             : status.flatPanel.coverState === "closed"
-              ? gt("Closed")
+              ? gt`Closed`
               : null
           : null,
         status.flatPanel.supportsOnOff
           ? status.flatPanel.lightOn
-            ? gt("Light on ({brightness})", { brightness: status.flatPanel.brightness })
-            : gt("Light off")
+            ? gt`Light on (${{ brightness: status.flatPanel.brightness }})`
+            : gt`Light off`
           : null,
       ]
         .filter((part) => part !== null)
@@ -371,7 +369,7 @@ export function ObservatoryManualControls({
 
   const focuserSummary = status.focuser
     ? status.focuser.moving
-      ? gt("Moving ({position})", { position: status.focuser.position })
+      ? gt`Moving (${{ position: status.focuser.position }})`
       : String(status.focuser.position)
     : undefined;
 
@@ -395,7 +393,7 @@ export function ObservatoryManualControls({
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt("Refresh rig status")}
+            aria-label={gt`Refresh rig status`}
             onClick={onAfterCommand}
           >
             <RefreshCwIcon />
@@ -454,7 +452,7 @@ export function ObservatoryManualControls({
                     onClick={() =>
                       requestCommand(
                         { target: "mount", action: status.mount?.parked ? "unpark" : "park" },
-                        status.mount?.parked ? gt("Mount unparked.") : gt("Mount parked."),
+                        status.mount?.parked ? gt`Mount unparked.` : gt`Mount parked.`,
                       )
                     }
                   >
@@ -465,7 +463,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy || status.mount?.parked === true}
                     onClick={() =>
-                      requestCommand({ target: "mount", action: "home" }, gt("Mount homed."))
+                      requestCommand({ target: "mount", action: "home" }, gt`Mount homed.`)
                     }
                   >
                     <HomeIcon className="size-3" />
@@ -481,7 +479,7 @@ export function ObservatoryManualControls({
                           target: "mount",
                           action: status.mount?.tracking ? "trackingOff" : "trackingOn",
                         },
-                        status.mount?.tracking ? gt("Tracking stopped.") : gt("Tracking started."),
+                        status.mount?.tracking ? gt`Tracking stopped.` : gt`Tracking started.`,
                       )
                     }
                   >
@@ -493,7 +491,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      send({ target: "mount", action: "stop" }, gt("Mount slew stopped."))
+                      send({ target: "mount", action: "stop" }, gt`Mount slew stopped.`)
                     }
                   >
                     <SquareIcon className="size-3" />
@@ -520,7 +518,7 @@ export function ObservatoryManualControls({
                       type="number"
                       step="any"
                       font="mono"
-                      aria-label={gt("Exposure duration (s)")}
+                      aria-label={gt`Exposure duration (s)`}
                       placeholder="5"
                       disabled={busy}
                       value={durationText}
@@ -534,8 +532,8 @@ export function ObservatoryManualControls({
                       type="number"
                       step="1"
                       font="mono"
-                      aria-label={gt("Gain (optional)")}
-                      placeholder={gt("Gain")}
+                      aria-label={gt`Gain (optional)`}
+                      placeholder={gt`Gain`}
                       disabled={busy}
                       value={gainText}
                       onChange={(event) => setGainText(event.target.value)}
@@ -564,7 +562,7 @@ export function ObservatoryManualControls({
                       variant="outline"
                       disabled={busy}
                       onClick={() =>
-                        send({ target: "camera", action: "abort" }, gt("Exposure aborted."))
+                        send({ target: "camera", action: "abort" }, gt`Exposure aborted.`)
                       }
                     >
                       <SquareIcon className="size-3" />
@@ -580,7 +578,7 @@ export function ObservatoryManualControls({
                         type="number"
                         step="any"
                         font="mono"
-                        aria-label={gt("Target temperature (°C)")}
+                        aria-label={gt`Target temperature (°C)`}
                         placeholder="-10"
                         disabled={busy}
                         value={targetTempText}
@@ -597,7 +595,7 @@ export function ObservatoryManualControls({
                       variant="outline"
                       disabled={busy}
                       onClick={() =>
-                        requestCommand({ target: "camera", action: "warm" }, gt("Warming camera."))
+                        requestCommand({ target: "camera", action: "warm" }, gt`Warming camera.`)
                       }
                     >
                       <T>Warm</T>
@@ -634,7 +632,7 @@ export function ObservatoryManualControls({
                         onClick={() =>
                           requestCommand(
                             { target: "filterWheel", action: "select", filter: name },
-                            gt("Switched filter to {filter}.", { filter: name }),
+                            gt`Switched filter to ${{ filter: name }}.`,
                           )
                         }
                       >
@@ -666,7 +664,7 @@ export function ObservatoryManualControls({
                         onClick={() =>
                           requestCommand(
                             { target: "flatPanel", action: "openCover" },
-                            gt("Flat panel cover opened."),
+                            gt`Flat panel cover opened.`,
                           )
                         }
                       >
@@ -681,7 +679,7 @@ export function ObservatoryManualControls({
                         onClick={() =>
                           requestCommand(
                             { target: "flatPanel", action: "closeCover" },
-                            gt("Flat panel cover closed."),
+                            gt`Flat panel cover closed.`,
                           )
                         }
                       >
@@ -698,7 +696,7 @@ export function ObservatoryManualControls({
                         onClick={() =>
                           requestCommand(
                             { target: "flatPanel", action: "lightOn" },
-                            gt("Flat panel light turned on."),
+                            gt`Flat panel light turned on.`,
                           )
                         }
                       >
@@ -712,7 +710,7 @@ export function ObservatoryManualControls({
                         onClick={() =>
                           requestCommand(
                             { target: "flatPanel", action: "lightOff" },
-                            gt("Flat panel light turned off."),
+                            gt`Flat panel light turned off.`,
                           )
                         }
                       >
@@ -724,7 +722,7 @@ export function ObservatoryManualControls({
                           type="number"
                           step="1"
                           font="mono"
-                          aria-label={gt("Flat panel brightness")}
+                          aria-label={gt`Flat panel brightness`}
                           placeholder="128"
                           disabled={busy}
                           value={brightnessText}
@@ -763,7 +761,7 @@ export function ObservatoryManualControls({
                     onClick={() =>
                       requestCommand(
                         { target: "focuser", action: "autofocus" },
-                        gt("Autofocus started."),
+                        gt`Autofocus started.`,
                       )
                     }
                   >
@@ -776,7 +774,7 @@ export function ObservatoryManualControls({
                     onClick={() =>
                       send(
                         { target: "focuser", action: "cancelAutofocus" },
-                        gt("Autofocus canceled."),
+                        gt`Autofocus canceled.`,
                       )
                     }
                   >
@@ -788,7 +786,7 @@ export function ObservatoryManualControls({
                       type="number"
                       step="1"
                       font="mono"
-                      aria-label={gt("Focuser target position")}
+                      aria-label={gt`Focuser target position`}
                       placeholder={status.focuser ? String(status.focuser.position) : "0"}
                       disabled={busy}
                       value={focuserTargetText}
@@ -823,7 +821,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      send({ target: "focuser", action: "stop" }, gt("Focuser stopped."))
+                      send({ target: "focuser", action: "stop" }, gt`Focuser stopped.`)
                     }
                   >
                     <SquareIcon className="size-3" />
@@ -850,7 +848,7 @@ export function ObservatoryManualControls({
                     onClick={() =>
                       requestCommand(
                         { target: "guider", action: "start", calibrate: false },
-                        gt("Guiding started."),
+                        gt`Guiding started.`,
                       )
                     }
                   >
@@ -860,9 +858,7 @@ export function ObservatoryManualControls({
                     size="xs"
                     variant="outline"
                     disabled={busy}
-                    onClick={() =>
-                      send({ target: "guider", action: "stop" }, gt("Guiding stopped."))
-                    }
+                    onClick={() => send({ target: "guider", action: "stop" }, gt`Guiding stopped.`)}
                   >
                     <SquareIcon className="size-3" />
                     <T>Stop guiding</T>
@@ -886,7 +882,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      requestCommand({ target: "dome", action: "open" }, gt("Dome shutter opened."))
+                      requestCommand({ target: "dome", action: "open" }, gt`Dome shutter opened.`)
                     }
                   >
                     <T>Open shutter</T>
@@ -896,10 +892,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      requestCommand(
-                        { target: "dome", action: "close" },
-                        gt("Dome shutter closed."),
-                      )
+                      requestCommand({ target: "dome", action: "close" }, gt`Dome shutter closed.`)
                     }
                   >
                     <T>Close shutter</T>
@@ -909,7 +902,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      requestCommand({ target: "dome", action: "home" }, gt("Dome homed."))
+                      requestCommand({ target: "dome", action: "home" }, gt`Dome homed.`)
                     }
                   >
                     <HomeIcon className="size-3" />
@@ -920,7 +913,7 @@ export function ObservatoryManualControls({
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      requestCommand({ target: "dome", action: "park" }, gt("Dome parked."))
+                      requestCommand({ target: "dome", action: "park" }, gt`Dome parked.`)
                     }
                   >
                     <T>Park</T>
@@ -929,7 +922,7 @@ export function ObservatoryManualControls({
                     size="xs"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => send({ target: "dome", action: "stop" }, gt("Dome stopped."))}
+                    onClick={() => send({ target: "dome", action: "stop" }, gt`Dome stopped.`)}
                   >
                     <SquareIcon className="size-3" />
                     <T>Stop</T>

@@ -136,7 +136,7 @@ export function ObservatorySettings() {
   const configuredRigs =
     environmentId === null
       ? []
-      : resolveEnvironmentRigs(environmentId, gt("This computer"), observatory);
+      : resolveEnvironmentRigs(environmentId, gt`This computer`, observatory);
   const activeRig =
     configuredRigs.find((rig) => (rig.instanceId ?? "default") === selectedInstanceId) ??
     configuredRigs[0];
@@ -199,10 +199,10 @@ export function ObservatorySettings() {
             status.control.state === "online"
               ? {
                   state: "ok",
-                  detail: gt("Connected ({driver})", { driver: status.control.driver }),
+                  detail: gt`Connected (${{ driver: status.control.driver }})`,
                 }
               : status.control.state === "notConfigured"
-                ? { state: "ok", detail: gt("Reachable (not configured)") }
+                ? { state: "ok", detail: gt`Reachable (not configured)` }
                 : { state: "error", detail: status.control.detail },
         }));
       })
@@ -211,7 +211,7 @@ export function ObservatorySettings() {
           ...prev,
           [rigId]: {
             state: "error",
-            detail: error instanceof Error ? error.message : gt("Connection failed"),
+            detail: error instanceof Error ? error.message : gt`Connection failed`,
           },
         }));
       });
@@ -248,20 +248,20 @@ export function ObservatorySettings() {
 
   if (mixed || environmentId === null) {
     return (
-      <SettingsSection id="observatory" title={gt("Telescope")}>
+      <SettingsSection id="observatory" title={gt`Telescope`}>
         <SettingsRow
           serverScoped
           mixed={mixed}
           settingKeys={["observatory"]}
-          title={gt("Choose one environment")}
-          description={gt("Each environment is its own telescope rig. Select one to set it up.")}
+          title={gt`Choose one environment`}
+          description={gt`Each environment is its own telescope rig. Select one to set it up.`}
         />
       </SettingsSection>
     );
   }
 
   return (
-    <SettingsSection id="observatory" title={gt("Telescope")}>
+    <SettingsSection id="observatory" title={gt`Telescope`}>
       <p className="px-4 py-3 text-muted-foreground text-sm">
         <T>
           This computer is a telescope rig. T3 runs it through NINA, so agents and every connected
@@ -271,13 +271,13 @@ export function ObservatorySettings() {
       <SettingsRow
         serverScoped
         settingKeys={["observatory"]}
-        title={gt("Control with NINA")}
-        description={gt("Needs the Advanced API plugin, installed from NINA's plugin manager.")}
+        title={gt`Control with NINA`}
+        description={gt`Needs the Advanced API plugin, installed from NINA's plugin manager.`}
         control={
           <Switch
             checked={usesNina}
             disabled={!canWrite}
-            aria-label={gt("Control with NINA")}
+            aria-label={gt`Control with NINA`}
             onCheckedChange={(checked) => save({ provider: checked ? "nina" : "none" })}
           />
         }
@@ -287,19 +287,19 @@ export function ObservatorySettings() {
           <SettingsRow
             serverScoped
             settingKeys={["observatory"]}
-            title={gt("NINA location")}
+            title={gt`NINA location`}
             description={
               find === "notFound"
-                ? gt("NINA was not found in Program Files. Paste the path to NINA.exe.")
+                ? gt`NINA was not found in Program Files. Paste the path to NINA.exe.`
                 : find === "error"
-                  ? gt("Could not search this computer. Paste the path to NINA.exe.")
-                  : gt("NINA.exe on this computer, so T3 can start it.")
+                  ? gt`Could not search this computer. Paste the path to NINA.exe.`
+                  : gt`NINA.exe on this computer, so T3 can start it.`
             }
             control={
               <span className="flex items-center gap-2">
                 <TextSetting
                   value={observatory.nina.executablePath}
-                  label={gt("NINA location")}
+                  label={gt`NINA location`}
                   disabled={!canWrite}
                   isValid={() => true}
                   onCommit={(executablePath) => saveNina({ executablePath })}
@@ -321,13 +321,13 @@ export function ObservatorySettings() {
               <SettingsRow
                 serverScoped
                 settingKeys={["observatory"]}
-                title={gt("Start NINA automatically")}
-                description={gt("Opens NINA when an agent or this page needs the rig.")}
+                title={gt`Start NINA automatically`}
+                description={gt`Opens NINA when an agent or this page needs the rig.`}
                 control={
                   <Switch
                     checked={observatory.nina.autoStart}
                     disabled={!canWrite}
-                    aria-label={gt("Start NINA automatically")}
+                    aria-label={gt`Start NINA automatically`}
                     onCheckedChange={(checked) => saveNina({ autoStart: Boolean(checked) })}
                   />
                 }
@@ -335,12 +335,12 @@ export function ObservatorySettings() {
               <SettingsRow
                 serverScoped
                 settingKeys={["observatory"]}
-                title={gt("Advanced API port")}
-                description={gt("The port set in NINA's Advanced API plugin. Usually 1888.")}
+                title={gt`Advanced API port`}
+                description={gt`The port set in NINA's Advanced API plugin. Usually 1888.`}
                 control={
                   <TextSetting
                     value={String(observatory.nina.port)}
-                    label={gt("Advanced API port")}
+                    label={gt`Advanced API port`}
                     disabled={!canWrite}
                     isValid={(text) => parseApiPort(text) !== null}
                     onCommit={(text) =>
@@ -352,10 +352,8 @@ export function ObservatorySettings() {
               <SettingsRow
                 serverScoped
                 settingKeys={["observatory"]}
-                title={gt("Multiple NINA instances")}
-                description={gt(
-                  "Run more than one telescope profile at once on separate Advanced API ports.",
-                )}
+                title={gt`Multiple NINA instances`}
+                description={gt`Run more than one telescope profile at once on separate Advanced API ports.`}
                 control={
                   <Button
                     size="sm"
@@ -403,11 +401,11 @@ export function ObservatorySettings() {
                     >
                       <Input
                         key={`${instance.id}-name-${instance.name}`}
-                        aria-label={gt("Instance name")}
+                        aria-label={gt`Instance name`}
                         className="w-36"
                         disabled={!canWrite}
                         defaultValue={instance.name}
-                        placeholder={gt("Rig name")}
+                        placeholder={gt`Rig name`}
                         onBlur={(event) => {
                           const nextName = event.target.value.trim();
                           if (nextName !== "" && nextName !== instance.name) {
@@ -417,7 +415,7 @@ export function ObservatorySettings() {
                       />
                       <Input
                         key={`${instance.id}-port-${instance.port}`}
-                        aria-label={gt("Advanced API port for {name}", { name: instance.name })}
+                        aria-label={gt`Advanced API port for ${{ name: instance.name }}`}
                         className="w-24"
                         disabled={!canWrite}
                         defaultValue={String(instance.port)}
@@ -435,7 +433,7 @@ export function ObservatorySettings() {
                         >
                           <span className="max-w-36 truncate">
                             {matchedProfile?.name ??
-                              (instance.profileId !== "" ? instance.profileId : gt("Last profile"))}
+                              (instance.profileId !== "" ? instance.profileId : gt`Last profile`)}
                           </span>
                           <ChevronDownIcon className="size-3.5" />
                         </MenuTrigger>
@@ -465,7 +463,7 @@ export function ObservatorySettings() {
                         <Switch
                           checked={instance.autoStart}
                           disabled={!canWrite}
-                          aria-label={gt("Auto-start {name}", { name: instance.name })}
+                          aria-label={gt`Auto-start ${{ name: instance.name }}`}
                           onCheckedChange={(checked) =>
                             updateInstance(instance.id, { autoStart: Boolean(checked) })
                           }
@@ -479,7 +477,7 @@ export function ObservatorySettings() {
                         variant="ghost-muted"
                         className="ml-auto"
                         disabled={!canWrite}
-                        aria-label={gt("Remove {name}", { name: instance.name })}
+                        aria-label={gt`Remove ${{ name: instance.name }}`}
                         onClick={() => removeInstance(instance.id)}
                       >
                         <Trash2Icon />
@@ -495,14 +493,12 @@ export function ObservatorySettings() {
       <SettingsRow
         serverScoped
         settingKeys={["observatory"]}
-        title={gt("Pier camera")}
-        description={gt(
-          "Optional RTSP address of a camera watching the rig. The address stays on this computer; viewers get the video through T3.",
-        )}
+        title={gt`Pier camera`}
+        description={gt`Optional RTSP address of a camera watching the rig. The address stays on this computer; viewers get the video through T3.`}
         control={
           <TextSetting
             value={observatory.pierCameraRtspUrl}
-            label={gt("Pier camera")}
+            label={gt`Pier camera`}
             placeholder="rtsp://127.0.0.1:8554/piercam"
             disabled={!canWrite}
             isValid={isPierCameraUrl}
@@ -513,10 +509,8 @@ export function ObservatorySettings() {
       <SettingsRow
         serverScoped
         settingKeys={["observatory"]}
-        title={gt("Pier camera device")}
-        description={gt(
-          "Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed.",
-        )}
+        title={gt`Pier camera device`}
+        description={gt`Find USB webcams and ZWO ASI cameras on this rig. The streaming server downloads automatically. T3 finds ZWO's SDK in NINA when installed.`}
         control={
           <ObservatoryUsbCameraSetup
             environmentId={environmentId}
@@ -535,15 +529,13 @@ export function ObservatorySettings() {
         <SettingsRow
           serverScoped
           settingKeys={["observatory"]}
-          title={gt("Automatic white balance")}
-          description={gt(
-            "Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this.",
-          )}
+          title={gt`Automatic white balance`}
+          description={gt`Reduce color casts in ZWO color cameras. Stop and start the RTSP server after changing this.`}
           control={
             <Switch
               checked={observatory.cameraServer.autoWhiteBalance}
               disabled={!canWrite || observatory.cameraServer.camera !== "zwo"}
-              aria-label={gt("Automatic white balance")}
+              aria-label={gt`Automatic white balance`}
               onCheckedChange={(checked) =>
                 saveCameraServer({ autoWhiteBalance: Boolean(checked) })
               }
@@ -553,14 +545,12 @@ export function ObservatorySettings() {
         <SettingsRow
           serverScoped
           settingKeys={["observatory"]}
-          title={gt("RTSP server location")}
-          description={gt(
-            "Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.",
-          )}
+          title={gt`RTSP server location`}
+          description={gt`Path to astrocam-rtsp on this computer, or its command on PATH. Starts locally at rtsp://127.0.0.1:8554/piercam when the pier camera address is empty.`}
           control={
             <TextSetting
               value={observatory.cameraServer.executablePath}
-              label={gt("RTSP server location")}
+              label={gt`RTSP server location`}
               disabled={!canWrite}
               isValid={() => true}
               onCommit={(executablePath) => saveCameraServer({ executablePath })}
@@ -570,14 +560,12 @@ export function ObservatorySettings() {
         <SettingsRow
           serverScoped
           settingKeys={["observatory"]}
-          title={gt("Camera SDK location")}
-          description={gt(
-            "Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.",
-          )}
+          title={gt`Camera SDK location`}
+          description={gt`Optional path to ASICamera2.dll for a ZWO camera. Use a camera that NINA and other programs are not using.`}
           control={
             <TextSetting
               value={observatory.cameraServer.sdkPath}
-              label={gt("Camera SDK location")}
+              label={gt`Camera SDK location`}
               disabled={!canWrite}
               isValid={() => true}
               onCommit={(sdkPath) => saveCameraServer({ sdkPath })}
@@ -587,15 +575,13 @@ export function ObservatorySettings() {
         <SettingsRow
           serverScoped
           settingKeys={["observatory"]}
-          title={gt("Use a test pattern")}
-          description={gt(
-            "Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.",
-          )}
+          title={gt`Use a test pattern`}
+          description={gt`Test streaming without a connected camera. Stop and start the RTSP server after changing its settings.`}
           control={
             <Switch
               checked={observatory.cameraServer.camera === "test-pattern"}
               disabled={!canWrite}
-              aria-label={gt("Use a test pattern")}
+              aria-label={gt`Use a test pattern`}
               onCheckedChange={(checked) =>
                 saveCameraServer({
                   camera: checked
@@ -638,9 +624,9 @@ export function ObservatorySettings() {
           {remoteDraft !== null ? (
             <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/30 p-2.5">
               <Input
-                aria-label={gt("Remote rig name")}
+                aria-label={gt`Remote rig name`}
                 className="w-36"
-                placeholder={gt("Backyard Pier")}
+                placeholder={gt`Backyard Pier`}
                 value={remoteDraft.name}
                 onChange={(event) =>
                   setRemoteDraft((prev) =>
@@ -649,7 +635,7 @@ export function ObservatorySettings() {
                 }
               />
               <Input
-                aria-label={gt("Remote rig URL")}
+                aria-label={gt`Remote rig URL`}
                 className="sm:w-64"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -662,11 +648,11 @@ export function ObservatorySettings() {
                 }
               />
               <Input
-                aria-label={gt("Bearer token")}
+                aria-label={gt`Bearer token`}
                 className="w-44"
                 type="password"
                 autoComplete="off"
-                placeholder={gt("Bearer token")}
+                placeholder={gt`Bearer token`}
                 value={remoteDraft.token}
                 onChange={(event) =>
                   setRemoteDraft((prev) =>
@@ -700,7 +686,7 @@ export function ObservatorySettings() {
                   >
                     <Input
                       key={`${rig.id}-name-${rig.name}`}
-                      aria-label={gt("Remote rig name")}
+                      aria-label={gt`Remote rig name`}
                       className="w-36"
                       disabled={!canWrite}
                       defaultValue={rig.name}
@@ -713,7 +699,7 @@ export function ObservatorySettings() {
                     />
                     <Input
                       key={`${rig.id}-url-${rig.url}`}
-                      aria-label={gt("Remote rig URL")}
+                      aria-label={gt`Remote rig URL`}
                       className="sm:w-64"
                       autoCapitalize="none"
                       spellCheck={false}
@@ -728,14 +714,14 @@ export function ObservatorySettings() {
                     />
                     <Input
                       key={`${rig.id}-token-${typeof rig.token === "string" ? rig.token.length : "ref"}`}
-                      aria-label={gt("Bearer token for {name}", { name: rig.name })}
+                      aria-label={gt`Bearer token for ${{ name: rig.name }}`}
                       className="w-40"
                       type="password"
                       autoComplete="off"
                       disabled={!canWrite}
                       defaultValue={literalToken}
                       placeholder={
-                        typeof rig.token === "string" ? gt("Bearer token") : gt("Secret reference")
+                        typeof rig.token === "string" ? gt`Bearer token` : gt`Secret reference`
                       }
                       onBlur={(event) => {
                         const nextToken = event.target.value.trim();
@@ -771,7 +757,7 @@ export function ObservatorySettings() {
                       variant="ghost-muted"
                       className="ml-auto"
                       disabled={!canWrite}
-                      aria-label={gt("Remove {name}", { name: rig.name })}
+                      aria-label={gt`Remove ${{ name: rig.name }}`}
                       onClick={() => removeRemoteRig(rig.id)}
                     >
                       <Trash2Icon />

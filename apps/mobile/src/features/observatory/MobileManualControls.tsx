@@ -73,7 +73,6 @@ function DeviceTile({
   onToggle,
   busy,
   onToggleConnection,
-  gt,
   children,
 }: {
   readonly title: string;
@@ -83,9 +82,9 @@ function DeviceTile({
   readonly onToggle: () => void;
   readonly busy: boolean;
   readonly onToggleConnection: () => void;
-  readonly gt: ReturnType<typeof useGT>;
   readonly children?: ReactNode;
 }) {
+  const gt = useGT();
   return (
     <View className="rounded-xl border border-border bg-subtle p-3">
       <Pressable
@@ -123,13 +122,13 @@ function DeviceTile({
         <View className="mt-3 gap-2.5 border-t border-border-subtle pt-3">
           <View className="flex-row items-center justify-between gap-2">
             <AppText textRole="caption" className="text-foreground-muted">
-              {connected ? gt("Connected") : gt("Disconnected")}
+              {connected ? gt`Connected` : gt`Disconnected`}
             </AppText>
             <Button
               size="compact"
               tone="secondary"
               disabled={busy}
-              label={connected ? gt("Disconnect") : gt("Connect")}
+              label={connected ? gt`Disconnect` : gt`Connect`}
               onPress={onToggleConnection}
             />
           </View>
@@ -197,7 +196,7 @@ export function MobileManualControls({
       .catch((cause) => {
         setFeedback({
           ok: false,
-          message: errorDisplayMessage(cause) ?? gt("The rig could not be reached."),
+          message: errorDisplayMessage(cause) ?? gt`The rig could not be reached.`,
         });
       })
       .finally(() => {
@@ -208,9 +207,9 @@ export function MobileManualControls({
   const requestCommand = (command: ObservatoryEquipmentCommand, doneMessage: string) => {
     if (controllerThreadId !== undefined && !isImmediateEquipmentStop(command)) {
       Dialog.confirm({
-        title: gt("Take over rig control?"),
-        message: gt("A chat session is currently driving this rig."),
-        confirmText: gt("Continue"),
+        title: gt`Take over rig control?`,
+        message: gt`A chat session is currently driving this rig.`,
+        confirmText: gt`Continue`,
         onConfirm: () => runCommand(command, doneMessage),
       });
       return;
@@ -229,7 +228,7 @@ export function MobileManualControls({
     const connected = deviceConnected(kind);
     requestCommand(
       { target: "device", kind, action: connected ? "disconnect" : "connect" },
-      connected ? gt("Disconnected.") : gt("Connected."),
+      connected ? gt`Disconnected.` : gt`Connected.`,
     );
   };
 
@@ -250,14 +249,14 @@ export function MobileManualControls({
 
       <View className="gap-2">
         <DeviceTile
-          title={gt("Mount")}
+          title={gt`Mount`}
           summary={
             status.mount
               ? status.mount.parked
-                ? gt("Parked")
+                ? gt`Parked`
                 : status.mount.tracking
-                  ? gt("Tracking")
-                  : gt("Idle")
+                  ? gt`Tracking`
+                  : gt`Idle`
               : undefined
           }
           connected={mountConnected}
@@ -265,18 +264,17 @@ export function MobileManualControls({
           onToggle={() => toggleExpanded("mount")}
           busy={disabled}
           onToggleConnection={() => toggleConnection("mount")}
-          gt={gt}
         >
           <View className="flex-row flex-wrap gap-2">
             <Button
               size="compact"
               tone="secondary"
               disabled={disabled || !mountConnected}
-              label={status.mount?.parked ? gt("Unpark") : gt("Park")}
+              label={status.mount?.parked ? gt`Unpark` : gt`Park`}
               onPress={() =>
                 requestCommand(
                   { target: "mount", action: status.mount?.parked ? "unpark" : "park" },
-                  status.mount?.parked ? gt("Mount unparked.") : gt("Mount parked."),
+                  status.mount?.parked ? gt`Mount unparked.` : gt`Mount parked.`,
                 )
               }
             />
@@ -285,23 +283,21 @@ export function MobileManualControls({
               tone="secondary"
               disabled={disabled || !mountConnected}
               icon="house"
-              label={gt("Go home")}
-              onPress={() =>
-                requestCommand({ target: "mount", action: "home" }, gt("Homing mount."))
-              }
+              label={gt`Go home`}
+              onPress={() => requestCommand({ target: "mount", action: "home" }, gt`Homing mount.`)}
             />
             <Button
               size="compact"
               tone="secondary"
               disabled={disabled || !mountConnected}
-              label={status.mount?.tracking ? gt("Tracking off") : gt("Track")}
+              label={status.mount?.tracking ? gt`Tracking off` : gt`Track`}
               onPress={() =>
                 requestCommand(
                   {
                     target: "mount",
                     action: status.mount?.tracking ? "trackingOff" : "trackingOn",
                   },
-                  status.mount?.tracking ? gt("Tracking stopped.") : gt("Tracking enabled."),
+                  status.mount?.tracking ? gt`Tracking stopped.` : gt`Tracking enabled.`,
                 )
               }
             />
@@ -310,20 +306,20 @@ export function MobileManualControls({
               tone="danger"
               disabled={disabled || !mountConnected}
               icon="stop.fill"
-              label={gt("Stop")}
+              label={gt`Stop`}
               onPress={() =>
-                requestCommand({ target: "mount", action: "stop" }, gt("Mount stopped."))
+                requestCommand({ target: "mount", action: "stop" }, gt`Mount stopped.`)
               }
             />
           </View>
         </DeviceTile>
 
         <DeviceTile
-          title={gt("Imaging camera")}
+          title={gt`Imaging camera`}
           summary={
             status.camera
               ? [
-                  status.camera.exposing ? gt("Exposing") : gt("Idle"),
+                  status.camera.exposing ? gt`Exposing` : gt`Idle`,
                   status.camera.temperatureC !== undefined
                     ? `${status.camera.temperatureC.toFixed(1)}°C`
                     : null,
@@ -337,21 +333,20 @@ export function MobileManualControls({
           onToggle={() => toggleExpanded("camera")}
           busy={disabled}
           onToggleConnection={() => toggleConnection("camera")}
-          gt={gt}
         >
           <View className="flex-row items-center gap-2">
             <AppTextInput
               value={exposureInput}
               onChangeText={setExposureInput}
               keyboardType="numeric"
-              placeholder={gt("Sec")}
+              placeholder={gt`Sec`}
               className="min-h-10 w-20 rounded-xl px-3 py-1.5 text-sm"
             />
             <AppTextInput
               value={gainInput}
               onChangeText={setGainInput}
               keyboardType="numeric"
-              placeholder={gt("Gain")}
+              placeholder={gt`Gain`}
               className="min-h-10 w-20 rounded-xl px-3 py-1.5 text-sm"
             />
             <Button
@@ -359,14 +354,14 @@ export function MobileManualControls({
               tone="primary"
               disabled={disabled || !cameraConnected}
               icon="camera"
-              label={gt("Expose")}
+              label={gt`Expose`}
               onPress={() => {
                 const durationSec = parsePositiveNumber(exposureInput);
                 const gain = parseOptionalNonNegativeInt(gainInput);
                 if (durationSec === null || gain === null) {
                   setFeedback({
                     ok: false,
-                    message: gt("Enter a positive exposure and integer gain."),
+                    message: gt`Enter a positive exposure and integer gain.`,
                   });
                   return;
                 }
@@ -378,7 +373,7 @@ export function MobileManualControls({
                     ...(gain === undefined ? {} : { gain }),
                     save: true,
                   },
-                  gt("Captured {sec}s frame.", { sec: durationSec }),
+                  gt`Captured ${{ sec: durationSec }}s frame.`,
                 );
               }}
             />
@@ -395,19 +390,19 @@ export function MobileManualControls({
               size="compact"
               tone="secondary"
               disabled={disabled || !cameraConnected || status.camera?.canSetTemperature === false}
-              label={gt("Cool")}
+              label={gt`Cool`}
               onPress={() => {
                 const temperatureC = parseCoolingTempC(tempInput);
                 if (temperatureC === null) {
                   setFeedback({
                     ok: false,
-                    message: gt("Enter a temperature between -50°C and 30°C."),
+                    message: gt`Enter a temperature between -50°C and 30°C.`,
                   });
                   return;
                 }
                 requestCommand(
                   { target: "camera", action: "cool", temperatureC },
-                  gt("Cooling camera to {temp}°C.", { temp: temperatureC }),
+                  gt`Cooling camera to ${{ temp: temperatureC }}°C.`,
                 );
               }}
             />
@@ -415,9 +410,9 @@ export function MobileManualControls({
               size="compact"
               tone="secondary"
               disabled={disabled || !cameraConnected}
-              label={gt("Warm")}
+              label={gt`Warm`}
               onPress={() =>
-                requestCommand({ target: "camera", action: "warm" }, gt("Warming camera."))
+                requestCommand({ target: "camera", action: "warm" }, gt`Warming camera.`)
               }
             />
             {status.camera?.exposing ? (
@@ -426,9 +421,9 @@ export function MobileManualControls({
                 tone="danger"
                 disabled={disabled}
                 icon="stop.fill"
-                label={gt("Abort")}
+                label={gt`Abort`}
                 onPress={() =>
-                  requestCommand({ target: "camera", action: "abort" }, gt("Exposure aborted."))
+                  requestCommand({ target: "camera", action: "abort" }, gt`Exposure aborted.`)
                 }
               />
             ) : null}
@@ -436,14 +431,13 @@ export function MobileManualControls({
         </DeviceTile>
 
         <DeviceTile
-          title={gt("Filter wheel")}
+          title={gt`Filter wheel`}
           summary={status.currentFilter}
           connected={filterWheelConnected}
           expanded={expandedDevice === "filterWheel"}
           onToggle={() => toggleExpanded("filterWheel")}
           busy={disabled}
           onToggleConnection={() => toggleConnection("filterWheel")}
-          gt={gt}
         >
           <View className="flex-row flex-wrap gap-2">
             {(status.filters ?? []).map((filter) => (
@@ -455,7 +449,7 @@ export function MobileManualControls({
                 onPress={() =>
                   requestCommand(
                     { target: "filterWheel", action: "select", filter },
-                    gt("Selected filter {filter}.", { filter }),
+                    gt`Selected filter ${{ filter }}.`,
                   )
                 }
               />
@@ -464,34 +458,33 @@ export function MobileManualControls({
         </DeviceTile>
 
         <DeviceTile
-          title={gt("Focuser")}
+          title={gt`Focuser`}
           summary={status.focuser ? String(status.focuser.position) : undefined}
           connected={focuserConnected}
           expanded={expandedDevice === "focuser"}
           onToggle={() => toggleExpanded("focuser")}
           busy={disabled}
           onToggleConnection={() => toggleConnection("focuser")}
-          gt={gt}
         >
           <View className="flex-row flex-wrap gap-2">
             <Button
               size="compact"
               tone="secondary"
               disabled={disabled || !focuserConnected}
-              label={gt("Autofocus")}
+              label={gt`Autofocus`}
               onPress={() =>
-                requestCommand({ target: "focuser", action: "autofocus" }, gt("Autofocus started."))
+                requestCommand({ target: "focuser", action: "autofocus" }, gt`Autofocus started.`)
               }
             />
             <Button
               size="compact"
               tone="secondary"
               disabled={disabled || !focuserConnected}
-              label={gt("Cancel AF")}
+              label={gt`Cancel AF`}
               onPress={() =>
                 requestCommand(
                   { target: "focuser", action: "cancelAutofocus" },
-                  gt("Autofocus canceled."),
+                  gt`Autofocus canceled.`,
                 )
               }
             />
@@ -500,9 +493,9 @@ export function MobileManualControls({
               tone="danger"
               disabled={disabled || !focuserConnected}
               icon="stop.fill"
-              label={gt("Stop")}
+              label={gt`Stop`}
               onPress={() =>
-                requestCommand({ target: "focuser", action: "stop" }, gt("Focuser stopped."))
+                requestCommand({ target: "focuser", action: "stop" }, gt`Focuser stopped.`)
               }
             />
           </View>
@@ -517,16 +510,16 @@ export function MobileManualControls({
               size="compact"
               tone="secondary"
               disabled={disabled || !focuserConnected}
-              label={gt("Move")}
+              label={gt`Move`}
               onPress={() => {
                 const position = parseIntInRange(focuserInput, 0);
                 if (position === null) {
-                  setFeedback({ ok: false, message: gt("Enter a valid focuser step position.") });
+                  setFeedback({ ok: false, message: gt`Enter a valid focuser step position.` });
                   return;
                 }
                 requestCommand(
                   { target: "focuser", action: "move", position },
-                  gt("Moving focuser to {position}.", { position }),
+                  gt`Moving focuser to ${{ position }}.`,
                 );
               }}
             />
@@ -541,7 +534,7 @@ export function MobileManualControls({
                 setFocuserInput(String(targetPos));
                 requestCommand(
                   { target: "focuser", action: "move", position: targetPos },
-                  gt("Moved focuser to {position}.", { position: targetPos }),
+                  gt`Moved focuser to ${{ position: targetPos }}.`,
                 );
               }}
             />
@@ -556,7 +549,7 @@ export function MobileManualControls({
                 setFocuserInput(String(targetPos));
                 requestCommand(
                   { target: "focuser", action: "move", position: targetPos },
-                  gt("Moved focuser to {position}.", { position: targetPos }),
+                  gt`Moved focuser to ${{ position: targetPos }}.`,
                 );
               }}
             />
@@ -564,13 +557,12 @@ export function MobileManualControls({
         </DeviceTile>
 
         <DeviceTile
-          title={gt("Guider")}
+          title={gt`Guider`}
           connected={guiderConnected}
           expanded={expandedDevice === "guider"}
           onToggle={() => toggleExpanded("guider")}
           busy={disabled}
           onToggleConnection={() => toggleConnection("guider")}
-          gt={gt}
         >
           <View className="flex-row flex-wrap gap-2">
             <Button
@@ -578,20 +570,20 @@ export function MobileManualControls({
               tone="primary"
               disabled={disabled || !guiderConnected}
               icon="play"
-              label={gt("Start guiding")}
+              label={gt`Start guiding`}
               onPress={() =>
-                requestCommand({ target: "guider", action: "start" }, gt("Guiding started."))
+                requestCommand({ target: "guider", action: "start" }, gt`Guiding started.`)
               }
             />
             <Button
               size="compact"
               tone="secondary"
               disabled={disabled || !guiderConnected}
-              label={gt("Calibrate")}
+              label={gt`Calibrate`}
               onPress={() =>
                 requestCommand(
                   { target: "guider", action: "start", calibrate: true },
-                  gt("Guider calibrating."),
+                  gt`Guider calibrating.`,
                 )
               }
             />
@@ -600,9 +592,9 @@ export function MobileManualControls({
               tone="danger"
               disabled={disabled || !guiderConnected}
               icon="stop.fill"
-              label={gt("Stop")}
+              label={gt`Stop`}
               onPress={() =>
-                requestCommand({ target: "guider", action: "stop" }, gt("Guiding stopped."))
+                requestCommand({ target: "guider", action: "stop" }, gt`Guiding stopped.`)
               }
             />
           </View>
@@ -610,10 +602,10 @@ export function MobileManualControls({
 
         {status.flatPanel || status.devices.some((device) => device.kind === "flatPanel") ? (
           <DeviceTile
-            title={gt("Flat panel")}
+            title={gt`Flat panel`}
             summary={
               status.flatPanel
-                ? `${status.flatPanel.coverState} · ${status.flatPanel.lightOn ? gt("Light on") : gt("Light off")}`
+                ? `${status.flatPanel.coverState} · ${status.flatPanel.lightOn ? gt`Light on` : gt`Light off`}`
                 : undefined
             }
             connected={flatPanelConnected}
@@ -621,7 +613,6 @@ export function MobileManualControls({
             onToggle={() => toggleExpanded("flatPanel")}
             busy={disabled}
             onToggleConnection={() => toggleConnection("flatPanel")}
-            gt={gt}
           >
             <View className="flex-row flex-wrap gap-2">
               {status.flatPanel?.supportsOpenClose !== false ? (
@@ -630,11 +621,11 @@ export function MobileManualControls({
                     size="compact"
                     tone="secondary"
                     disabled={disabled || !flatPanelConnected}
-                    label={gt("Open cover")}
+                    label={gt`Open cover`}
                     onPress={() =>
                       requestCommand(
                         { target: "flatPanel", action: "openCover" },
-                        gt("Opening flat cover."),
+                        gt`Opening flat cover.`,
                       )
                     }
                   />
@@ -642,11 +633,11 @@ export function MobileManualControls({
                     size="compact"
                     tone="secondary"
                     disabled={disabled || !flatPanelConnected}
-                    label={gt("Close cover")}
+                    label={gt`Close cover`}
                     onPress={() =>
                       requestCommand(
                         { target: "flatPanel", action: "closeCover" },
-                        gt("Closing flat cover."),
+                        gt`Closing flat cover.`,
                       )
                     }
                   />
@@ -659,12 +650,9 @@ export function MobileManualControls({
                     tone="secondary"
                     disabled={disabled || !flatPanelConnected}
                     icon="sun.max"
-                    label={gt("Light on")}
+                    label={gt`Light on`}
                     onPress={() =>
-                      requestCommand(
-                        { target: "flatPanel", action: "lightOn" },
-                        gt("Flat light on."),
-                      )
+                      requestCommand({ target: "flatPanel", action: "lightOn" }, gt`Flat light on.`)
                     }
                   />
                   <Button
@@ -672,11 +660,11 @@ export function MobileManualControls({
                     tone="secondary"
                     disabled={disabled || !flatPanelConnected}
                     icon="moon"
-                    label={gt("Light off")}
+                    label={gt`Light off`}
                     onPress={() =>
                       requestCommand(
                         { target: "flatPanel", action: "lightOff" },
-                        gt("Flat light off."),
+                        gt`Flat light off.`,
                       )
                     }
                   />
@@ -694,18 +682,18 @@ export function MobileManualControls({
                 size="compact"
                 tone="secondary"
                 disabled={disabled || !flatPanelConnected}
-                label={gt("Set brightness")}
+                label={gt`Set brightness`}
                 onPress={() => {
                   const min = status.flatPanel?.minBrightness ?? 0;
                   const max = status.flatPanel?.maxBrightness ?? Infinity;
                   const brightness = parseIntInRange(brightnessInput, min, max);
                   if (brightness === null) {
-                    setFeedback({ ok: false, message: gt("Enter a valid brightness value.") });
+                    setFeedback({ ok: false, message: gt`Enter a valid brightness value.` });
                     return;
                   }
                   requestCommand(
                     { target: "flatPanel", action: "setBrightness", brightness },
-                    gt("Brightness set to {brightness}.", { brightness }),
+                    gt`Brightness set to ${{ brightness }}.`,
                   );
                 }}
               />
@@ -715,40 +703,39 @@ export function MobileManualControls({
 
         {status.devices.some((device) => device.kind === "dome") ? (
           <DeviceTile
-            title={gt("Dome")}
+            title={gt`Dome`}
             connected={domeConnected}
             expanded={expandedDevice === "dome"}
             onToggle={() => toggleExpanded("dome")}
             busy={disabled}
             onToggleConnection={() => toggleConnection("dome")}
-            gt={gt}
           >
             <View className="flex-row flex-wrap gap-2">
               <Button
                 size="compact"
                 tone="secondary"
                 disabled={disabled || !domeConnected}
-                label={gt("Open")}
+                label={gt`Open`}
                 onPress={() =>
-                  requestCommand({ target: "dome", action: "open" }, gt("Opening dome."))
+                  requestCommand({ target: "dome", action: "open" }, gt`Opening dome.`)
                 }
               />
               <Button
                 size="compact"
                 tone="secondary"
                 disabled={disabled || !domeConnected}
-                label={gt("Close")}
+                label={gt`Close`}
                 onPress={() =>
-                  requestCommand({ target: "dome", action: "close" }, gt("Closing dome."))
+                  requestCommand({ target: "dome", action: "close" }, gt`Closing dome.`)
                 }
               />
               <Button
                 size="compact"
                 tone="secondary"
                 disabled={disabled || !domeConnected}
-                label={gt("Park")}
+                label={gt`Park`}
                 onPress={() =>
-                  requestCommand({ target: "dome", action: "park" }, gt("Parking dome."))
+                  requestCommand({ target: "dome", action: "park" }, gt`Parking dome.`)
                 }
               />
               <Button
@@ -756,9 +743,9 @@ export function MobileManualControls({
                 tone="danger"
                 disabled={disabled || !domeConnected}
                 icon="stop.fill"
-                label={gt("Stop")}
+                label={gt`Stop`}
                 onPress={() =>
-                  requestCommand({ target: "dome", action: "stop" }, gt("Dome stopped."))
+                  requestCommand({ target: "dome", action: "stop" }, gt`Dome stopped.`)
                 }
               />
             </View>
