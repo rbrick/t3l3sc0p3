@@ -89,7 +89,8 @@ jobs:
           fi
           git push origin HEAD:observatory
           # A push with the built-in token starts no workflows, but it may dispatch one.
-          gh workflow run observatory-release.yml --ref observatory
+          # -R: the upstream remote added above would otherwise make gh target pingdotgg/t3code.
+          gh workflow run observatory-release.yml --ref observatory -R "$GITHUB_REPOSITORY"
 
       - name: Open a pull request for a person
         if: always() && steps.upstream.outputs.behind != '0' && (steps.merge.outputs.status != '0' || steps.check.outcome == 'failure')
@@ -112,6 +113,6 @@ jobs:
               echo '```'; tail -n 80 check.log; echo '```'
             fi
           } > body.md
-          gh pr create --base observatory --head "$branch" \
+          gh pr create -R "$GITHUB_REPOSITORY" --base observatory --head "$branch" \
             --title "Sync upstream T3 Code ($(date -u +%Y-%m-%d))" --body-file body.md \
-            || gh pr edit "$branch" --body-file body.md
+            || gh pr edit -R "$GITHUB_REPOSITORY" "$branch" --body-file body.md
