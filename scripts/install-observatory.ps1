@@ -1,12 +1,18 @@
-# Installs or updates the T3 Observatory build on a telescope PC. In PowerShell:
+# Installs or updates T3 Observatory on a telescope PC. In PowerShell:
 #
 #   irm https://raw.githubusercontent.com/rbrick/t3l3sc0p3/observatory/scripts/install-observatory.ps1 -OutFile install-observatory.ps1
 #   powershell -ExecutionPolicy Bypass -File .\install-observatory.ps1
 #
-# Run it again to update. Data lives in %USERPROFILE%\.t3-observatory and the server listens on
-# its own port, so an official T3 Code install on the same PC is left alone.
+# By default this installs the latest prebuilt release from the fork's GitHub releases as THE
+# T3 Code of this user: it takes over the T3 background service and its data in %USERPROFILE%\.t3
+# (threads, pairings and links carry over), and `t3 update` keeps it current from then on.
+#
+# -FromSource keeps the old development setup instead: build the branch here and run it beside an
+# official T3 Code, with data in %USERPROFILE%\.t3-observatory on its own port.
 
 param(
+  [switch]$FromSource,
+  [string]$ReleaseRepository = "rbrick/t3l3sc0p3",
   [string]$InstallDir = (Join-Path $HOME "t3l3sc0p3"),
   [string]$Branch = "observatory",
   [string]$Repository = "https://github.com/rbrick/t3l3sc0p3.git",
@@ -17,6 +23,69 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $FromSource) {
+  function Write-ReleaseStep([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
+  $headers = @{ "User-Agent" = "t3-observatory-installer" }
+
+  Write-ReleaseStep "Finding the latest release of $ReleaseRepository"
+  $release = Invoke-RestMethod "https://api.github.com/repos/$ReleaseRepository/releases/latest" -Headers $headers
+  $version = $release.tag_name.Substring(1)
+
+  # Upstream's installer verifies the archive and lays it out where `t3 service install` expects
+  # it; pointing it at this fork's release is all that differs.
+  Write-ReleaseStep "Installing T3 Observatory $version"
+  $upstreamInstaller = Join-Path $env:TEMP "t3-install-$version.ps1"
+  Invoke-WebRequest "https://raw.githubusercontent.com/$ReleaseRepository/$($release.tag_name)/scripts/install.ps1" -Headers $headers -OutFile $upstreamInstaller
+  $env:T3CODE_VERSION = $version
+  $env:T3CODE_RELEASE_BASE_URL = "https://github.com/$ReleaseRepository/releases/download"
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $upstreamInstaller
+  if ($LASTEXITCODE -ne 0) { throw "Installing $version failed with exit code $LASTEXITCODE" }
+  $t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".t3" }
+  $t3 = Join-Path $t3Home "runtime\versions\$version\t3.exe"
+
+  # A rig set up with -FromSource kept its telescope settings in .t3-observatory; carry them over
+  # once, keeping a backup, unless this T3 already has a telescope configured.
+  $oldSettings = Join-Path $HOME ".t3-observatory\userdata\settings.json"
+  $settingsPath = Join-Path $t3Home "userdata\settings.json"
+  if (Test-Path $oldSettings) {
+    $old = Get-Content $oldSettings -Raw | ConvertFrom-Json
+    $current = if (Test-Path $settingsPath) { Get-Content $settingsPath -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+    $configured = $current.PSObject.Properties["observatory"] -and $current.observatory.provider -and $current.observatory.provider -ne "none"
+    if ($old.PSObject.Properties["observatory"] -and -not $configured) {
+      Write-ReleaseStep "Carrying telescope settings over from .t3-observatory"
+      if (Test-Path $settingsPath) { Copy-Item $settingsPath "$settingsPath.before-observatory" -Force }
+      $current | Add-Member -NotePropertyName observatory -NotePropertyValue $old.observatory -Force
+      New-Item -ItemType Directory -Force -Path (Split-Path $settingsPath) | Out-Null
+      [System.IO.File]::WriteAllText($settingsPath, ($current | ConvertTo-Json -Depth 64), (New-Object System.Text.UTF8Encoding $false))
+    }
+  }
+
+  # The source-built server ran as its own task; retire it so only the service serves the rig.
+  if (Get-ScheduledTask -TaskName "T3 Observatory" -ErrorAction SilentlyContinue) {
+    Write-ReleaseStep "Retiring the source-built 'T3 Observatory' task"
+    Stop-ScheduledTask -TaskName "T3 Observatory" -ErrorAction SilentlyContinue
+    $oldServer = Join-Path $InstallDir "apps\server\dist\bin.mjs"
+    Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.CommandLine -and $_.CommandLine.Contains($oldServer) } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Unregister-ScheduledTask -TaskName "T3 Observatory" -Confirm:$false
+  }
+
+  # The service runs hidden, restarts itself, and keeps its port and LAN choice from service.env.
+  Write-ReleaseStep "Running T3 Observatory as this user's T3 Code service"
+  & $t3 service install
+  if ($LASTEXITCODE -ne 0) { throw "t3 service install failed with exit code $LASTEXITCODE" }
+
+  Write-Host @"
+
+Done: T3 Observatory $version is this PC's T3 Code service.
+  - Devices already paired with this PC keep working; it now has the telescope features.
+  - Update later with: t3 update   (or run this script again)
+  - Go back to official T3 Code: install it from https://t3.codes, then run 't3 service install --allow-downgrade'.
+"@ -ForegroundColor Green
+  exit 0
+}
 $DataDir = Join-Path $HOME ".t3-observatory"
 $VitePlusBin = Join-Path $env:LOCALAPPDATA "vite-plus\bin"
 $TaskName = "T3 Observatory"

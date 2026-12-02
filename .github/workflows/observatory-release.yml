@@ -1,0 +1,98 @@
+# Fork-only: publishes the observatory build as a Windows CLI release that `t3 update` and
+# scripts/install-observatory.ps1 download, so rigs never build from source.
+# Upstream's release.yml only runs in pingdotgg/t3code and needs its signing secrets.
+name: Observatory release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [observatory]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+
+concurrency:
+  group: observatory-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish (Windows x64)
+    if: github.repository == 'rbrick/t3l3sc0p3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      # Stable-track versions (no -nightly/-preview), ordered by date then run. Based on the next
+      # patch, because 0.1.13-obs.N sorts below 0.1.13 and `t3 service install` would refuse to
+      # replace a stock 0.1.13 install with it.
+      - name: Choose version
+        id: version
+        shell: bash
+        run: |
+          base="$(jq -r .version apps/server/package.json)"
+          IFS=. read -r major minor patch <<< "${base%%-*}"
+          echo "version=${major}.${minor}.$((patch + 1))-obs.$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Align package versions to release version
+        run: node scripts/update-release-package-versions.ts "${{ steps.version.outputs.version }}"
+
+      - name: Build web app and server
+        run: vp run --filter t3 build
+
+      - name: Build Windows single executable
+        run: node apps/server/scripts/cli.ts build-exe --verbose --target win-x64
+
+      - name: Install Rust Windows target and cargo-xwin
+        shell: bash
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo install --locked cargo-xwin@0.23.1
+
+      - name: Build resource monitor
+        run: cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-pc-windows-msvc
+
+      - name: Stage resource monitor
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/cli-resource-monitor/win32-x64"
+          mkdir -p "$dir"
+          cp native/resource-monitor/target/x86_64-pc-windows-msvc/release/t3-resource-monitor.exe "$dir/"
+
+      - name: Build CLI archive
+        run: >-
+          node scripts/build-cli-archive.ts --platform win --arch x64
+          --version "${{ steps.version.outputs.version }}"
+          --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor"
+          --output-dir release-cli
+
+      - name: Write checksums
+        shell: bash
+        run: |
+          cd release-cli
+          sha256sum t3-*.zip > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" release-cli/* \
+            --target "$GITHUB_SHA" \
+            --title "Observatory $VERSION" \
+            --notes "Observatory build of \`${GITHUB_SHA::10}\`. Rigs update with \`t3 update\` or by re-running scripts/install-observatory.ps1."
