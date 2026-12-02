@@ -80,6 +80,46 @@ describe("createObservatoryStatusStore", () => {
     expect(listener.mock.calls.length).toBeGreaterThanOrEqual(2);
     release();
   });
+
+  it("keeps last loaded status across a single transient failure and errors after two consecutive failures", async () => {
+    let shouldFail = false;
+    let attempts = 0;
+    const store = createObservatoryStatusStore(async () => {
+      attempts++;
+      if (shouldFail) throw new Error("timeout");
+      return onlineStatus({ currentFilter: "Ha" });
+    });
+
+    const release = store.retain(environmentId, fakeConnection());
+    await vi.waitFor(() => expect(store.peekStatus(environmentId)?.currentFilter).toBe("Ha"));
+
+    // First failure after loaded: preserves the visible status instead of blanking out the panel.
+    shouldFail = true;
+    store.refresh(environmentId);
+    await vi.waitFor(() => expect(attempts).toBe(2));
+    await Promise.resolve();
+    expect(store.getLoad(environmentId).type).toBe("loaded");
+    expect(store.peekStatus(environmentId)?.currentFilter).toBe("Ha");
+
+    // Second consecutive failure: transitions to error.
+    store.refresh(environmentId);
+    await vi.waitFor(() => expect(store.getLoad(environmentId)).toEqual({ type: "error" }));
+    expect(store.peekStatus(environmentId)).toBeNull();
+
+    // Recovery resets the counter so a later single failure preserves status again.
+    shouldFail = false;
+    store.refresh(environmentId);
+    await vi.waitFor(() => expect(store.peekStatus(environmentId)?.currentFilter).toBe("Ha"));
+
+    shouldFail = true;
+    store.refresh(environmentId);
+    await vi.waitFor(() => expect(attempts).toBe(5));
+    await Promise.resolve();
+    expect(store.getLoad(environmentId).type).toBe("loaded");
+    expect(store.peekStatus(environmentId)?.currentFilter).toBe("Ha");
+
+    release();
+  });
 });
 
 describe("rig status display helpers", () => {

@@ -13705,5 +13705,51 @@
   "d2a34c9b1e9142f3": "Stop guiding",
   "ff49383d013a4604": "Open shutter",
   "9343eaef95c2aa4e": "Close shutter",
-  "ca749b12449e9284": "Home"
+  "ca749b12449e9284": "Home",
+  "85c8956083228c68": "{rig} · Driven by another chat · Open Telescope panel",
+  "80d90908235b95da": "Preview failed to render.",
+  "4da06f855c7d287c": "Older frame",
+  "524e6989d0feb01a": "Newer frame",
+  "2ff52916b8f58bd0": "Processing",
+  "3c6c746fd9d96b14": "Queued",
+  "1168d0b54232a485": "Failed",
+  "1d4be06a87d7765b": "Not loaded",
+  "e6af0a52139f8610": "Could not reach the rig for this frame.",
+  "c43709c975849d42": [
+    "Queued (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " of",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "Queued for preview…",
+  "033a8339c008d82f": "Processing preview…",
+  "8ecdf11e3f5ce172": [
+    "History (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "Queue: processing 1 frame · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " waiting"
+  ],
+  "d0c7e5b364cff48c": "Queue: processing 1 frame"
 }

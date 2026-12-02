@@ -105,16 +105,18 @@ export const resolveObservatoryTarget = Effect.fn("clientRuntime.observatory.tar
   });
 });
 
-/** A downscaled JPEG of one frame from `recentImages`, as base64. */
+/** Requests a downscaled JPEG preview from the rig's frame queue; returns ready, queued/processing, or failed. */
 export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(function* (
   prepared: PreparedConnection,
   index: number,
+  options?: { readonly retry?: boolean },
 ) {
+  const query = options?.retry ? { index, retry: "1" as const } : { index };
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
-    url: (urls) => urls.image({ query: { index } }),
-    request: ({ client, headers }) => client.image({ headers, query: { index } }),
+    url: (urls) => urls.image({ query }),
+    request: ({ client, headers }) => client.image({ headers, query }),
   });
 });
 

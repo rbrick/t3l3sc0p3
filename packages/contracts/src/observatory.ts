@@ -34,6 +34,32 @@ export const ObservatoryPierCameraState = Schema.Struct({
   detail: Schema.optionalKey(Schema.String),
 });
 
+export const ObservatoryImagePreviewState = Schema.Literals([
+  "idle",
+  "queued",
+  "processing",
+  "ready",
+  "failed",
+]);
+export type ObservatoryImagePreviewState = typeof ObservatoryImagePreviewState.Type;
+
+export const ObservatoryImageResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("ready"),
+    jpegBase64: Schema.String,
+  }),
+  Schema.Struct({
+    status: Schema.Literals(["queued", "processing"]),
+    queuePosition: Schema.Int,
+    queueLength: Schema.Int,
+  }),
+  Schema.Struct({
+    status: Schema.Literal("failed"),
+    detail: Schema.String,
+  }),
+]);
+export type ObservatoryImageResult = typeof ObservatoryImageResult.Type;
+
 /** The rig as the control software reports it; `control` explains why the rest may be missing. */
 export const ObservatoryStatus = Schema.Struct({
   control: Schema.Union([
@@ -97,8 +123,17 @@ export const ObservatoryStatus = Schema.Struct({
         exposureSec: Schema.Number,
         hfr: Schema.optionalKey(Schema.Number),
         stars: Schema.optionalKey(Schema.Number),
+        previewState: Schema.optionalKey(ObservatoryImagePreviewState),
       }),
     ),
+  ),
+  imageQueue: Schema.optionalKey(
+    Schema.Struct({
+      processingIndex: Schema.optionalKey(Schema.Int),
+      queuedIndices: Schema.Array(Schema.Int),
+      readyCount: Schema.Int,
+      failedCount: Schema.Int,
+    }),
   ),
   pierCamera: ObservatoryPierCameraState,
   /** The imaging camera and scope, for framing. */

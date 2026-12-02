@@ -13697,5 +13697,50 @@
   "d2a34c9b1e9142f3": "Arrêter guidage",
   "ff49383d013a4604": "Ouvrir cimier",
   "9343eaef95c2aa4e": "Fermer cimier",
-  "ca749b12449e9284": "Origine"
+  "ca749b12449e9284": "Origine",
+  "85c8956083228c68": "{rig} · Piloté par une autre conversation · Ouvrir le panneau du télescope",
+  "80d90908235b95da": "Échec du rendu de l’aperçu.",
+  "4da06f855c7d287c": "Image plus ancienne",
+  "524e6989d0feb01a": "Image plus récente",
+  "2ff52916b8f58bd0": "Traitement",
+  "3c6c746fd9d96b14": "En file d’attente",
+  "1168d0b54232a485": "Échec",
+  "1d4be06a87d7765b": "Non chargée",
+  "e6af0a52139f8610": "Impossible de joindre le télescope pour cette image.",
+  "c43709c975849d42": [
+    "En file (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " sur ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "En attente d’aperçu…",
+  "033a8339c008d82f": "Traitement de l’aperçu…",
+  "8ecdf11e3f5ce172": [
+    "Historique (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "File : traitement d’1 image · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " en attente"
+  ],
+  "d0c7e5b364cff48c": "File : traitement d’1 image"
 }

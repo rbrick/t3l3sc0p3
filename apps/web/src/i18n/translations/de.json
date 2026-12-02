@@ -13697,5 +13697,50 @@
   "d2a34c9b1e9142f3": "Guiding stoppen",
   "ff49383d013a4604": "Spalt öffnen",
   "9343eaef95c2aa4e": "Spalt schließen",
-  "ca749b12449e9284": "Nullpunkt"
+  "ca749b12449e9284": "Nullpunkt",
+  "85c8956083228c68": "{rig} · Von einem anderen Chat gesteuert · Teleskop-Bereich öffnen",
+  "80d90908235b95da": "Vorschau konnte nicht gerendert werden.",
+  "4da06f855c7d287c": "Älteres Bild",
+  "524e6989d0feb01a": "Neueres Bild",
+  "2ff52916b8f58bd0": "Wird verarbeitet",
+  "3c6c746fd9d96b14": "In Warteschlange",
+  "1168d0b54232a485": "Fehlgeschlagen",
+  "1d4be06a87d7765b": "Nicht geladen",
+  "e6af0a52139f8610": "Das Rig konnte für dieses Bild nicht erreicht werden.",
+  "c43709c975849d42": [
+    "In Warteschlange (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " von ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "Für Vorschau in Warteschlange…",
+  "033a8339c008d82f": "Vorschau wird verarbeitet…",
+  "8ecdf11e3f5ce172": [
+    "Verlauf (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "Warteschlange: 1 Bild wird verarbeitet · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " wartend"
+  ],
+  "d0c7e5b364cff48c": "Warteschlange: 1 Bild wird verarbeitet"
 }

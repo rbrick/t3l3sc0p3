@@ -26,6 +26,7 @@ type StatusFetcher = (
 
 interface Entry {
   load: ObservatoryStatusLoad;
+  consecutiveFailures: number;
   readonly listeners: Set<() => void>;
   readonly retainers: Map<symbol, PreparedConnection>;
   timer: ReturnType<typeof setInterval> | null;
@@ -35,6 +36,7 @@ interface Entry {
 
 const createEntry = (): Entry => ({
   load: LOADING_LOAD,
+  consecutiveFailures: 0,
   listeners: new Set(),
   retainers: new Map(),
   timer: null,
@@ -77,12 +79,17 @@ export function createObservatoryStatusStore(
       .then((status) => {
         if (entry.abort !== controller || controller.signal.aborted) return;
         entry.abort = null;
+        entry.consecutiveFailures = 0;
         entry.load = { type: "loaded", status };
         notify(entry);
       })
       .catch(() => {
         if (entry.abort !== controller || controller.signal.aborted) return;
         entry.abort = null;
+        entry.consecutiveFailures += 1;
+        if (entry.load.type === "loaded" && entry.consecutiveFailures < 2) {
+          return;
+        }
         if (entry.load !== ERROR_LOAD) {
           entry.load = ERROR_LOAD;
           notify(entry);

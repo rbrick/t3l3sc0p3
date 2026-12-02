@@ -29,20 +29,22 @@ export function ChatHeaderRigIndicator({
 
   const status = load.type === "loaded" ? load.status : null;
   const isDriving = status?.controllerThreadId === threadId;
-  if (!isRig || (!isDriving && !hasTelescopeActivity)) return null;
+  if (!isRig) return null;
 
   const label = presentation?.entry.target.label ?? environmentId;
   const tone = rigStatusTone(status);
   const tooltip = isDriving
     ? gt("Driving {rig} · Open Telescope panel", { rig: label })
-    : gt("{rig} · Open Telescope panel", { rig: label });
+    : status?.controllerThreadId !== undefined
+      ? gt("{rig} · Driven by another chat · Open Telescope panel", { rig: label })
+      : gt("{rig} · Open Telescope panel", { rig: label });
 
   return (
     <SharedTooltipTrigger
       render={
         <Button
           size="xs"
-          variant="ghost-muted"
+          variant={isDriving || hasTelescopeActivity ? "secondary" : "ghost-muted"}
           aria-label={tooltip}
           disabled={onOpenTelescopePanel === undefined}
           onClick={onOpenTelescopePanel}

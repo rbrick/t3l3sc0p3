@@ -2,6 +2,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useEffect } from "react";
 import { useRightPanelStore } from "../rightPanelStore";
+import { refreshObservatoryStatus } from "../state/observatoryStatus";
 
 // The last telescope tool call seen per thread; calls already there on first sight never open it.
 const seenTelescopeCalls = new Map<string, string | null>();
@@ -25,13 +26,20 @@ export function useProactiveTelescopePanel(
   latestTelescopeCallId: string | null,
 ) {
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the telescope surface in the right panel store when the agent starts driving the rig
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the telescope surface in the right panel store and refreshes rig status when the agent drives the rig
   useEffect(() => {
     if (threadRef === null || threadKey === null) return;
+    const hasSeen = seenTelescopeCalls.has(threadKey);
+    const previous = seenTelescopeCalls.get(threadKey) ?? null;
+    const hasNewCall =
+      hasSeen && latestTelescopeCallId !== null && latestTelescopeCallId !== previous;
     if (
       !resolveProactiveTelescopeOpen(seenTelescopeCalls, threadKey, enabled, latestTelescopeCallId)
-    )
+    ) {
+      if (hasNewCall) refreshObservatoryStatus(threadRef.environmentId);
       return;
+    }
+    refreshObservatoryStatus(threadRef.environmentId);
     const panels = useRightPanelStore.getState();
     panels.openProactive(
       threadRef,

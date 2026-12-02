@@ -1,6 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
-  getObservatoryImage,
   getObservatoryProfiles,
   sendObservatorySequenceCommand,
 } from "@t3tools/client-runtime/observatory/status";
@@ -9,7 +8,6 @@ import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ObservatorySequence,
-  type ObservatoryStatus,
   type ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
@@ -23,7 +21,7 @@ import {
   VideoOffIcon,
 } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { usePlanObservatorySession } from "../../hooks/usePlanObservatorySession";
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
@@ -43,6 +41,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
 import { ObservatoryFramingSection } from "./ObservatoryFramingSection";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
+import { ObservatoryFrameHistory } from "./ObservatoryFrameHistory";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
 import { ObservatoryManualControls } from "./ObservatoryManualControls";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
@@ -63,96 +62,6 @@ const Dot = ({ tone }: { readonly tone: RigStatusTone }) => (
     }
   />
 );
-
-type ObservatoryImage = NonNullable<ObservatoryStatus["recentImages"]>[number];
-
-const imageDetails = (image: ObservatoryImage) =>
-  [
-    image.targetName,
-    image.filter,
-    `${image.exposureSec} s`,
-    image.hfr === undefined ? null : `HFR ${image.hfr.toFixed(2)}`,
-    image.stars === undefined ? null : `★ ${image.stars}`,
-  ].filter((part) => part !== null && part !== "");
-
-/** The newest frame, or an earlier one picked from the strip below it. */
-function RecentImages({
-  environmentId,
-  images,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly images: ReadonlyArray<ObservatoryImage>;
-}) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const shown = images.find((image) => image.index === picked) ?? images.at(-1);
-  if (shown === undefined) return null;
-  return (
-    <div className="grid gap-1.5">
-      <LatestImage environmentId={environmentId} image={shown} />
-      {images.length > 1 ? (
-        <div className="flex gap-1 overflow-x-auto pb-1">
-          {images.toReversed().map((image) => (
-            <Button
-              key={image.index}
-              size="xs"
-              variant={image.index === shown.index ? "secondary" : "ghost-muted"}
-              aria-pressed={image.index === shown.index}
-              title={imageDetails(image).join(" · ")}
-              onClick={() => setPicked(image.index === images.at(-1)?.index ? null : image.index)}
-            >
-              {image.filter || `${image.exposureSec} s`}
-              {image.hfr === undefined ? null : ` ${image.hfr.toFixed(1)}`}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function LatestImage({
-  environmentId,
-  image,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly image: ObservatoryImage;
-}) {
-  const prepared = usePreparedConnection(environmentId);
-  const [source, setSource] = useState<{ readonly index: number; readonly url: string } | null>(
-    null,
-  );
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Downloads the rig's newest frame from the remote host when a new one lands.
-  useEffect(() => {
-    if (prepared._tag === "None") return;
-    const abort = new AbortController();
-    void runEnvironmentSpeech(getObservatoryImage(prepared.value, image.index), {
-      signal: abort.signal,
-    })
-      .then(({ jpegBase64 }) => {
-        if (!abort.signal.aborted) {
-          setSource({ index: image.index, url: `data:image/jpeg;base64,${jpegBase64}` });
-        }
-      })
-      .catch(() => undefined);
-    return () => abort.abort();
-  }, [prepared, image.index]);
-
-  const details = imageDetails(image);
-
-  return (
-    <figure className="grid gap-1.5">
-      <div className="aspect-[3/2] overflow-hidden rounded-md bg-black">
-        {source === null ? null : (
-          <img src={source.url} alt="" className="size-full object-contain" />
-        )}
-      </div>
-      <figcaption className="truncate text-muted-foreground text-xs">
-        {details.join(" · ")}
-      </figcaption>
-    </figure>
-  );
-}
 
 function RigCard({
   environmentId,
@@ -435,7 +344,12 @@ function RigCard({
           </p>
           {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
           {status?.recentImages ? (
-            <RecentImages environmentId={environmentId} images={status.recentImages} />
+            <ObservatoryFrameHistory
+              environmentId={environmentId}
+              images={status.recentImages}
+              imageQueue={status.imageQueue}
+              onQueueProgress={() => refreshObservatoryStatus(environmentId)}
+            />
           ) : null}
         </>
       ) : null}

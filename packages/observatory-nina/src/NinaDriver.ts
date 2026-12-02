@@ -16,8 +16,18 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { guidingHistory, imageSummary, sequenceActivity } from "./NinaActivity.ts";
 import { toNinaSequenceJson } from "./NinaSequence.ts";
 
-/** Enough frames to see focus drift without reading a whole night's list into status. */
-const RECENT_IMAGES = 12;
+/** Enough frames to see focus drift and browse session history without reading a whole night's list into status. */
+const RECENT_IMAGES = 24;
+const PREVIEW_TARGET_WIDTH_PX = 800;
+
+/** Scales full-frame astrophotography previews down near 800 px wide for fast NINA rendering. */
+export function previewScaleForSensorWidth(widthPx: number | undefined): number {
+  if (widthPx === undefined || !Number.isFinite(widthPx) || widthPx <= 0) return 0.15;
+  return Math.min(
+    0.5,
+    Math.max(0.1, Math.round((PREVIEW_TARGET_WIDTH_PX / widthPx) * 1000) / 1000),
+  );
+}
 
 /** Every Advanced API v2 response, success or not, comes in this envelope. */
 const Envelope = Schema.Struct({
@@ -132,6 +142,7 @@ const OTHER_DEVICES: ReadonlyArray<readonly [DeviceKind, string]> = [
 export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
   const http = yield* HttpClient.HttpClient;
   const root = `${baseUrl.replace(/\/+$/, "")}/v2/api`;
+  let sensorWidthPx: number | undefined;
 
   const send = (operation: string, request: HttpClientRequest.HttpClientRequest) =>
     http.execute(request).pipe(
@@ -271,6 +282,9 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         recentImages,
         focalLengthMm,
       }): ObservatoryStatus => {
+        if (camera.Connected && camera.XSize !== undefined && camera.XSize > 0) {
+          sensorWidthPx = camera.XSize;
+        }
         const targetTemperatureC = optionalReading(camera.TargetTemp);
         const currentFilter = filterWheel.Connected
           ? (filterWheel.SelectedFilter?.Name ?? undefined) || undefined
@@ -565,14 +579,14 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
             HttpClientRequest.setUrlParams({
               stream: true,
               resize: true,
-              scale: 0.25,
-              quality: 75,
+              scale: previewScaleForSensorWidth(sensorWidthPx),
+              quality: 68,
               autoPrepare: true,
             }),
           ),
         )
         .pipe(
-          Effect.timeout("30 seconds"),
+          Effect.timeout("60 seconds"),
           Effect.mapError(
             (error) =>
               new ObservatoryDriverError({

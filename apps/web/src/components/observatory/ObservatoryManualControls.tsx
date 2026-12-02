@@ -79,6 +79,8 @@ function DeviceSection({
   title,
   summary,
   connected,
+  expanded,
+  onToggleExpanded,
   busy,
   onToggleConnection,
   children,
@@ -86,25 +88,55 @@ function DeviceSection({
   readonly title: string;
   readonly summary?: string | undefined;
   readonly connected: boolean;
+  readonly expanded: boolean;
+  readonly onToggleExpanded: () => void;
   readonly busy: boolean;
   readonly onToggleConnection: () => void;
   readonly children?: ReactNode;
 }) {
+  const canExpand = connected && children !== undefined;
   return (
     <section className="rounded-md bg-muted/40 p-2 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden
-            className={
-              connected
-                ? "size-1.5 shrink-0 rounded-full bg-success"
-                : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
-            }
-          />
-          <span className="truncate font-medium">{title}</span>
-          {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
-        </span>
+        {canExpand ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+            onClick={onToggleExpanded}
+          >
+            <ChevronDownIcon
+              className={
+                expanded
+                  ? "size-3.5 shrink-0 text-muted-foreground"
+                  : "-rotate-90 size-3.5 shrink-0 text-muted-foreground"
+              }
+            />
+            <span
+              aria-hidden
+              className={
+                connected
+                  ? "size-1.5 shrink-0 rounded-full bg-success"
+                  : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
+              }
+            />
+            <span className="truncate font-medium">{title}</span>
+            {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
+          </button>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              aria-hidden
+              className={
+                connected
+                  ? "size-1.5 shrink-0 rounded-full bg-success"
+                  : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
+              }
+            />
+            <span className="truncate font-medium">{title}</span>
+            {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
+          </span>
+        )}
         <Button
           size="xs"
           variant={connected ? "ghost-muted" : "outline"}
@@ -114,7 +146,7 @@ function DeviceSection({
           {connected ? <T>Disconnect</T> : <T>Connect</T>}
         </Button>
       </div>
-      {connected && children ? <div className="mt-2 grid gap-2">{children}</div> : null}
+      {canExpand && expanded ? <div className="mt-2 grid gap-2">{children}</div> : null}
     </section>
   );
 }
@@ -138,7 +170,10 @@ export function ObservatoryManualControls({
   const gt = useGT();
   const resolve = useMessages();
   const prepared = usePreparedConnection(environmentId);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
+  const [openDevices, setOpenDevices] = useState<ReadonlySet<ObservatoryDeviceKind>>(
+    () => new Set(),
+  );
   const [outcome, setOutcome] = useState<Outcome>({ type: "idle" });
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const [durationText, setDurationText] = useState("5");
@@ -200,6 +235,15 @@ export function ObservatoryManualControls({
       return;
     }
     send(command, done);
+  };
+
+  const toggleDevice = (kind: ObservatoryDeviceKind) => {
+    setOpenDevices((current) => {
+      const next = new Set(current);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
   };
 
   const toggleConnection = (kind: ObservatoryDeviceKind, connected: boolean) => {
@@ -401,6 +445,8 @@ export function ObservatoryManualControls({
               title={resolve(DEVICE_LABELS.mount)}
               summary={mountDevice.connected ? mountSummary : undefined}
               connected={mountDevice.connected}
+              expanded={openDevices.has("mount")}
+              onToggleExpanded={() => toggleDevice("mount")}
               busy={busy}
               onToggleConnection={() => toggleConnection("mount", mountDevice.connected)}
             >
@@ -466,6 +512,8 @@ export function ObservatoryManualControls({
               title={resolve(DEVICE_LABELS.camera)}
               summary={cameraDevice.connected ? cameraSummary : undefined}
               connected={cameraDevice.connected}
+              expanded={openDevices.has("camera")}
+              onToggleExpanded={() => toggleDevice("camera")}
               busy={busy}
               onToggleConnection={() => toggleConnection("camera", cameraDevice.connected)}
             >
@@ -568,6 +616,8 @@ export function ObservatoryManualControls({
               title={resolve(DEVICE_LABELS.filterWheel)}
               summary={filterWheelDevice.connected ? status.currentFilter : undefined}
               connected={filterWheelDevice.connected}
+              expanded={openDevices.has("filterWheel")}
+              onToggleExpanded={() => toggleDevice("filterWheel")}
               busy={busy}
               onToggleConnection={() =>
                 toggleConnection("filterWheel", filterWheelDevice.connected)
@@ -605,6 +655,8 @@ export function ObservatoryManualControls({
               title={resolve(DEVICE_LABELS.flatPanel)}
               summary={flatPanelDevice.connected ? flatSummary || undefined : undefined}
               connected={flatPanelDevice.connected}
+              expanded={openDevices.has("flatPanel")}
+              onToggleExpanded={() => toggleDevice("flatPanel")}
               busy={busy}
               onToggleConnection={() => toggleConnection("flatPanel", flatPanelDevice.connected)}
             >
@@ -700,6 +752,8 @@ export function ObservatoryManualControls({
               title={resolve(DEVICE_LABELS.focuser)}
               summary={focuserDevice.connected ? focuserSummary : undefined}
               connected={focuserDevice.connected}
+              expanded={openDevices.has("focuser")}
+              onToggleExpanded={() => toggleDevice("focuser")}
               busy={busy}
               onToggleConnection={() => toggleConnection("focuser", focuserDevice.connected)}
             >
@@ -785,6 +839,8 @@ export function ObservatoryManualControls({
             <DeviceSection
               title={resolve(DEVICE_LABELS.guider)}
               connected={guiderDevice.connected}
+              expanded={openDevices.has("guider")}
+              onToggleExpanded={() => toggleDevice("guider")}
               busy={busy}
               onToggleConnection={() => toggleConnection("guider", guiderDevice.connected)}
             >
@@ -819,6 +875,8 @@ export function ObservatoryManualControls({
             <DeviceSection
               title={resolve(DEVICE_LABELS.dome)}
               connected={domeDevice.connected}
+              expanded={openDevices.has("dome")}
+              onToggleExpanded={() => toggleDevice("dome")}
               busy={busy}
               onToggleConnection={() => toggleConnection("dome", domeDevice.connected)}
             >

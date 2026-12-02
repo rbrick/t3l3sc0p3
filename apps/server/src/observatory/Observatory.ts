@@ -17,6 +17,7 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NinaProvider from "./NinaProvider.ts";
+import { makeObservatoryImageQueue, type ObservatoryImageQueue } from "./ObservatoryImageQueue.ts";
 import type { ObservatoryProvider } from "./provider.ts";
 
 /** NINA loads plugins and equipment profiles before its API answers; allow a slow PC. */
@@ -58,6 +59,8 @@ export class Observatory extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<string>>;
     /** For target lookups, which leave the tailnet for CDS. */
     readonly http: HttpClient.HttpClient;
+    /** Single-worker LRU cache & queue for downscaled frame previews. */
+    readonly images: ObservatoryImageQueue;
   }
 >()("t3/observatory/Observatory") {}
 
@@ -204,6 +207,10 @@ export const make = Effect.gen(function* () {
     return sequence;
   });
 
+  const images = yield* makeObservatoryImageQueue((index) =>
+    connectedDriver.pipe(Effect.flatMap((connected) => connected.image(index))),
+  );
+
   return Observatory.of({
     settings,
     controller,
@@ -215,6 +222,7 @@ export const make = Effect.gen(function* () {
     loadSequence,
     detect: Effect.fn("Observatory.detect")((kind) => providers[kind].detect),
     http,
+    images,
   });
 });
 

@@ -350,4 +350,72 @@ describe("NinaDriver", () => {
       expect(missingFilter.detail).toContain("no OIII");
     }),
   );
+
+  it("computes adaptive preview scales near 800 px width", () => {
+    expect(NinaDriver.previewScaleForSensorWidth(undefined)).toBe(0.15);
+    expect(NinaDriver.previewScaleForSensorWidth(0)).toBe(0.15);
+    expect(NinaDriver.previewScaleForSensorWidth(6248)).toBe(0.128);
+    expect(NinaDriver.previewScaleForSensorWidth(9576)).toBe(0.1);
+    expect(NinaDriver.previewScaleForSensorWidth(1200)).toBe(0.5);
+  });
+
+  it.effect("uses default and sensor-calibrated scale when fetching previews and maps errors", () =>
+    Effect.gen(function* () {
+      const requests: Array<URL> = [];
+      let xSize: number | undefined;
+      let imageStatus = 200;
+      const jpegBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]);
+      const client = HttpClient.make((request, url) =>
+        Effect.sync(() => {
+          requests.push(url);
+          const path = url.pathname.replace("/v2/api", "");
+          if (path === "/image/0") {
+            return HttpClientResponse.fromWeb(
+              request,
+              imageStatus === 200
+                ? new Response(jpegBytes, { status: 200 })
+                : new Response("missing", { status: imageStatus }),
+            );
+          }
+          const body =
+            path === "/equipment/camera/info"
+              ? ok({ ...device, ...(xSize === undefined ? {} : { XSize: xSize }) })
+              : path === "/equipment/mount/info"
+                ? ok({ ...device })
+                : path === "/equipment/filterwheel/info"
+                  ? ok({ ...device })
+                  : path === "/equipment/safetymonitor/info"
+                    ? ok({ Connected: false })
+                    : { Response: "", Success: false };
+          return HttpClientResponse.fromWeb(
+            request,
+            new Response(JSON.stringify(body), { status: 200 }),
+          );
+        }),
+      );
+      const driver = yield* NinaDriver.make("http://imaging-pc:1888/").pipe(
+        Effect.provideService(HttpClient.HttpClient, client),
+      );
+
+      const first = yield* driver.image(0);
+      expect(Array.from(first)).toEqual([0xff, 0xd8, 0xff, 0xe0]);
+      expect(requests[0]?.searchParams.get("scale")).toBe("0.15");
+      expect(requests[0]?.searchParams.get("quality")).toBe("68");
+      expect(requests[0]?.searchParams.get("stream")).toBe("true");
+      expect(requests[0]?.searchParams.get("resize")).toBe("true");
+      expect(requests[0]?.searchParams.get("autoPrepare")).toBe("true");
+
+      xSize = 6248;
+      yield* driver.status;
+      yield* driver.image(0);
+      const secondImageReq = requests.filter((url) => url.pathname === "/v2/api/image/0")[1];
+      expect(secondImageReq?.searchParams.get("scale")).toBe("0.128");
+      expect(secondImageReq?.searchParams.get("quality")).toBe("68");
+
+      imageStatus = 404;
+      const err = yield* driver.image(0).pipe(Effect.flip);
+      expect(err.reason).toBe("refused");
+      expect(err.detail).toContain("HTTP 404");
+    }),
+  );
 });

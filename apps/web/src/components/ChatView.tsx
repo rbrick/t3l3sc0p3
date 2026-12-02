@@ -1741,7 +1741,10 @@ export default function ChatView(props: ChatViewProps) {
   const timelineEntries = isServerThread ? serverTimelineEntries : draftTimelineEntries;
   const latestTelescopeCallId =
     serverVisibleTurnItems.findLast(
-      ({ item }) => item.type === "dynamic_tool" && item.toolName?.includes("t3_observatory_"),
+      ({ item }) =>
+        item.type === "dynamic_tool" &&
+        (item.toolName?.includes("t3_observatory_") === true ||
+          item.title?.includes("t3_observatory_") === true),
     )?.item.id ?? null;
   const addTelescopeSurfaceStable = useStableCallback(() => {
     if (activeThreadRef) useRightPanelStore.getState().open(activeThreadRef, "telescope");

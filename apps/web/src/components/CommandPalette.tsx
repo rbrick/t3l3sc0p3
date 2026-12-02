@@ -1895,6 +1895,9 @@ function OpenCommandPaletteDialog(props: {
       run: async () => {
         const controllerThreadId = peekObservatoryStatus(environmentId)?.controllerThreadId;
         if (controllerThreadId !== undefined) {
+          useRightPanelStore
+            .getState()
+            .open(scopeThreadRef(environmentId, controllerThreadId), "telescope");
           await navigate({
             to: "/$environmentId/$threadId",
             params: { environmentId, threadId: controllerThreadId },

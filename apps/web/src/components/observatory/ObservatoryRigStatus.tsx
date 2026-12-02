@@ -1,17 +1,9 @@
-import { getObservatoryStatus } from "@t3tools/client-runtime/observatory/status";
-import type { EnvironmentId, ObservatoryDeviceKind, ObservatoryStatus } from "@t3tools/contracts";
+import type { EnvironmentId, ObservatoryDeviceKind } from "@t3tools/contracts";
 import { RefreshCwIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
-import { useEffect, useState } from "react";
 
-import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
-import { usePreparedConnection } from "../../state/session";
+import { refreshObservatoryStatus, useObservatoryStatus } from "../../state/observatoryStatus";
 import { Button } from "../ui/button";
-
-type LoadState =
-  | { readonly type: "loading" }
-  | { readonly type: "loaded"; readonly status: ObservatoryStatus }
-  | { readonly type: "error" };
 
 const StateDot = ({ active }: { readonly active: boolean }) => (
   <span
@@ -51,43 +43,25 @@ function DeviceLabel({ kind }: { readonly kind: ObservatoryDeviceKind }) {
   }
 }
 
-export function ObservatoryRigStatusView(props: { readonly environmentId: EnvironmentId }) {
-  const [reads, setReads] = useState(0);
-  // Remounting starts a fresh read from the loading state.
-  return <RigStatus key={reads} {...props} refresh={() => setReads((count) => count + 1)} />;
-}
-
-function RigStatus({
+export function ObservatoryRigStatusView({
   environmentId,
-  refresh,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly refresh: () => void;
 }) {
   const gt = useGT();
-  const prepared = usePreparedConnection(environmentId);
-  const [load, setLoad] = useState<LoadState>({ type: "loading" });
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Opening the rig view reads its current state from the remote host.
-  useEffect(() => {
-    if (prepared._tag === "None") return;
-    const abort = new AbortController();
-    void runEnvironmentSpeech(getObservatoryStatus(prepared.value), { signal: abort.signal })
-      .then((status) => {
-        if (!abort.signal.aborted) setLoad({ type: "loaded", status });
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setLoad({ type: "error" });
-      });
-    return () => abort.abort();
-  }, [prepared]);
+  const load = useObservatoryStatus(environmentId, true);
 
   const header = (
     <div className="mb-3 flex items-center justify-between gap-2">
       <p className="font-medium text-sm">
         <T>Rig status</T>
       </p>
-      <Button size="icon-sm" variant="ghost-muted" aria-label={gt("Refresh")} onClick={refresh}>
+      <Button
+        size="icon-sm"
+        variant="ghost-muted"
+        aria-label={gt("Refresh")}
+        onClick={() => refreshObservatoryStatus(environmentId)}
+      >
         <RefreshCwIcon />
       </Button>
     </div>

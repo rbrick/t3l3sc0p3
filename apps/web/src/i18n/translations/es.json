@@ -13692,5 +13692,50 @@
   "d2a34c9b1e9142f3": "Detener guiado",
   "ff49383d013a4604": "Abrir cúpula",
   "9343eaef95c2aa4e": "Cerrar cúpula",
-  "ca749b12449e9284": "Inicio"
+  "ca749b12449e9284": "Inicio",
+  "85c8956083228c68": "{rig} · Controlado por otro chat · Abrir panel de telescopio",
+  "80d90908235b95da": "No se pudo renderizar la vista previa.",
+  "4da06f855c7d287c": "Toma anterior",
+  "524e6989d0feb01a": "Toma más reciente",
+  "2ff52916b8f58bd0": "Procesando",
+  "3c6c746fd9d96b14": "En cola",
+  "1168d0b54232a485": "Error",
+  "1d4be06a87d7765b": "Sin cargar",
+  "e6af0a52139f8610": "No se pudo contactar con el equipo para esta toma.",
+  "c43709c975849d42": [
+    "En cola (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " de ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "En cola para vista previa…",
+  "033a8339c008d82f": "Procesando vista previa…",
+  "8ecdf11e3f5ce172": [
+    "Historial (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "Cola: procesando 1 toma · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " en espera"
+  ],
+  "d0c7e5b364cff48c": "Cola: procesando 1 toma"
 }

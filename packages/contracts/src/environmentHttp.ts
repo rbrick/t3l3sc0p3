@@ -76,6 +76,7 @@ import {
   ObservatoryCameraServerStatus,
   ObservatoryEquipmentCommand,
   ObservatoryGuiding,
+  ObservatoryImageResult,
   ObservatoryCameraServerAction,
   ObservatorySequenceCommand,
   ObservatoryStatus,
@@ -940,8 +941,11 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.get("image", "/api/observatory/image", {
       headers: OptionalBearerHeaders,
-      query: Schema.Struct({ index: Schema.NumberFromString.check(Schema.isInt()) }),
-      success: Schema.Struct({ jpegBase64: Schema.String }),
+      query: Schema.Struct({
+        index: Schema.NumberFromString.check(Schema.isInt()),
+        retry: Schema.optionalKey(Schema.Literal("1")),
+      }),
+      success: ObservatoryImageResult,
       error: [
         EnvironmentAuthInvalidError,
         EnvironmentScopeRequiredError,

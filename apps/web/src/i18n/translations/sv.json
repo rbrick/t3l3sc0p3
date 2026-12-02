@@ -13704,5 +13704,50 @@
   "d2a34c9b1e9142f3": "Stoppa guidning",
   "ff49383d013a4604": "Öppna kupol",
   "9343eaef95c2aa4e": "Stäng kupol",
-  "ca749b12449e9284": "Hemläge"
+  "ca749b12449e9284": "Hemläge",
+  "85c8956083228c68": "{rig} · Styrs av en annan chatt · Öppna teleskoppanelen",
+  "80d90908235b95da": "Det gick inte att rendera förhandsvisningen.",
+  "4da06f855c7d287c": "Äldre bild",
+  "524e6989d0feb01a": "Nyare bild",
+  "2ff52916b8f58bd0": "Bearbetas",
+  "3c6c746fd9d96b14": "I kö",
+  "1168d0b54232a485": "Misslyckades",
+  "1d4be06a87d7765b": "Inte inläst",
+  "e6af0a52139f8610": "Det gick inte att nå riggen för den här bilden.",
+  "c43709c975849d42": [
+    "I kö (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " av ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "I kö för förhandsvisning…",
+  "033a8339c008d82f": "Bearbetar förhandsvisning…",
+  "8ecdf11e3f5ce172": [
+    "Historik (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "Kö: bearbetar 1 bild · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " väntar"
+  ],
+  "d0c7e5b364cff48c": "Kö: bearbetar 1 bild"
 }

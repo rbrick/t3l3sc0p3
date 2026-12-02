@@ -90,6 +90,14 @@ const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: Thr
       connected: Effect.succeed(driver),
       loadSequence: () => Effect.succeed(sequence),
       saveSequence: () => Effect.void,
+      images: {
+        annotate: (recentImages) =>
+          Effect.succeed({
+            recentImages: recentImages.map((image) => ({ ...image, previewState: "idle" })),
+            imageQueue: { queuedIndices: [], readyCount: 0, failedCount: 0 },
+          }),
+        request: () => Effect.succeed({ status: "failed", detail: "unused" }),
+      },
     }),
     Layer.mock(PierCamera.PierCamera)({
       status: Effect.succeed({ state: "notConfigured" }),

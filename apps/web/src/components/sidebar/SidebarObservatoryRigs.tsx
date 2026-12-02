@@ -1,10 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useMessages } from "gt-react";
 import { TelescopeIcon } from "lucide-react";
 import { memo } from "react";
 
+import { useRightPanelStore } from "../../rightPanelStore";
 import { useServerConfigs } from "../../state/entities";
 import { rigShortStatus, rigStatusTone, useObservatoryStatus } from "../../state/observatoryStatus";
 import { environmentPresentations } from "../../state/presentation";
@@ -29,6 +31,9 @@ function SidebarObservatoryRigRow({
   const handleClick = () => {
     if (isMobile) setOpenMobile(false);
     if (controllerThreadId !== undefined) {
+      useRightPanelStore
+        .getState()
+        .open(scopeThreadRef(environmentId, controllerThreadId), "telescope");
       void navigate({
         to: "/$environmentId/$threadId",
         params: { environmentId, threadId: controllerThreadId },

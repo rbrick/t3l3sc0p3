@@ -13704,5 +13704,50 @@
   "d2a34c9b1e9142f3": "Zatrzymaj guiding",
   "ff49383d013a4604": "Otwórz szczelinę",
   "9343eaef95c2aa4e": "Zamknij szczelinę",
-  "ca749b12449e9284": "Baza"
+  "ca749b12449e9284": "Baza",
+  "85c8956083228c68": "{rig} · Sterowany przez inny czat · Otwórz panel teleskopu",
+  "80d90908235b95da": "Nie udało się wyrenderować podglądu.",
+  "4da06f855c7d287c": "Starsza klatka",
+  "524e6989d0feb01a": "Nowsza klatka",
+  "2ff52916b8f58bd0": "Przetwarzanie",
+  "3c6c746fd9d96b14": "W kolejce",
+  "1168d0b54232a485": "Błąd",
+  "1d4be06a87d7765b": "Nie załadowano",
+  "e6af0a52139f8610": "Nie udało się połączyć z zestawem dla tej klatki.",
+  "c43709c975849d42": [
+    "W kolejce (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " z ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    ")…"
+  ],
+  "db7161cf7195e87b": "W kolejce do podglądu…",
+  "033a8339c008d82f": "Przetwarzanie podglądu…",
+  "8ecdf11e3f5ce172": [
+    "Historia (",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ")"
+  ],
+  "9717e76de9a99fdc": [
+    "Kolejka: przetwarzanie 1 klatki · ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " oczekuje"
+  ],
+  "d0c7e5b364cff48c": "Kolejka: przetwarzanie 1 klatki"
 }
