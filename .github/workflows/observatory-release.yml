@@ -91,8 +91,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+        # GitHub has answered a one-off 403 here between runs that succeeded; retry before failing.
         run: |
-          gh release create "v$VERSION" release-cli/* \
-            --target "$GITHUB_SHA" \
-            --title "Observatory $VERSION" \
-            --notes "Observatory build of \`${GITHUB_SHA::10}\`. Rigs update with \`t3 update\` or by re-running scripts/install-observatory.ps1."
+          for attempt in 1 2 3; do
+            gh release create "v$VERSION" release-cli/* -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Observatory $VERSION" \
+              --notes "Observatory build of \`${GITHUB_SHA::10}\`. Rigs update with \`t3 update\` or by re-running scripts/install-observatory.ps1." \
+              && exit 0
+            gh release delete "v$VERSION" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+            sleep $((attempt * 30))
+          done
+          exit 1
