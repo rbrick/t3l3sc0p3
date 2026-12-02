@@ -13735,5 +13735,16 @@
     },
     " en espera"
   ],
-  "d0c7e5b364cff48c": "Cola: procesando 1 toma"
+  "d0c7e5b364cff48c": "Cola: procesando 1 toma",
+  "d1dc077697c6c2bb": "Cargada",
+  "8f5097fa2a12be35": "Cargada en NINA",
+  "1fe9acaef35af3f3": [
+    "Cargada ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Inactivo"
+  ]
 }

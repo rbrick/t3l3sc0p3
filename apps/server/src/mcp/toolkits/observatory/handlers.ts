@@ -66,41 +66,50 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     Effect.all({
       driver: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.driver)),
       settings: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.settings)),
+      lastLoaded: Observatory.Observatory.pipe(
+        Effect.flatMap((observatory) => Ref.get(observatory.loadedSequence)),
+      ),
       pierCamera: PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
     }).pipe(
-      Effect.flatMap(({ driver, settings, pierCamera }) =>
-        driver.status.pipe(Effect.map((status) => ({ status, settings, pierCamera }))),
+      Effect.flatMap(({ driver, settings, lastLoaded, pierCamera }) =>
+        driver.status.pipe(Effect.map((status) => ({ status, settings, lastLoaded, pierCamera }))),
       ),
-      Effect.map(({ status, settings, pierCamera }) => ({
-        driver: status.driver,
-        devices: status.devices,
-        pierCamera: {
-          state: pierCamera.state,
-          ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
-        },
-        ...(status.site === undefined ? {} : { site: status.site }),
-        mount: status.mount,
-        camera: {
-          connected: status.camera.connected,
-          name: status.camera.name,
-          exposing: status.camera.exposing,
-          ...(status.camera.temperatureC === undefined
-            ? {}
-            : { temperatureC: status.camera.temperatureC }),
-        },
-        filters: status.filters,
-        ...(status.safe === undefined ? {} : { safe: status.safe }),
-        savedSequences: settings.sequences.map((sequence) => sequence.name),
-        ...(status.sequence?.running === true ? { runningPath: status.sequence.runningPath } : {}),
-        recentImages: status.recentImages.map((image) => ({
-          takenAt: image.takenAt,
-          targetName: image.targetName,
-          filter: image.filter,
-          exposureSec: image.exposureSec,
-          ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
-          ...(image.stars === undefined ? {} : { stars: image.stars }),
-        })),
-      })),
+      Effect.map(({ status, settings, lastLoaded, pierCamera }) => {
+        const loadedSequence = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
+        return {
+          driver: status.driver,
+          devices: status.devices,
+          pierCamera: {
+            state: pierCamera.state,
+            ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
+          },
+          ...(status.site === undefined ? {} : { site: status.site }),
+          mount: status.mount,
+          camera: {
+            connected: status.camera.connected,
+            name: status.camera.name,
+            exposing: status.camera.exposing,
+            ...(status.camera.temperatureC === undefined
+              ? {}
+              : { temperatureC: status.camera.temperatureC }),
+          },
+          filters: status.filters,
+          ...(status.safe === undefined ? {} : { safe: status.safe }),
+          savedSequences: settings.sequences.map((sequence) => sequence.name),
+          ...(loadedSequence === undefined ? {} : { loadedSequence }),
+          ...(status.sequence?.running === true
+            ? { runningPath: status.sequence.runningPath }
+            : {}),
+          recentImages: status.recentImages.map((image) => ({
+            takenAt: image.takenAt,
+            targetName: image.targetName,
+            filter: image.filter,
+            exposureSec: image.exposureSec,
+            ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
+            ...(image.stars === undefined ? {} : { stars: image.stars }),
+          })),
+        };
+      }),
       Effect.mapError(toFailure),
     ),
   ),
@@ -196,7 +205,7 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
       yield* claimRig(takeover);
       const observatory = yield* Observatory.Observatory;
       const loaded = yield* observatory.loadSequence(sequence ?? { saved: saved ?? "" });
-      if (save === true && sequence !== undefined) yield* observatory.saveSequence(sequence);
+      if (save !== false && sequence !== undefined) yield* observatory.saveSequence(sequence);
       return { loaded: loaded.name };
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),

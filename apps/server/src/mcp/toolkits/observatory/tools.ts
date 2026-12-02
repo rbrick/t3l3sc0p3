@@ -78,6 +78,11 @@ const StatusTool = Tool.make("t3_observatory_status", {
       Schema.Boolean.annotate({ description: "Absent when no safety monitor is connected." }),
     ),
     savedSequences: Schema.Array(Schema.String),
+    loadedSequence: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "Sequence or target currently loaded in the sequencer. Absent when empty.",
+      }),
+    ),
     runningPath: Schema.optionalKey(
       Schema.Array(Schema.String).annotate({
         description: "What the sequencer is running now, outermost first. Absent when idle.",
@@ -185,7 +190,7 @@ const takeover = Schema.optionalKey(
 const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
   ...shared,
   description:
-    "Build a sequence for one target (startup steps, slew or plate-solve center, optional autofocus, frames per filter with optional dither, then teardown steps; set `startup` and `teardown` to fit the rig's devices) and load it into the control software without starting it. Give `saved` to load a saved sequence, or `sequence` to load a new one, adding `save` to keep it for reuse. Replaces whatever was loaded, so never call it while a sequence runs.",
+    "Build a sequence for one target (startup steps, slew or plate-solve center, optional autofocus, frames per filter with optional dither, then teardown steps; set `startup` and `teardown` to fit the rig's devices) and load it into the control software without starting it. Give `saved` to load a saved sequence, or `sequence` to load a new one (saved under its name by default so it appears in the Sequences list; pass `save: false` to skip saving). Replaces whatever was loaded, so never call it while a sequence runs.",
   parameters: Schema.Struct({
     saved: Schema.optionalKey(
       Schema.String.annotate({ description: "A name from `savedSequences` in status." }),
@@ -197,7 +202,10 @@ const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
       }),
     ),
     save: Schema.optionalKey(
-      Schema.Boolean.annotate({ description: "Also save `sequence` under its name." }),
+      Schema.Boolean.annotate({
+        description:
+          "Save `sequence` under its name in the rig's Sequences list. Default true; pass false for a one-off.",
+      }),
     ),
     takeover,
   }),

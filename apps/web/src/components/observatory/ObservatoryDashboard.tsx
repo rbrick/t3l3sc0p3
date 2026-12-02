@@ -112,6 +112,7 @@ function RigCard({
   const chosen = status?.devices.filter((device) => device.connected || device.name !== "") ?? [];
   const disconnected = chosen.filter((device) => !device.connected);
   const running = status?.sequence?.running === true;
+  const loadedSequenceName = status?.sequence?.loadedName;
   const sequences = serverConfig?.settings.observatory.sequences ?? [];
 
   const loadProfiles = () => {
@@ -319,6 +320,12 @@ function RigCard({
               <T>
                 Running <Var>{status?.sequence?.runningPath.slice(1).join(" › ")}</Var>
               </T>
+            ) : loadedSequenceName !== undefined ? (
+              <span className="text-muted-foreground">
+                <T>
+                  Loaded <Var>{loadedSequenceName}</Var> · Idle
+                </T>
+              </span>
             ) : (
               <span className="text-muted-foreground">
                 <T>Idle</T>
@@ -358,6 +365,7 @@ function RigCard({
         <ObservatorySequences
           environmentId={environmentId}
           sequences={sequences}
+          loadedSequenceName={loadedSequenceName}
           canOperate={canOperate}
           canEdit={canWrite && serverConfig !== null}
           availableFilters={status?.filters}

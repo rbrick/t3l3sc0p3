@@ -356,6 +356,7 @@ export function ObservatorySettings() {
             <ObservatorySequences
               environmentId={environmentId}
               sequences={observatory.sequences}
+              loadedSequenceName={rigStatus?.sequence?.loadedName}
               canOperate={canOperate}
               canEdit={canWrite}
               availableFilters={rigStatus?.filters}

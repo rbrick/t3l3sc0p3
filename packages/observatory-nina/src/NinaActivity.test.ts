@@ -31,11 +31,38 @@ describe("sequenceActivity", () => {
     ).toEqual({
       running: true,
       runningPath: ["Targets", "M42", "Smart Exposure", "Take Exposure"],
+      loadedTargets: ["M31", "M42"],
     });
   });
 
-  it("reports an idle sequencer and ignores shapes it does not know", () => {
+  it("extracts loaded targets while idle and skips non-container gate items", () => {
+    expect(
+      sequenceActivity([
+        { Name: "Start", Status: "CREATED", Items: [] },
+        {
+          Name: "Targets",
+          Status: "CREATED",
+          Items: [
+            { Name: "Wait for Altitude", Status: "CREATED" },
+            { Name: "Horsehead Nebula", Status: "CREATED", Items: [] },
+            { Name: "Horsehead Nebula", Status: "CREATED", Items: [] },
+          ],
+        },
+        { Name: "End", Status: "CREATED", Items: [] },
+      ]),
+    ).toEqual({
+      running: false,
+      runningPath: [],
+      loadedTargets: ["Horsehead Nebula"],
+    });
+  });
+
+  it("reports an idle sequencer without loadedTargets when empty and ignores shapes it does not know", () => {
     expect(sequenceActivity([{ Name: "Start", Status: "CREATED", Items: [] }])).toEqual({
+      running: false,
+      runningPath: [],
+    });
+    expect(sequenceActivity([{ Name: "Targets", Status: "CREATED", Items: [] }])).toEqual({
       running: false,
       runningPath: [],
     });

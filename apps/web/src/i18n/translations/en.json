@@ -13749,5 +13749,16 @@
     },
     " waiting"
   ],
-  "d0c7e5b364cff48c": "Queue: processing 1 frame"
+  "d0c7e5b364cff48c": "Queue: processing 1 frame",
+  "d1dc077697c6c2bb": "Loaded",
+  "8f5097fa2a12be35": "Loaded in NINA",
+  "1fe9acaef35af3f3": [
+    "Loaded ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Idle"
+  ]
 }

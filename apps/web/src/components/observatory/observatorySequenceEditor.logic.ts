@@ -390,6 +390,17 @@ export function upsertObservatorySequence(
   return replaced ? updated : [...updated, next];
 }
 
+export function findLoadedSavedSequenceName(
+  sequences: ReadonlyArray<ObservatorySequence>,
+  loadedSequenceName: string | undefined,
+): string | undefined {
+  if (loadedSequenceName === undefined || loadedSequenceName === "") return undefined;
+  const byName = sequences.find((sequence) => sequence.name === loadedSequenceName);
+  if (byName !== undefined) return byName.name;
+  const byTarget = sequences.filter((sequence) => sequence.target.name === loadedSequenceName);
+  return byTarget.length === 1 ? byTarget[0]!.name : undefined;
+}
+
 export function moveSessionStep(
   steps: ReadonlyArray<ObservatorySessionStep>,
   index: number,

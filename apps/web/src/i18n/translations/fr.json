@@ -13740,5 +13740,16 @@
     },
     " en attente"
   ],
-  "d0c7e5b364cff48c": "File : traitement d’1 image"
+  "d0c7e5b364cff48c": "File : traitement d’1 image",
+  "d1dc077697c6c2bb": "Chargée",
+  "8f5097fa2a12be35": "Chargée dans NINA",
+  "1fe9acaef35af3f3": [
+    "Chargée ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Inactif"
+  ]
 }

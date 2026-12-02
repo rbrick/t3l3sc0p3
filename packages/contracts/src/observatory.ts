@@ -109,7 +109,11 @@ export const ObservatoryStatus = Schema.Struct({
   ),
   safe: Schema.optionalKey(Schema.Boolean),
   sequence: Schema.optionalKey(
-    Schema.Struct({ running: Schema.Boolean, runningPath: Schema.Array(Schema.String) }),
+    Schema.Struct({
+      running: Schema.Boolean,
+      runningPath: Schema.Array(Schema.String),
+      loadedName: Schema.optionalKey(Schema.String),
+    }),
   ),
   /** This session's last frames, oldest first. */
   recentImages: Schema.optionalKey(

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import {
+  DEFAULT_OBSERVATORY_SETTINGS,
+  EnvironmentId,
+  ProviderInstanceId,
+  ThreadId,
+} from "@t3tools/contracts";
 import type { ObservatoryDriver } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -29,7 +34,16 @@ const sequence = {
   park: true,
 };
 
-const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: ThreadId) => {
+const makeDeps = (
+  controller: Ref.Ref<ThreadId | undefined>,
+  callerThreadId: ThreadId,
+  options: {
+    readonly loadedSequence?: Observatory.LoadedSequenceRecord | undefined;
+    readonly loadedTargets?: ReadonlyArray<string> | undefined;
+    readonly savedCalls?: Array<string>;
+  } = {},
+) => {
+  const loadedSequenceRef = Ref.makeUnsafe(options.loadedSequence);
   const driver: ObservatoryDriver["Service"] = {
     name: "NINA",
     ping: Effect.void,
@@ -51,7 +65,11 @@ const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: Thr
       camera: { connected: true, name: "Cam", temperatureC: -10, exposing: false },
       filters: ["L"],
       safe: true,
-      sequence: { running: false, runningPath: [] },
+      sequence: {
+        running: false,
+        runningPath: [],
+        ...(options.loadedTargets === undefined ? {} : { loadedTargets: options.loadedTargets }),
+      },
       recentImages: [],
       optics: undefined,
     }),
@@ -86,10 +104,23 @@ const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: Thr
     }),
     Layer.mock(Observatory.Observatory)({
       controller,
+      loadedSequence: loadedSequenceRef,
+      settings: Effect.succeed({ ...DEFAULT_OBSERVATORY_SETTINGS, sequences: [sequence] }),
       driver: Effect.succeed(driver),
       connected: Effect.succeed(driver),
-      loadSequence: () => Effect.succeed(sequence),
-      saveSequence: () => Effect.void,
+      loadSequence: (input) =>
+        Effect.gen(function* () {
+          const resolved = "saved" in input ? sequence : input;
+          yield* Ref.set(loadedSequenceRef, {
+            name: resolved.name,
+            targetName: resolved.target.name,
+          });
+          return resolved;
+        }),
+      saveSequence: (saved) =>
+        Effect.sync(() => {
+          options.savedCalls?.push(saved.name);
+        }),
       images: {
         annotate: (recentImages) =>
           Effect.succeed({
@@ -111,8 +142,9 @@ const callAs = <Name extends keyof typeof ObservatoryToolkit.tools>(
   callerThreadId: ThreadId,
   name: Name,
   params: Parameters<ObservatoryToolkit["Service"]["handle"]>[1],
+  options: Parameters<typeof makeDeps>[2] = {},
 ) => {
-  const deps = makeDeps(controller, callerThreadId);
+  const deps = makeDeps(controller, callerThreadId, options);
   return Effect.gen(function* () {
     const toolkit = yield* ObservatoryToolkit;
     const chunks = yield* toolkit
@@ -193,6 +225,83 @@ describe("observatory MCP framing", () => {
       });
       // Framing reads only; it never claims the rig.
       expect(yield* Ref.get(controller)).toBeUndefined();
+    }),
+  );
+});
+
+describe("observatory sequence saving and status", () => {
+  it.effect("saves new sequences loaded by agents unless save: false is given", () =>
+    Effect.gen(function* () {
+      const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+      const savedCalls: Array<string> = [];
+
+      const defaultLoad = yield* callAs(
+        controller,
+        threadA,
+        "t3_observatory_sequence_load",
+        { sequence },
+        { savedCalls },
+      );
+      expect(defaultLoad?.isFailure).toBe(false);
+      expect(savedCalls).toEqual(["M42"]);
+
+      const oneOff = yield* callAs(
+        controller,
+        threadA,
+        "t3_observatory_sequence_load",
+        { sequence: { ...sequence, name: "M42 OneOff" }, save: false },
+        { savedCalls },
+      );
+      expect(oneOff?.isFailure).toBe(false);
+      expect(savedCalls).toEqual(["M42"]);
+
+      const bySaved = yield* callAs(
+        controller,
+        threadA,
+        "t3_observatory_sequence_load",
+        { saved: "M42" },
+        { savedCalls },
+      );
+      expect(bySaved?.isFailure).toBe(false);
+      expect(savedCalls).toEqual(["M42"]);
+    }),
+  );
+
+  it.effect("reports loadedSequence in status when NINA reports loaded targets", () =>
+    Effect.gen(function* () {
+      const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+      const matched = yield* callAs(
+        controller,
+        threadA,
+        "t3_observatory_status",
+        { environmentId },
+        {
+          loadedSequence: { name: "Horsehead Ha 10m", targetName: "Horsehead Nebula" },
+          loadedTargets: ["Horsehead Nebula"],
+        },
+      );
+      expect(matched?.isFailure).toBe(false);
+      expect((matched?.result as { loadedSequence?: string } | undefined)?.loadedSequence).toBe(
+        "Horsehead Ha 10m",
+      );
+
+      const fallback = yield* callAs(
+        controller,
+        threadA,
+        "t3_observatory_status",
+        { environmentId },
+        { loadedTargets: ["NGC 7000"] },
+      );
+      expect(fallback?.isFailure).toBe(false);
+      expect((fallback?.result as { loadedSequence?: string } | undefined)?.loadedSequence).toBe(
+        "NGC 7000",
+      );
+
+      const empty = yield* callAs(controller, threadA, "t3_observatory_status", { environmentId });
+      expect(empty?.isFailure).toBe(false);
+      expect(
+        (empty?.result as { loadedSequence?: string } | undefined)?.loadedSequence,
+      ).toBeUndefined();
     }),
   );
 });

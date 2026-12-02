@@ -54,7 +54,7 @@ Once NINA is configured, each rig appears in the sidebar, command palette (**Ope
 - **Manual device controls**: While NINA is online, click any device under **Manual controls** in **Observatory**, the **Telescope** panel, or **Settings → Devices → Telescope** to reveal its connect/disconnect and equipment actions.
 - **Frame queue and history**: Captured frames render into downscaled previews sequentially on the host without blocking NINA or the UI; step through frames with the arrows or open **History** to browse thumbnails in a grid.
 - **Plan with an agent**: Click **Plan a session** on any rig card to open a chat with your targets and equipment already wired, or talk to an agent with access to the rig's `t3_observatory_*` tools.
-- **Load, start, and stop**: Load any saved sequence into NINA and start or stop it directly from T3. When an agent starts driving a rig, T3 marks that thread as the rig's active controller; loading or starting from another chat asks to take over, and **Release control** clears ownership manually.
+- **Load, start, and stop**: Load any saved sequence into NINA and start or stop it directly from T3. Sequences loaded by an agent save into **Sequences** by default, and T3 marks whichever sequence or target is currently loaded in NINA. When an agent starts driving a rig, T3 marks that thread as the rig's active controller; loading or starting from another chat asks to take over, and **Release control** clears ownership manually.
 
 ## Important behavior and safety notes
 

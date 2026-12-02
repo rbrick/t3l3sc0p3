@@ -4,7 +4,11 @@ import type {
   ObservatorySettings,
   ThreadId,
 } from "@t3tools/contracts";
-import { type ObservatoryDriver, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
+import {
+  type ObservatoryDriver,
+  ObservatoryDriverError,
+  type SequenceActivity,
+} from "@t3tools/observatory-core/driver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,6 +30,23 @@ const STARTUP_TIMEOUT = "3 minutes";
 const RUNNING_TIMEOUT = "45 seconds";
 const STARTUP_POLL = "2 seconds";
 
+export interface LoadedSequenceRecord {
+  readonly name: string;
+  readonly targetName: string;
+}
+
+export function resolveLoadedSequenceName(
+  sequence: SequenceActivity | undefined,
+  lastLoaded: LoadedSequenceRecord | undefined,
+): string | undefined {
+  const targets = sequence?.loadedTargets ?? [];
+  if (targets.length === 0) return undefined;
+  if (lastLoaded !== undefined && targets.includes(lastLoaded.targetName)) {
+    return lastLoaded.name;
+  }
+  return targets.join(", ");
+}
+
 /** This host is the rig. */
 export class Observatory extends Context.Service<
   Observatory,
@@ -33,6 +54,8 @@ export class Observatory extends Context.Service<
     readonly settings: Effect.Effect<ObservatorySettings, ObservatoryDriverError>;
     /** The thread whose agent last moved the rig. In memory, so a server restart frees the rig. */
     readonly controller: Ref.Ref<ThreadId | undefined>;
+    /** Last sequence loaded through T3, paired with its target name to match against NINA status. */
+    readonly loadedSequence: Ref.Ref<LoadedSequenceRecord | undefined>;
     /** The control software's driver, started first when auto-start allows it. */
     readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     /** The driver only if the software already answers; for status reads that must not launch it. */
@@ -73,6 +96,7 @@ export const make = Effect.gen(function* () {
   // Two callers finding the software down must not both launch it.
   const starting = yield* Semaphore.make(1);
   const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+  const loadedSequence = yield* Ref.make<LoadedSequenceRecord | undefined>(undefined);
 
   const settings = serverSettings.getSettings.pipe(
     Effect.map((all) => all.observatory),
@@ -204,6 +228,7 @@ export const make = Effect.gen(function* () {
       });
     }
     yield* (yield* driver).loadSequence(sequence);
+    yield* Ref.set(loadedSequence, { name: sequence.name, targetName: sequence.target.name });
     return sequence;
   });
 
@@ -214,6 +239,7 @@ export const make = Effect.gen(function* () {
   return Observatory.of({
     settings,
     controller,
+    loadedSequence,
     driver,
     connected: connectedDriver,
     start,

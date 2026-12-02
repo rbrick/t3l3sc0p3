@@ -13747,5 +13747,16 @@
     },
     " väntar"
   ],
-  "d0c7e5b364cff48c": "Kö: bearbetar 1 bild"
+  "d0c7e5b364cff48c": "Kö: bearbetar 1 bild",
+  "d1dc077697c6c2bb": "Inläst",
+  "8f5097fa2a12be35": "Inläst i NINA",
+  "1fe9acaef35af3f3": [
+    "Inläst ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Inaktiv"
+  ]
 }

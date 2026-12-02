@@ -15,6 +15,7 @@ import { useThreadShell } from "../../state/entities";
 import { usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
 import { ObservatorySequenceEditor } from "./ObservatorySequenceEditor";
+import { findLoadedSavedSequenceName } from "./observatorySequenceEditor.logic";
 
 type Outcome =
   | { readonly type: "idle" }
@@ -36,6 +37,7 @@ const summary = (sequence: ObservatorySequence) =>
 export function ObservatorySequences({
   environmentId,
   sequences,
+  loadedSequenceName,
   canOperate,
   canEdit = false,
   availableFilters,
@@ -47,6 +49,7 @@ export function ObservatorySequences({
 }: {
   readonly environmentId: EnvironmentId;
   readonly sequences: ReadonlyArray<ObservatorySequence>;
+  readonly loadedSequenceName?: string | undefined;
   readonly canOperate: boolean;
   readonly canEdit?: boolean | undefined;
   readonly availableFilters?: ReadonlyArray<string> | undefined;
@@ -112,6 +115,11 @@ export function ObservatorySequences({
   };
 
   const busy = outcome.type === "busy" || !canOperate;
+  const matchedLoadedName = findLoadedSavedSequenceName(sequences, loadedSequenceName);
+  const externalLoadedName =
+    loadedSequenceName !== undefined && loadedSequenceName !== "" && matchedLoadedName === undefined
+      ? loadedSequenceName
+      : undefined;
 
   return (
     <div className="rounded-lg border border-border/60 bg-card/40 p-3">
@@ -175,6 +183,17 @@ export function ObservatorySequences({
           </span>
         </div>
       )}
+      {externalLoadedName === undefined ? null : (
+        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/40 p-2 text-xs">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+            <span className="truncate font-medium">{externalLoadedName}</span>
+          </span>
+          <span className="shrink-0 text-muted-foreground">
+            <T>Loaded in NINA</T>
+          </span>
+        </div>
+      )}
       {sequences.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           <T>
@@ -184,57 +203,74 @@ export function ObservatorySequences({
         </p>
       ) : (
         <ul className="grid gap-1.5">
-          {sequences.map((sequence) => (
-            <li
-              key={sequence.name}
-              className="flex items-center gap-2 rounded-md bg-muted/40 p-2 text-xs"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{sequence.name}</span>
-                <span className="block truncate text-muted-foreground">
-                  {sequence.target.name} · {summary(sequence)}
-                </span>
-              </span>
-              <Button
-                size="icon-sm"
-                variant="ghost-muted"
-                disabled={busy}
-                aria-label={gt("Load {name} into NINA", { name: sequence.name })}
-                onClick={() =>
-                  requestCommand(
-                    { action: "load", name: sequence.name },
-                    gt("{name} is loaded in NINA. Start it when the rig is ready.", {
-                      name: sequence.name,
-                    }),
-                  )
+          {sequences.map((sequence) => {
+            const isLoaded = sequence.name === matchedLoadedName;
+            return (
+              <li
+                key={sequence.name}
+                className={
+                  isLoaded
+                    ? "flex items-center gap-2 rounded-md border border-ring/40 bg-muted/50 p-2 text-xs"
+                    : "flex items-center gap-2 rounded-md bg-muted/40 p-2 text-xs"
                 }
               >
-                <UploadIcon />
-              </Button>
-              {onSave ? (
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    {isLoaded ? (
+                      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+                    ) : null}
+                    <span className="truncate font-medium">{sequence.name}</span>
+                    {isLoaded ? (
+                      <span className="shrink-0 text-success">
+                        <T>Loaded</T>
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="block truncate text-muted-foreground">
+                    {sequence.target.name} · {summary(sequence)}
+                  </span>
+                </span>
                 <Button
                   size="icon-sm"
                   variant="ghost-muted"
-                  disabled={!canEdit}
-                  aria-label={gt("Edit {name}", { name: sequence.name })}
-                  onClick={() => openEditEditor(sequence)}
+                  disabled={busy}
+                  aria-label={gt("Load {name} into NINA", { name: sequence.name })}
+                  onClick={() =>
+                    requestCommand(
+                      { action: "load", name: sequence.name },
+                      gt("{name} is loaded in NINA. Start it when the rig is ready.", {
+                        name: sequence.name,
+                      }),
+                    )
+                  }
                 >
-                  <PencilIcon />
+                  <UploadIcon />
                 </Button>
-              ) : null}
-              {onDelete ? (
-                <Button
-                  size="icon-sm"
-                  variant="ghost-muted"
-                  disabled={!canEdit}
-                  aria-label={gt("Delete {name}", { name: sequence.name })}
-                  onClick={() => onDelete(sequence.name)}
-                >
-                  <Trash2Icon />
-                </Button>
-              ) : null}
-            </li>
-          ))}
+                {onSave ? (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost-muted"
+                    disabled={!canEdit}
+                    aria-label={gt("Edit {name}", { name: sequence.name })}
+                    onClick={() => openEditEditor(sequence)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                ) : null}
+                {onDelete ? (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost-muted"
+                    disabled={!canEdit}
+                    aria-label={gt("Delete {name}", { name: sequence.name })}
+                    onClick={() => onDelete(sequence.name)}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
       {outcome.type === "done" || outcome.type === "failed" ? (

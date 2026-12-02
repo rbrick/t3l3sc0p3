@@ -13740,5 +13740,16 @@
     },
     " aguardando"
   ],
-  "d0c7e5b364cff48c": "Fila: processando 1 quadro"
+  "d0c7e5b364cff48c": "Fila: processando 1 quadro",
+  "d1dc077697c6c2bb": "Carregada",
+  "8f5097fa2a12be35": "Carregada no NINA",
+  "1fe9acaef35af3f3": [
+    "Carregada ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Ocioso"
+  ]
 }

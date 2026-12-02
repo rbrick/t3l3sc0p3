@@ -5,6 +5,7 @@ import {
   decodeObservatoryCameraFrame,
   encodeObservatoryCameraFrame,
   ObservatoryEquipmentCommand,
+  ObservatoryStatus,
 } from "./observatory.ts";
 
 describe("observatory camera wire format", () => {
@@ -52,5 +53,31 @@ describe("observatory equipment command contract", () => {
     expect(() => decodeCommand({ target: "camera", action: "cool", temperatureC: -75 })).toThrow();
     expect(() => decodeCommand({ target: "filterWheel", action: "select", filter: "" })).toThrow();
     expect(() => decodeCommand({ target: "focuser", action: "move", position: -1 })).toThrow();
+  });
+});
+
+describe("observatory status sequence contract", () => {
+  const decodeStatus = Schema.decodeUnknownSync(ObservatoryStatus);
+
+  it("decodes sequence state with and without loadedName", () => {
+    const withLoaded = decodeStatus({
+      control: { state: "online", driver: "NINA" },
+      devices: [],
+      pierCamera: { state: "notConfigured" },
+      sequence: { running: false, runningPath: [], loadedName: "Horsehead Ha 10m" },
+    });
+    expect(withLoaded.sequence).toEqual({
+      running: false,
+      runningPath: [],
+      loadedName: "Horsehead Ha 10m",
+    });
+
+    const withoutLoaded = decodeStatus({
+      control: { state: "online", driver: "NINA" },
+      devices: [],
+      pierCamera: { state: "notConfigured" },
+      sequence: { running: false, runningPath: [] },
+    });
+    expect(withoutLoaded.sequence).toEqual({ running: false, runningPath: [] });
   });
 });

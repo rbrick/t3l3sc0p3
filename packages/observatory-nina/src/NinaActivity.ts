@@ -16,7 +16,20 @@ const text = (value: unknown) => (typeof value === "string" ? value : undefined)
 const number = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
-/** Follows RUNNING containers down to the running instruction. */
+const findTargetsArea = (areas: ReadonlyArray<unknown>) =>
+  areas
+    .map(record)
+    .find(
+      (node) => text(node?.["Name"])?.toLowerCase() === "targets" && Array.isArray(node?.["Items"]),
+    ) ??
+  (areas.length >= 3 &&
+  Array.isArray(record(areas[0])?.["Items"]) &&
+  Array.isArray(record(areas[1])?.["Items"]) &&
+  Array.isArray(record(areas[2])?.["Items"])
+    ? record(areas[1])
+    : undefined);
+
+/** Follows RUNNING containers down to the running instruction and reads loaded target containers. */
 export const sequenceActivity = (response: unknown): SequenceActivity | undefined => {
   if (!Array.isArray(response)) return undefined;
   const runningPath: Array<string> = [];
@@ -32,7 +45,25 @@ export const sequenceActivity = (response: unknown): SequenceActivity | undefine
     if (!Array.isArray(items)) break;
     level = items;
   }
-  return { running: runningPath.length > 0, runningPath };
+
+  const targetsArea = findTargetsArea(response);
+  const targetItems = Array.isArray(targetsArea?.["Items"]) ? targetsArea["Items"] : [];
+  const seenTargets = new Set<string>();
+  const loadedTargets: Array<string> = [];
+  for (const rawChild of targetItems) {
+    const child = record(rawChild);
+    if (child === undefined || !Array.isArray(child["Items"])) continue;
+    const name = text(child["Name"])?.trim();
+    if (name === undefined || name === "" || seenTargets.has(name)) continue;
+    seenTargets.add(name);
+    loadedTargets.push(name);
+  }
+
+  return {
+    running: runningPath.length > 0,
+    runningPath,
+    ...(loadedTargets.length > 0 ? { loadedTargets } : {}),
+  };
 };
 
 /** `/image-history?index=` answers with the entry, or a one-entry list on some plugin versions. */

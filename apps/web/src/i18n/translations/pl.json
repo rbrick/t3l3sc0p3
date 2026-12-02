@@ -13747,5 +13747,16 @@
     },
     " oczekuje"
   ],
-  "d0c7e5b364cff48c": "Kolejka: przetwarzanie 1 klatki"
+  "d0c7e5b364cff48c": "Kolejka: przetwarzanie 1 klatki",
+  "d1dc077697c6c2bb": "Załadowana",
+  "8f5097fa2a12be35": "Załadowana w NINA",
+  "1fe9acaef35af3f3": [
+    "Załadowana ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · Bezczynne"
+  ]
 }

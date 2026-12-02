@@ -39,54 +39,66 @@ const readStatus = Effect.gen(function* () {
     return { control: { state: "notConfigured" }, devices: [], pierCamera: camera } as const;
   }
   // Reading status never launches the software: a dashboard refreshing would reopen a closed NINA.
+  const lastLoaded = yield* Ref.get(observatory.loadedSequence);
   return yield* observatory.connected.pipe(
     Effect.flatMap((driver) => driver.status),
     Effect.flatMap((status) =>
       observatory.images.annotate(status.recentImages).pipe(
-        Effect.map(({ recentImages, imageQueue }): ObservatoryStatus => ({
-          control: { state: "online", driver: status.driver },
-          devices: status.devices,
-          mount: {
-            altitudeDeg: status.mount.altitudeDeg,
-            azimuthDeg: status.mount.azimuthDeg,
-            parked: status.mount.parked,
-            tracking: status.mount.tracking,
-            slewing: status.mount.slewing,
-          },
-          camera: {
-            exposing: status.camera.exposing,
-            ...(status.camera.temperatureC === undefined
+        Effect.map(({ recentImages, imageQueue }): ObservatoryStatus => {
+          const loadedName = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
+          return {
+            control: { state: "online", driver: status.driver },
+            devices: status.devices,
+            mount: {
+              altitudeDeg: status.mount.altitudeDeg,
+              azimuthDeg: status.mount.azimuthDeg,
+              parked: status.mount.parked,
+              tracking: status.mount.tracking,
+              slewing: status.mount.slewing,
+            },
+            camera: {
+              exposing: status.camera.exposing,
+              ...(status.camera.temperatureC === undefined
+                ? {}
+                : { temperatureC: status.camera.temperatureC }),
+              ...(status.camera.targetTemperatureC === undefined
+                ? {}
+                : { targetTemperatureC: status.camera.targetTemperatureC }),
+              ...(status.camera.coolerOn === undefined ? {} : { coolerOn: status.camera.coolerOn }),
+              ...(status.camera.canSetTemperature === undefined
+                ? {}
+                : { canSetTemperature: status.camera.canSetTemperature }),
+            },
+            ...(status.filters.length === 0 ? {} : { filters: status.filters }),
+            ...(status.currentFilter === undefined ? {} : { currentFilter: status.currentFilter }),
+            ...(status.flatPanel === undefined ? {} : { flatPanel: status.flatPanel }),
+            ...(status.focuser === undefined ? {} : { focuser: status.focuser }),
+            ...(status.safe === undefined ? {} : { safe: status.safe }),
+            ...(status.sequence === undefined
               ? {}
-              : { temperatureC: status.camera.temperatureC }),
-            ...(status.camera.targetTemperatureC === undefined
-              ? {}
-              : { targetTemperatureC: status.camera.targetTemperatureC }),
-            ...(status.camera.coolerOn === undefined ? {} : { coolerOn: status.camera.coolerOn }),
-            ...(status.camera.canSetTemperature === undefined
-              ? {}
-              : { canSetTemperature: status.camera.canSetTemperature }),
-          },
-          ...(status.filters.length === 0 ? {} : { filters: status.filters }),
-          ...(status.currentFilter === undefined ? {} : { currentFilter: status.currentFilter }),
-          ...(status.flatPanel === undefined ? {} : { flatPanel: status.flatPanel }),
-          ...(status.focuser === undefined ? {} : { focuser: status.focuser }),
-          ...(status.safe === undefined ? {} : { safe: status.safe }),
-          ...(status.sequence === undefined ? {} : { sequence: status.sequence }),
-          ...(status.optics === undefined ? {} : { optics: status.optics }),
-          recentImages: recentImages.map((image) => ({
-            index: image.index,
-            imageType: image.imageType,
-            takenAt: image.takenAt,
-            targetName: image.targetName,
-            filter: image.filter,
-            exposureSec: image.exposureSec,
-            previewState: image.previewState,
-            ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
-            ...(image.stars === undefined ? {} : { stars: image.stars }),
-          })),
-          ...(status.recentImages.length === 0 ? {} : { imageQueue }),
-          pierCamera: camera,
-        })),
+              : {
+                  sequence: {
+                    running: status.sequence.running,
+                    runningPath: status.sequence.runningPath,
+                    ...(loadedName === undefined ? {} : { loadedName }),
+                  },
+                }),
+            ...(status.optics === undefined ? {} : { optics: status.optics }),
+            recentImages: recentImages.map((image) => ({
+              index: image.index,
+              imageType: image.imageType,
+              takenAt: image.takenAt,
+              targetName: image.targetName,
+              filter: image.filter,
+              exposureSec: image.exposureSec,
+              previewState: image.previewState,
+              ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
+              ...(image.stars === undefined ? {} : { stars: image.stars }),
+            })),
+            ...(status.recentImages.length === 0 ? {} : { imageQueue }),
+            pierCamera: camera,
+          };
+        }),
       ),
     ),
     Effect.catchTags({

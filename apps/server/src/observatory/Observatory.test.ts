@@ -7,6 +7,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -214,6 +215,10 @@ describe("Observatory", () => {
 
           yield* observatory.loadSequence({ saved: "M42" });
           expect(host.state.loaded).toEqual(["M42"]);
+          expect(yield* Ref.get(observatory.loadedSequence)).toEqual({
+            name: "M42",
+            targetName: "M42",
+          });
 
           const missing = yield* Effect.flip(observatory.loadSequence({ saved: "M31" }));
           expect(missing.message).toContain('"M31"');
@@ -221,6 +226,31 @@ describe("Observatory", () => {
       );
     }),
   );
+
+  it("resolves loaded sequence name from last loaded record or NINA target names", () => {
+    expect(Observatory.resolveLoadedSequenceName(undefined, undefined)).toBeUndefined();
+    expect(
+      Observatory.resolveLoadedSequenceName({ running: false, runningPath: [] }, undefined),
+    ).toBeUndefined();
+    expect(
+      Observatory.resolveLoadedSequenceName(
+        { running: false, runningPath: [], loadedTargets: ["IC 434"] },
+        { name: "Horsehead Ha 10m", targetName: "IC 434" },
+      ),
+    ).toBe("Horsehead Ha 10m");
+    expect(
+      Observatory.resolveLoadedSequenceName(
+        { running: false, runningPath: [], loadedTargets: ["M31"] },
+        { name: "Horsehead Ha 10m", targetName: "IC 434" },
+      ),
+    ).toBe("M31");
+    expect(
+      Observatory.resolveLoadedSequenceName(
+        { running: false, runningPath: [], loadedTargets: ["M31", "M42"] },
+        undefined,
+      ),
+    ).toBe("M31, M42");
+  });
 
   it.effect("starts NINA with a chosen profile when a person asks, even with auto-start off", () =>
     Effect.gen(function* () {

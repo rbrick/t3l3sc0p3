@@ -99,6 +99,8 @@ export interface SequenceActivity {
   readonly running: boolean;
   /** Names from the outermost running container down to the running instruction. */
   readonly runningPath: ReadonlyArray<string>;
+  /** Target container names present in NINA's Targets area, in sequence order. */
+  readonly loadedTargets?: ReadonlyArray<string> | undefined;
 }
 
 /** Recent guide corrections, oldest first, in arcseconds on the sky. */

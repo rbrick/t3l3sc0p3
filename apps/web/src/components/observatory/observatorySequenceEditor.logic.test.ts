@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   emptySequenceDraft,
+  findLoadedSavedSequenceName,
   formatSequenceDraftError,
   moveSessionStep,
   parseSequenceDraft,
@@ -194,5 +195,43 @@ describe("observatorySequenceEditor.logic", () => {
     expect(moveSessionStep(steps, 2, 1)).toBe(steps);
     expect(moveSessionStep(steps, 0, 1)).toEqual(["cool", "waitUntilSafe", "unpark"]);
     expect(moveSessionStep(steps, 2, -1)).toEqual(["waitUntilSafe", "unpark", "cool"]);
+  });
+
+  it("matches loaded NINA sequences by name or unique target fallback", () => {
+    const horsehead: ObservatorySequence = {
+      name: "Horsehead Ha 10m",
+      target: { name: "Horsehead Nebula", raDeg: 85.25, decDeg: -2.46 },
+      exposures: [{ filter: "H", exposureSec: 600, count: 39 }],
+      autofocus: true,
+      center: true,
+      park: true,
+    };
+    const m42: ObservatorySequence = {
+      name: "Orion M42",
+      target: { name: "M42", raDeg: 83.82, decDeg: -5.39 },
+      exposures: [{ filter: "L", exposureSec: 60, count: 10 }],
+      autofocus: true,
+      center: true,
+      park: true,
+    };
+    const m42Sho: ObservatorySequence = {
+      name: "Orion SHO",
+      target: { name: "M42", raDeg: 83.82, decDeg: -5.39 },
+      exposures: [{ filter: "Ha", exposureSec: 300, count: 10 }],
+      autofocus: true,
+      center: true,
+      park: true,
+    };
+
+    expect(findLoadedSavedSequenceName([horsehead, m42], "Horsehead Ha 10m")).toBe(
+      "Horsehead Ha 10m",
+    );
+    expect(findLoadedSavedSequenceName([horsehead, m42], "Horsehead Nebula")).toBe(
+      "Horsehead Ha 10m",
+    );
+    expect(findLoadedSavedSequenceName([horsehead, m42, m42Sho], "M42")).toBeUndefined();
+    expect(findLoadedSavedSequenceName([horsehead, m42], "Andromeda")).toBeUndefined();
+    expect(findLoadedSavedSequenceName([horsehead, m42], "")).toBeUndefined();
+    expect(findLoadedSavedSequenceName([horsehead, m42], undefined)).toBeUndefined();
   });
 });
