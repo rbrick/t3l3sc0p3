@@ -13,10 +13,10 @@ const NAL_AUD = 9;
 const FALLBACK_DURATION = OBSERVATORY_CAMERA_TIMESCALE / 30;
 
 export type Fmp4Output =
-  | { readonly type: "init"; readonly codec: string; readonly data: Uint8Array }
-  | { readonly type: "media"; readonly keyframe: boolean; readonly data: Uint8Array };
+  | { readonly type: "init"; readonly codec: string; readonly data: Uint8Array<ArrayBuffer> }
+  | { readonly type: "media"; readonly keyframe: boolean; readonly data: Uint8Array<ArrayBuffer> };
 
-const concat = (parts: ReadonlyArray<Uint8Array>) => {
+const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array<ArrayBuffer> => {
   const out = new Uint8Array(parts.reduce((size, part) => size + part.byteLength, 0));
   let offset = 0;
   for (const part of parts) {

@@ -1,6 +1,6 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { EnvironmentId, type ObservatoryStatus } from "@t3tools/contracts";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { m } from "../i18n/messages";
 import { createObservatoryStatusStore, rigShortStatus, rigStatusTone } from "./observatoryStatus";
