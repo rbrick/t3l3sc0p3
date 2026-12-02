@@ -94,9 +94,14 @@ export const make = Effect.gen(function* () {
     { nina },
     requested,
     profileId,
+    target,
   ) {
-    if (yield* isRunning) return "alreadyRunning" as const;
-    if (nina.executablePath === "" || (!nina.autoStart && !requested)) {
+    const autoStart = target?.autoStart ?? nina.autoStart;
+    const targetProfileId = target?.profileId?.trim() || undefined;
+    const requestedProfile = profileId?.trim() || targetProfileId;
+    const allowParallel = target?.allowParallel === true || requestedProfile !== undefined;
+    if (!allowParallel && (yield* isRunning)) return "alreadyRunning" as const;
+    if (nina.executablePath === "" || (!autoStart && !requested)) {
       return yield* new ObservatoryDriverError({
         operation: "start NINA",
         reason: "unreachable",
@@ -116,7 +121,7 @@ export const make = Effect.gen(function* () {
     // NINA reopens its last profile unless told otherwise.
     yield* spawn(
       nina.executablePath,
-      profileId === undefined ? [] : ["--profileid", profileId],
+      requestedProfile === undefined ? [] : ["--profileid", requestedProfile],
     ).pipe(
       Effect.mapError(
         (cause) =>
@@ -132,10 +137,10 @@ export const make = Effect.gen(function* () {
 
   return {
     kind: "nina",
-    connect: ({ nina }) => NinaDriver.make(`http://127.0.0.1:${nina.port}`),
+    connect: ({ nina }, target) => NinaDriver.make(`http://127.0.0.1:${target?.port ?? nina.port}`),
     launch,
-    apiHint: ({ nina }) =>
-      `NINA is running, but its Advanced API is not answering on port ${nina.port}. Check that the Advanced API plugin is installed, enabled, and set to this port.`,
+    apiHint: ({ nina }, target) =>
+      `NINA is running, but its Advanced API is not answering on port ${target?.port ?? nina.port}. Check that the Advanced API plugin is installed, enabled, and set to this port.`,
     detect,
     profiles,
   } satisfies ObservatoryProvider;

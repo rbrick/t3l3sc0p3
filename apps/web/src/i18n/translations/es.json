@@ -13746,5 +13746,18 @@
       "v": "v"
     },
     " · Inactivo"
-  ]
+  ],
+  "8fa8e3dab6592511": "Múltiples instancias de NINA",
+  "f5bc1d577e42be9a": "Ejecuta más de un perfil de telescopio a la vez en puertos separados de Advanced API.",
+  "30dda91af012f732": "Nombre de la instancia",
+  "f8c1d7893aa70849": "Nombre del equipo",
+  "b088e297c3a4ec19": "Puerto de Advanced API para {name}",
+  "f9ade2889638f1af": "Último perfil",
+  "54ec947a74b38f5d": "Inicio automático de {name}",
+  "f034e8b77934b96a": "Añadir instancia de NINA",
+  "4b03bf6996ced08d": "Instancias de NINA",
+  "515d4e3b2e06def2": "Asigna a cada equipo su propio nombre, perfil de NINA y puerto de Advanced API para que T3 los ejecute en paralelo.",
+  "f7f668a8bb8784d9": "Añadir instancia",
+  "c292aadc7d3e45cb": "Último perfil (predeterminado)",
+  "3525c920f5be713b": "Inicio automático"
 }

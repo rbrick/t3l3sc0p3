@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { T, useGT } from "gt-react";
-import { SearchIcon } from "lucide-react";
-import { detectObservatoryProvider } from "@t3tools/client-runtime/observatory/status";
+import { ChevronDownIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import {
+  detectObservatoryProvider,
+  getObservatoryProfiles,
+} from "@t3tools/client-runtime/observatory/status";
 import {
   AuthAccessWriteScope,
   AuthOrchestrationOperateScope,
+  type ObservatoryNinaInstance,
   type ObservatorySettings as Settings,
 } from "@t3tools/contracts";
 
@@ -13,6 +17,7 @@ import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
 import { ObservatoryCameraServer } from "../observatory/ObservatoryCameraServer";
 import { ObservatoryManualControls } from "../observatory/ObservatoryManualControls";
@@ -27,7 +32,7 @@ import {
   useScopedSettingsMixed,
   useUpdateScopedSettings,
 } from "./useScopedSettings";
-import { isPierCameraUrl, parseApiPort } from "./observatorySettings.logic";
+import { appendNinaInstance, isPierCameraUrl, parseApiPort } from "./observatorySettings.logic";
 
 /** Saves on blur, like the other text settings; a value that does not validate is kept unsaved. */
 function TextSetting({
@@ -87,17 +92,50 @@ export function ObservatorySettings() {
   const canOperate = environmentId !== null && operable.has(environmentId);
   const prepared = usePreparedConnection(environmentId);
   const [find, setFind] = useState<FindState>("idle");
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+  }> | null>(null);
 
   const observatory = settings.observatory;
+  const ninaInstances = observatory.nina.instances;
+  const activeInstanceId =
+    ninaInstances.length > 0
+      ? (ninaInstances.find((item) => item.id === selectedInstanceId)?.id ?? ninaInstances[0]!.id)
+      : undefined;
   const save = (next: Partial<Settings>) =>
     updateSettings({ observatory: { ...observatory, ...next } });
   const saveNina = (next: Partial<Settings["nina"]>) =>
     save({ nina: { ...observatory.nina, ...next } });
+  const updateInstance = (id: string, patch: Partial<ObservatoryNinaInstance>) =>
+    saveNina({
+      instances: ninaInstances.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    });
+  const removeInstance = (id: string) => {
+    const remaining = ninaInstances.filter((item) => item.id !== id);
+    if (remaining.length === 0) {
+      saveNina({ instances: [] });
+      return;
+    }
+    if (remaining.length === 1) {
+      const only = remaining[0]!;
+      saveNina({ port: only.port, autoStart: only.autoStart, instances: remaining });
+      return;
+    }
+    saveNina({ instances: remaining });
+  };
+  const loadProfiles = () => {
+    if (prepared._tag === "None" || profiles !== null) return;
+    void runEnvironmentSpeech(getObservatoryProfiles(prepared.value))
+      .then((result) => setProfiles(result.profiles))
+      .catch(() => setProfiles([]));
+  };
   const saveCameraServer = (next: Partial<Settings["cameraServer"]>) =>
     save({ cameraServer: { ...observatory.cameraServer, ...next } });
   const usesNina = observatory.provider === "nina";
   const hasCamera = observatory.pierCameraRtspUrl !== "";
-  const statusLoad = useObservatoryStatus(environmentId, usesNina);
+  const statusLoad = useObservatoryStatus(environmentId, usesNina, activeInstanceId);
   const rigStatus = statusLoad.type === "loaded" ? statusLoad.status : null;
 
   const findNina = () => {
@@ -186,35 +224,180 @@ export function ObservatorySettings() {
               </span>
             }
           />
-          <SettingsRow
-            serverScoped
-            settingKeys={["observatory"]}
-            title={gt("Start NINA automatically")}
-            description={gt("Opens NINA when an agent or this page needs the rig.")}
-            control={
-              <Switch
-                checked={observatory.nina.autoStart}
-                disabled={!canWrite}
-                aria-label={gt("Start NINA automatically")}
-                onCheckedChange={(checked) => saveNina({ autoStart: Boolean(checked) })}
+          {ninaInstances.length === 0 ? (
+            <>
+              <SettingsRow
+                serverScoped
+                settingKeys={["observatory"]}
+                title={gt("Start NINA automatically")}
+                description={gt("Opens NINA when an agent or this page needs the rig.")}
+                control={
+                  <Switch
+                    checked={observatory.nina.autoStart}
+                    disabled={!canWrite}
+                    aria-label={gt("Start NINA automatically")}
+                    onCheckedChange={(checked) => saveNina({ autoStart: Boolean(checked) })}
+                  />
+                }
               />
-            }
-          />
-          <SettingsRow
-            serverScoped
-            settingKeys={["observatory"]}
-            title={gt("Advanced API port")}
-            description={gt("The port set in NINA's Advanced API plugin. Usually 1888.")}
-            control={
-              <TextSetting
-                value={String(observatory.nina.port)}
-                label={gt("Advanced API port")}
-                disabled={!canWrite}
-                isValid={(text) => parseApiPort(text) !== null}
-                onCommit={(text) => saveNina({ port: parseApiPort(text) ?? observatory.nina.port })}
+              <SettingsRow
+                serverScoped
+                settingKeys={["observatory"]}
+                title={gt("Advanced API port")}
+                description={gt("The port set in NINA's Advanced API plugin. Usually 1888.")}
+                control={
+                  <TextSetting
+                    value={String(observatory.nina.port)}
+                    label={gt("Advanced API port")}
+                    disabled={!canWrite}
+                    isValid={(text) => parseApiPort(text) !== null}
+                    onCommit={(text) =>
+                      saveNina({ port: parseApiPort(text) ?? observatory.nina.port })
+                    }
+                  />
+                }
               />
-            }
-          />
+              <SettingsRow
+                serverScoped
+                settingKeys={["observatory"]}
+                title={gt("Multiple NINA instances")}
+                description={gt(
+                  "Run more than one telescope profile at once on separate Advanced API ports.",
+                )}
+                control={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!canWrite}
+                    onClick={() => saveNina({ instances: appendNinaInstance(observatory.nina) })}
+                  >
+                    <PlusIcon className="size-3.5" />
+                    <T>Add NINA instance</T>
+                  </Button>
+                }
+              />
+            </>
+          ) : (
+            <div className="grid gap-2 px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium text-sm">
+                    <T>NINA instances</T>
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    <T>
+                      Give each rig its own name, NINA profile, and Advanced API port so T3 can run
+                      them side by side.
+                    </T>
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canWrite}
+                  onClick={() => saveNina({ instances: appendNinaInstance(observatory.nina) })}
+                >
+                  <PlusIcon className="size-3.5" />
+                  <T>Add instance</T>
+                </Button>
+              </div>
+              <ul className="grid gap-2">
+                {ninaInstances.map((instance) => {
+                  const matchedProfile = profiles?.find((p) => p.id === instance.profileId);
+                  return (
+                    <li
+                      key={instance.id}
+                      className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/30 p-2.5"
+                    >
+                      <Input
+                        key={`${instance.id}-name-${instance.name}`}
+                        aria-label={gt("Instance name")}
+                        className="w-36"
+                        disabled={!canWrite}
+                        defaultValue={instance.name}
+                        placeholder={gt("Rig name")}
+                        onBlur={(event) => {
+                          const nextName = event.target.value.trim();
+                          if (nextName !== "" && nextName !== instance.name) {
+                            updateInstance(instance.id, { name: nextName });
+                          }
+                        }}
+                      />
+                      <Input
+                        key={`${instance.id}-port-${instance.port}`}
+                        aria-label={gt("Advanced API port for {name}", { name: instance.name })}
+                        className="w-24"
+                        disabled={!canWrite}
+                        defaultValue={String(instance.port)}
+                        placeholder="1888"
+                        onBlur={(event) => {
+                          const parsed = parseApiPort(event.target.value);
+                          if (parsed !== null && parsed !== instance.port) {
+                            updateInstance(instance.id, { port: parsed });
+                          }
+                        }}
+                      />
+                      <Menu onOpenChange={(open) => open && loadProfiles()}>
+                        <MenuTrigger
+                          render={<Button size="sm" variant="outline" disabled={!canWrite} />}
+                        >
+                          <span className="max-w-36 truncate">
+                            {matchedProfile?.name ??
+                              (instance.profileId !== "" ? instance.profileId : gt("Last profile"))}
+                          </span>
+                          <ChevronDownIcon className="size-3.5" />
+                        </MenuTrigger>
+                        <MenuPopup align="start">
+                          <MenuItem onClick={() => updateInstance(instance.id, { profileId: "" })}>
+                            <T>Last profile (default)</T>
+                          </MenuItem>
+                          {profiles === null ? (
+                            <MenuItem disabled>
+                              <T>Reading profiles…</T>
+                            </MenuItem>
+                          ) : (
+                            profiles.map((profile) => (
+                              <MenuItem
+                                key={profile.id}
+                                onClick={() =>
+                                  updateInstance(instance.id, { profileId: profile.id })
+                                }
+                              >
+                                {profile.name}
+                              </MenuItem>
+                            ))
+                          )}
+                        </MenuPopup>
+                      </Menu>
+                      <label className="flex items-center gap-1.5 text-xs">
+                        <Switch
+                          checked={instance.autoStart}
+                          disabled={!canWrite}
+                          aria-label={gt("Auto-start {name}", { name: instance.name })}
+                          onCheckedChange={(checked) =>
+                            updateInstance(instance.id, { autoStart: Boolean(checked) })
+                          }
+                        />
+                        <span className="text-muted-foreground">
+                          <T>Auto-start</T>
+                        </span>
+                      </label>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost-muted"
+                        className="ml-auto"
+                        disabled={!canWrite}
+                        aria-label={gt("Remove {name}", { name: instance.name })}
+                        onClick={() => removeInstance(instance.id)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       ) : null}
       <SettingsRow
@@ -344,17 +527,33 @@ export function ObservatorySettings() {
           cameraConfigured={hasCamera}
         />
       </div>
+      {usesNina && ninaInstances.length > 1 ? (
+        <div className="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">
+          {ninaInstances.map((instance) => (
+            <Button
+              key={instance.id}
+              size="xs"
+              variant={activeInstanceId === instance.id ? "secondary" : "outline"}
+              onClick={() => setSelectedInstanceId(instance.id)}
+            >
+              {instance.name}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {usesNina || hasCamera ? (
         <div className="grid gap-3 px-2 pt-1 pb-3 lg:grid-cols-2">
           {usesNina ? (
             <ObservatoryRigStatusView
-              key={JSON.stringify([observatory.provider, observatory.nina])}
+              key={`${JSON.stringify([observatory.provider, observatory.nina])}:${activeInstanceId ?? ""}`}
               environmentId={environmentId}
+              instanceId={activeInstanceId}
             />
           ) : null}
           {usesNina ? (
             <ObservatorySequences
               environmentId={environmentId}
+              instanceId={activeInstanceId}
               sequences={observatory.sequences}
               loadedSequenceName={rigStatus?.sequence?.loadedName}
               canOperate={canOperate}
@@ -373,7 +572,7 @@ export function ObservatorySettings() {
               onDelete={(name) =>
                 save({ sequences: observatory.sequences.filter((saved) => saved.name !== name) })
               }
-              onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+              onAfterCommand={() => refreshObservatoryStatus(environmentId, activeInstanceId)}
             />
           ) : null}
         </div>
@@ -382,10 +581,11 @@ export function ObservatorySettings() {
         <div className="px-2 pb-3">
           <ObservatoryManualControls
             environmentId={environmentId}
+            instanceId={activeInstanceId}
             status={rigStatus}
             canOperate={canOperate}
             controllerThreadId={rigStatus.controllerThreadId}
-            onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+            onAfterCommand={() => refreshObservatoryStatus(environmentId, activeInstanceId)}
           />
         </div>
       ) : null}

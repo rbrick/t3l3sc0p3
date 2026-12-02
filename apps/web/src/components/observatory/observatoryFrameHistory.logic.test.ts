@@ -17,9 +17,12 @@ import {
 const envId = EnvironmentId.make("environment:rig-1");
 
 describe("observatoryFrameHistory logic", () => {
-  it("builds unique cache keys including takenAt timestamp", () => {
+  it("builds unique cache keys including takenAt timestamp and optional instance id", () => {
     expect(frameCacheKey(envId, { index: 3, takenAt: "2026-12-01T20:00:00Z" })).toBe(
       "environment:rig-1:3:2026-12-01T20:00:00Z",
+    );
+    expect(frameCacheKey(envId, { index: 3, takenAt: "2026-12-01T20:00:00Z" }, "deep")).toBe(
+      "environment:rig-1:deep:3:2026-12-01T20:00:00Z",
     );
   });
 

@@ -13751,5 +13751,18 @@
       "v": "v"
     },
     " · Ocioso"
-  ]
+  ],
+  "8fa8e3dab6592511": "Múltiplas instâncias do NINA",
+  "f5bc1d577e42be9a": "Execute mais de um perfil de telescópio ao mesmo tempo em portas separadas da Advanced API.",
+  "30dda91af012f732": "Nome da instância",
+  "f8c1d7893aa70849": "Nome do rig",
+  "b088e297c3a4ec19": "Porta da Advanced API para {name}",
+  "f9ade2889638f1af": "Último perfil",
+  "54ec947a74b38f5d": "Iniciar {name} automaticamente",
+  "f034e8b77934b96a": "Adicionar instância NINA",
+  "4b03bf6996ced08d": "Instâncias NINA",
+  "515d4e3b2e06def2": "Dê a cada rig um nome, perfil do NINA e porta da Advanced API para que o T3 possa executá-los lado a lado.",
+  "f7f668a8bb8784d9": "Adicionar instância",
+  "c292aadc7d3e45cb": "Último perfil (padrão)",
+  "3525c920f5be713b": "Início automático"
 }

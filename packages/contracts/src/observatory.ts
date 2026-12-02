@@ -60,8 +60,19 @@ export const ObservatoryImageResult = Schema.Union([
 ]);
 export type ObservatoryImageResult = typeof ObservatoryImageResult.Type;
 
+export const ObservatoryInstanceSummary = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  port: Schema.optionalKey(Schema.Number),
+  kind: Schema.optionalKey(Schema.Literals(["nina", "remote"])),
+});
+export type ObservatoryInstanceSummary = typeof ObservatoryInstanceSummary.Type;
+
 /** The rig as the control software reports it; `control` explains why the rest may be missing. */
 export const ObservatoryStatus = Schema.Struct({
+  instanceId: Schema.optionalKey(Schema.String),
+  instanceName: Schema.optionalKey(Schema.String),
+  instances: Schema.optionalKey(Schema.Array(ObservatoryInstanceSummary)),
   control: Schema.Union([
     Schema.Struct({ state: Schema.Literal("notConfigured") }),
     Schema.Struct({ state: Schema.Literal("offline"), detail: Schema.String }),

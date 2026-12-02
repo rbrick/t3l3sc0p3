@@ -29,6 +29,7 @@ import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useServerConfigs, useThreadShell } from "../../state/entities";
 import {
   refreshObservatoryStatus,
+  resolveEnvironmentRigs,
   rigStatusTone,
   useObservatoryStatus,
   type RigStatusTone,
@@ -65,10 +66,14 @@ const Dot = ({ tone }: { readonly tone: RigStatusTone }) => (
 
 function RigCard({
   environmentId,
+  instanceId,
+  labelOverride,
   activeThreadId,
   inPanel = false,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
+  readonly labelOverride?: string | undefined;
   readonly activeThreadId?: ThreadId | undefined;
   readonly inPanel?: boolean | undefined;
 }) {
@@ -85,8 +90,10 @@ function RigCard({
   );
   const updateEnvironmentSettings = useUpdateEnvironmentSettings(environmentId);
   const isConfigured =
-    serverConfig === null || serverConfig.settings.observatory.provider !== "none";
-  const load = useObservatoryStatus(environmentId, isConfigured);
+    serverConfig === null ||
+    serverConfig.settings.observatory.provider !== "none" ||
+    instanceId !== undefined;
+  const load = useObservatoryStatus(environmentId, isConfigured, instanceId);
   const planSession = usePlanObservatorySession();
   const [watching, setWatching] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -107,7 +114,7 @@ function RigCard({
 
   if (!inPanel && (!isConfigured || status?.control.state === "notConfigured")) return null;
 
-  const label = presentation?.entry.target.label ?? environmentId;
+  const label = labelOverride ?? presentation?.entry.target.label ?? environmentId;
   const control = status?.control;
   const chosen = status?.devices.filter((device) => device.connected || device.name !== "") ?? [];
   const disconnected = chosen.filter((device) => !device.connected);
@@ -117,7 +124,7 @@ function RigCard({
 
   const loadProfiles = () => {
     if (prepared._tag === "None" || profiles !== null) return;
-    void runEnvironmentSpeech(getObservatoryProfiles(prepared.value))
+    void runEnvironmentSpeech(getObservatoryProfiles(prepared.value, { instance: instanceId }))
       .then((result) => setProfiles(result.profiles))
       .catch(() => setProfiles([]));
   };
@@ -128,14 +135,18 @@ function RigCard({
     setStartError(null);
     const connection = prepared.value;
     void runEnvironmentSpeech(
-      sendObservatorySequenceCommand(connection, {
-        action: "launch",
-        ...(profileId === undefined ? {} : { profileId }),
-      }),
+      sendObservatorySequenceCommand(
+        connection,
+        {
+          action: "launch",
+          ...(profileId === undefined ? {} : { profileId }),
+        },
+        { instance: instanceId },
+      ),
     )
       .then((result) => {
         if (!result.ok) setStartError(result.detail);
-        refreshObservatoryStatus(environmentId, connection);
+        refreshObservatoryStatus(environmentId, instanceId, connection);
       })
       .catch(() => undefined)
       .finally(() => setStarting(false));
@@ -153,8 +164,10 @@ function RigCard({
     if (prepared._tag === "None" || releasing) return;
     setReleasing(true);
     const connection = prepared.value;
-    void runEnvironmentSpeech(sendObservatorySequenceCommand(connection, { action: "release" }))
-      .then(() => refreshObservatoryStatus(environmentId, connection))
+    void runEnvironmentSpeech(
+      sendObservatorySequenceCommand(connection, { action: "release" }, { instance: instanceId }),
+    )
+      .then(() => refreshObservatoryStatus(environmentId, instanceId, connection))
       .catch(() => undefined)
       .finally(() => setReleasing(false));
   };
@@ -247,7 +260,11 @@ function RigCard({
       )}
 
       {expanded ? (
-        <ObservatoryCameraServer environmentId={environmentId} canOperate={canOperate} />
+        <ObservatoryCameraServer
+          environmentId={environmentId}
+          instanceId={instanceId}
+          canOperate={canOperate}
+        />
       ) : null}
       {!isConfigured || control?.state === "notConfigured" ? (
         <p className="text-muted-foreground text-sm">
@@ -349,13 +366,16 @@ function RigCard({
               </span>
             ) : null}
           </p>
-          {expanded ? null : <ObservatoryGuideGraph environmentId={environmentId} compact />}
+          {expanded ? null : (
+            <ObservatoryGuideGraph environmentId={environmentId} instanceId={instanceId} compact />
+          )}
           {status?.recentImages ? (
             <ObservatoryFrameHistory
               environmentId={environmentId}
+              instanceId={instanceId}
               images={status.recentImages}
               imageQueue={status.imageQueue}
-              onQueueProgress={() => refreshObservatoryStatus(environmentId)}
+              onQueueProgress={() => refreshObservatoryStatus(environmentId, instanceId)}
             />
           ) : null}
         </>
@@ -364,6 +384,7 @@ function RigCard({
       {(inPanel || expanded) && isConfigured && control?.state !== "notConfigured" ? (
         <ObservatorySequences
           environmentId={environmentId}
+          instanceId={instanceId}
           sequences={sequences}
           loadedSequenceName={loadedSequenceName}
           canOperate={canOperate}
@@ -375,29 +396,36 @@ function RigCard({
           onDelete={(name) => saveSequences(sequences.filter((saved) => saved.name !== name))}
           controllerThreadId={controllerThreadId}
           activeThreadId={activeThreadId}
-          onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+          onAfterCommand={() => refreshObservatoryStatus(environmentId, instanceId)}
         />
       ) : null}
 
       {(inPanel || expanded) && control?.state === "online" && status !== null ? (
         <ObservatoryManualControls
           environmentId={environmentId}
+          instanceId={instanceId}
           status={status}
           canOperate={canOperate}
           controllerThreadId={controllerThreadId}
           activeThreadId={activeThreadId}
-          onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+          onAfterCommand={() => refreshObservatoryStatus(environmentId, instanceId)}
         />
       ) : null}
 
-      {watching ? <ObservatoryCameraPreview environmentId={environmentId} /> : null}
+      {watching ? (
+        <ObservatoryCameraPreview environmentId={environmentId} instanceId={instanceId} />
+      ) : null}
       {inPanel || expanded ? (
-        <ObservatoryFramingSection environmentId={environmentId} activeThreadId={activeThreadId} />
+        <ObservatoryFramingSection
+          environmentId={environmentId}
+          instanceId={instanceId}
+          activeThreadId={activeThreadId}
+        />
       ) : null}
       {expanded && control?.state === "online" ? (
         <div className={inPanel ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>
-          <ObservatoryGuideGraph environmentId={environmentId} />
-          <ObservatoryRigStatusView environmentId={environmentId} />
+          <ObservatoryGuideGraph environmentId={environmentId} instanceId={instanceId} />
+          <ObservatoryRigStatusView environmentId={environmentId} instanceId={instanceId} />
         </div>
       ) : null}
     </article>
@@ -412,9 +440,43 @@ export function ObservatoryRigPanel({
   readonly environmentId: EnvironmentId;
   readonly activeThreadId?: ThreadId | undefined;
 }) {
+  const { presentation } = useEnvironmentPresentation(environmentId);
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const envLabel = presentation?.entry.target.label ?? environmentId;
+  const rigs =
+    serverConfig === null
+      ? []
+      : resolveEnvironmentRigs(environmentId, envLabel, serverConfig.settings.observatory);
+  const activeRig = rigs.find((rig) => rig.key === selectedKey) ?? rigs[0];
+
   return (
-    <div className="grid h-full content-start overflow-y-auto p-3">
-      <RigCard environmentId={environmentId} activeThreadId={activeThreadId} inPanel />
+    <div className="grid h-full content-start gap-2 overflow-y-auto p-3">
+      {rigs.length > 1 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {rigs.map((rig) => {
+            const active = rig.key === activeRig?.key;
+            return (
+              <Button
+                key={rig.key}
+                size="xs"
+                variant={active ? "secondary" : "outline"}
+                onClick={() => setSelectedKey(rig.key)}
+              >
+                {rig.shortLabel}
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
+      <RigCard
+        key={activeRig?.key ?? environmentId}
+        environmentId={environmentId}
+        instanceId={activeRig?.instanceId}
+        labelOverride={rigs.length > 1 ? activeRig?.shortLabel : undefined}
+        activeThreadId={activeThreadId}
+        inPanel
+      />
     </div>
   );
 }
@@ -422,9 +484,10 @@ export function ObservatoryRigPanel({
 export function ObservatoryDashboard() {
   const environmentIds = useAtomValue(environmentSummaries.environmentIdsAtom);
   const configs = useServerConfigs();
-  const rigIds = environmentIds.filter((id) => {
+  const rigs = environmentIds.flatMap((id) => {
     const config = configs.get(id);
-    return config !== undefined && config.settings.observatory.provider !== "none";
+    if (config === undefined) return [];
+    return resolveEnvironmentRigs(id, config.environment.label, config.settings.observatory);
   });
 
   return (
@@ -436,11 +499,16 @@ export function ObservatoryDashboard() {
         </h1>
       </header>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rigIds.map((environmentId) => (
-          <RigCard key={environmentId} environmentId={environmentId} />
+        {rigs.map((rig) => (
+          <RigCard
+            key={rig.key}
+            environmentId={rig.environmentId}
+            instanceId={rig.instanceId}
+            labelOverride={rig.label}
+          />
         ))}
       </div>
-      {rigIds.length === 0 ? (
+      {rigs.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           <T>
             No rigs yet. Set one up in{" "}

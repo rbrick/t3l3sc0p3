@@ -16,6 +16,15 @@ describe("observatory camera client", () => {
         ticket: "secret",
       }),
     ).toBe("wss://observatory.example/ws/observatory/camera?wsTicket=secret");
+    expect(
+      observatoryCameraStreamUrl({
+        httpBaseUrl: "https://observatory.example/base",
+        ticket: "secret",
+        instance: "remote:pier-2",
+      }),
+    ).toBe(
+      "wss://observatory.example/ws/observatory/camera?wsTicket=secret&instance=remote%3Apier-2",
+    );
   });
 
   it("decodes metadata and binary frames", () => {

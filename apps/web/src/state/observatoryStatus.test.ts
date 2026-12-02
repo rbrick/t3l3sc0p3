@@ -1,9 +1,19 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { EnvironmentId, type ObservatoryStatus } from "@t3tools/contracts";
+import {
+  DEFAULT_OBSERVATORY_SETTINGS,
+  EnvironmentId,
+  type ObservatoryStatus,
+} from "@t3tools/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { m } from "../i18n/messages";
-import { createObservatoryStatusStore, rigShortStatus, rigStatusTone } from "./observatoryStatus";
+import {
+  createObservatoryStatusStore,
+  observatoryRigKey,
+  resolveEnvironmentRigs,
+  rigShortStatus,
+  rigStatusTone,
+} from "./observatoryStatus";
 
 const environmentId = EnvironmentId.make("environment:rig-1");
 
@@ -151,5 +161,55 @@ describe("rig status display helpers", () => {
     });
     expect(rigStatusTone(unsafe)).toBe("danger");
     expect(rigShortStatus(unsafe, m)).toBe("Unsafe");
+  });
+
+  it("keys rig status per instance and resolves multiple NINA instances", () => {
+    expect(observatoryRigKey(environmentId)).toBe(environmentId);
+    expect(observatoryRigKey(environmentId, "default")).toBe(environmentId);
+    expect(observatoryRigKey(environmentId, "widefield")).toBe(`${environmentId}::widefield`);
+
+    const single = resolveEnvironmentRigs(environmentId, "Pier PC", {
+      ...DEFAULT_OBSERVATORY_SETTINGS,
+      provider: "nina",
+    });
+    expect(single).toEqual([
+      {
+        key: environmentId,
+        environmentId,
+        label: "Pier PC",
+        shortLabel: "Pier PC",
+        kind: "nina",
+      },
+    ]);
+
+    const multi = resolveEnvironmentRigs(environmentId, "Pier PC", {
+      ...DEFAULT_OBSERVATORY_SETTINGS,
+      provider: "nina",
+      nina: {
+        ...DEFAULT_OBSERVATORY_SETTINGS.nina,
+        instances: [
+          { id: "wide", name: "RedCat 51", port: 1888, profileId: "", autoStart: true },
+          { id: "deep", name: "Esprit 100", port: 1889, profileId: "p2", autoStart: false },
+        ],
+      },
+    });
+    expect(multi).toEqual([
+      {
+        key: `${environmentId}::wide`,
+        environmentId,
+        instanceId: "wide",
+        label: "Pier PC · RedCat 51",
+        shortLabel: "RedCat 51",
+        kind: "nina",
+      },
+      {
+        key: `${environmentId}::deep`,
+        environmentId,
+        instanceId: "deep",
+        label: "Pier PC · Esprit 100",
+        shortLabel: "Esprit 100",
+        kind: "nina",
+      },
+    ]);
   });
 });

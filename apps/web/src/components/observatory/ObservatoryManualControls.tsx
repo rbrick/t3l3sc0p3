@@ -145,6 +145,7 @@ function DeviceSection({
 /** Direct manual equipment controls for one online rig (mount, camera, filter wheel, flat panel, focuser, guider, dome). */
 export function ObservatoryManualControls({
   environmentId,
+  instanceId,
   status,
   canOperate,
   controllerThreadId,
@@ -152,6 +153,7 @@ export function ObservatoryManualControls({
   onAfterCommand,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly status: ObservatoryStatus;
   readonly canOperate: boolean;
   readonly controllerThreadId?: ThreadId | undefined;
@@ -208,7 +210,9 @@ export function ObservatoryManualControls({
     if (prepared._tag === "None") return;
     setPendingConfirm(null);
     setOutcome({ type: "busy" });
-    void runEnvironmentSpeech(sendObservatoryEquipmentCommand(prepared.value, command))
+    void runEnvironmentSpeech(
+      sendObservatoryEquipmentCommand(prepared.value, command, { instance: instanceId }),
+    )
       .then((result) => {
         setOutcome(
           result.ok

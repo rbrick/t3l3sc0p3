@@ -1,6 +1,7 @@
 import {
-  ObservatoryCameraServerStatus,
   ObservatoryCameraServerAction,
+  ObservatoryCameraServerStatus,
+  ObservatoryInstanceSummary,
   ObservatorySequence,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
@@ -41,12 +42,25 @@ const FilterRequest = Schema.Struct({
   ),
 });
 
+const instanceParam = Schema.optionalKey(
+  Schema.String.annotate({
+    description:
+      "NINA instance or remote rig id from `t3_observatory_status`. Required when multiple rigs/instances are configured.",
+  }),
+);
+
 const StatusTool = Tool.make("t3_observatory_status", {
   ...shared,
   description:
-    "Read a host's telescope rig (each T3 environment is one rig): which devices are connected, mount position and park state, camera, filter names, safety monitor, site, pier camera, and the names of saved sequences. Starts the control software if it is set to start automatically. Call before planning or moving anything.",
-  parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
+    "Read a host's telescope rig (or list all configured NINA instances / remote rigs on that host): connected devices, mount position and park state, camera, filter names, safety monitor, site, pier camera, and saved sequences. Starts the control software if auto-start is on. Call before planning or moving anything.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    instance: instanceParam,
+  }),
   success: Schema.Struct({
+    instanceId: Schema.optionalKey(Schema.String),
+    instanceName: Schema.optionalKey(Schema.String),
+    instances: Schema.optionalKey(Schema.Array(ObservatoryInstanceSummary)),
     driver: Schema.String,
     devices: Schema.Array(
       Schema.Struct({ kind: Schema.String, connected: Schema.Boolean, name: Schema.String }),
@@ -111,6 +125,7 @@ const PlanTool = Tool.make("t3_observatory_plan", {
     "Plan a night on one target from the telescope's own site: resolve the name, find astronomical darkness and the longest stretch the target stays above `minAltitudeDeg`, report the Moon, and split that time into frame counts per filter. Changes nothing.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
+    instance: instanceParam,
     target: Schema.String.annotate({
       description: 'A designation or common name, such as "M42" or "Heart Nebula".',
     }),
@@ -175,7 +190,10 @@ const SequenceReadTool = Tool.make("t3_observatory_sequence_read", {
   ...shared,
   description:
     "Read the sequence loaded in the control software as its native tree, with each item's progress.",
-  parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    instance: instanceParam,
+  }),
   success: Schema.Struct({ sequence: Schema.Unknown }),
 })
   .annotate(Tool.Readonly, true)
@@ -207,6 +225,7 @@ const SequenceLoadTool = Tool.make("t3_observatory_sequence_load", {
           "Save `sequence` under its name in the rig's Sequences list. Default true; pass false for a one-off.",
       }),
     ),
+    instance: instanceParam,
     takeover,
   }),
   success: Schema.Struct({ loaded: Schema.String }),
@@ -220,6 +239,7 @@ const SequenceRunTool = Tool.make("t3_observatory_sequence_run", {
     "Start or stop the loaded sequence. Start moves the telescope and runs unattended, so only start what the user approved; it is refused while the safety monitor reports unsafe.",
   parameters: Schema.Struct({
     action: Schema.Literals(["start", "stop"]),
+    instance: instanceParam,
     takeover,
   }),
   success: Schema.Struct({ action: Schema.Literals(["start", "stop"]) }),
@@ -235,6 +255,7 @@ const MountTool = Tool.make("t3_observatory_mount", {
     action: Schema.Literals(["park", "unpark", "stop", "slew"]),
     target: Schema.optionalKey(Target.annotate({ description: "Required for slew." })),
     center: Schema.optionalKey(Schema.Boolean),
+    instance: instanceParam,
     takeover,
   }),
   success: Schema.Struct({ result: Schema.String }),
@@ -246,7 +267,10 @@ const CameraServerTool = Tool.make("t3_observatory_camera_server", {
   ...shared,
   description:
     "Manage this host's pier camera: status, download the Windows streaming server, list USB video devices (devices downloads the server if needed), start on loopback using saved settings, or stop T3's process. Leaves independently started servers alone. Failures return detail. Start only when the user asks to stream the camera.",
-  parameters: Schema.Struct({ action: ObservatoryCameraServerAction }),
+  parameters: Schema.Struct({
+    action: ObservatoryCameraServerAction,
+    instance: instanceParam,
+  }),
   success: ObservatoryCameraServerStatus,
 })
   .annotate(Tool.Destructive, true)

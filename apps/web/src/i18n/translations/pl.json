@@ -13758,5 +13758,18 @@
       "v": "v"
     },
     " · Bezczynne"
-  ]
+  ],
+  "8fa8e3dab6592511": "Wiele instancji NINA",
+  "f5bc1d577e42be9a": "Uruchamiaj wiele profili teleskopu jednocześnie na osobnych portach Advanced API.",
+  "30dda91af012f732": "Nazwa instancji",
+  "f8c1d7893aa70849": "Nazwa zestawu",
+  "b088e297c3a4ec19": "Port Advanced API dla {name}",
+  "f9ade2889638f1af": "Ostatni profil",
+  "54ec947a74b38f5d": "Autostart {name}",
+  "f034e8b77934b96a": "Dodaj instancję NINA",
+  "4b03bf6996ced08d": "Instancje NINA",
+  "515d4e3b2e06def2": "Nadaj każdemu zestawowi własną nazwę, profil NINA i port Advanced API, aby T3 mogło uruchamiać je równolegle.",
+  "f7f668a8bb8784d9": "Dodaj instancję",
+  "c292aadc7d3e45cb": "Ostatni profil (domyślnie)",
+  "3525c920f5be713b": "Autostart"
 }

@@ -19,10 +19,14 @@ const decodeReady = Schema.decodeUnknownSync(Schema.fromJsonString(ObservatoryCa
 export const observatoryCameraStreamUrl = (input: {
   readonly httpBaseUrl: string;
   readonly ticket?: string;
+  readonly instance?: string | undefined;
 }) => {
   const url = new URL(environmentEndpointUrl(input.httpBaseUrl, OBSERVATORY_CAMERA_STREAM_PATH));
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   if (input.ticket !== undefined) url.searchParams.set("wsTicket", input.ticket);
+  if (input.instance !== undefined && input.instance !== "") {
+    url.searchParams.set("instance", input.instance);
+  }
   return url.toString();
 };
 
@@ -30,11 +34,13 @@ export const resolveObservatoryCameraStreamUrl = Effect.fn(
   "clientRuntime.observatory.resolveCameraStreamUrl",
 )(function* (
   prepared: PreparedConnection,
+  options?: { readonly instance?: string | undefined },
 ): Effect.fn.Return<string, RemoteEnvironmentRequestError, HttpClient.HttpClient> {
   const ticket = prepared.httpAuthorization === null ? undefined : yield* mintMediaTicket(prepared);
   return observatoryCameraStreamUrl({
     httpBaseUrl: prepared.httpBaseUrl,
     ...(ticket === undefined ? {} : { ticket: Redacted.value(ticket.ticket) }),
+    ...(options?.instance ? { instance: options.instance } : {}),
   });
 });
 

@@ -51,16 +51,18 @@ const surveyUrl = (center: SkyPoint, fovDeg: number) =>
  */
 export function ObservatoryFraming({
   environmentId,
+  instanceId,
   value,
   onChange,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly value: Framing | null;
   readonly onChange: (framing: Framing) => void;
 }) {
   const gt = useGT();
   const prepared = usePreparedConnection(environmentId);
-  const load = useObservatoryStatus(environmentId, true);
+  const load = useObservatoryStatus(environmentId, true, instanceId);
   const optics = load.type === "loaded" ? load.status.optics : undefined;
   const fov = optics ? fieldOfView(optics) : undefined;
   const [query, setQuery] = useState(value?.targetName ?? "");
@@ -102,7 +104,9 @@ export function ObservatoryFraming({
     if (name === "" || prepared._tag === "None") return;
     setSearching(true);
     setSearchError(null);
-    void runEnvironmentSpeech(resolveObservatoryTarget(prepared.value, name))
+    void runEnvironmentSpeech(
+      resolveObservatoryTarget(prepared.value, name, { instance: instanceId }),
+    )
       .then((target) => {
         setView({ raDeg: target.raDeg, decDeg: target.decDeg });
         onChange({

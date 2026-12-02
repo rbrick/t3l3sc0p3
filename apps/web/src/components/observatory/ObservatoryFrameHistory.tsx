@@ -91,11 +91,13 @@ function FrameStateLabel({ state }: { readonly state: ObservatoryImagePreviewSta
  */
 export function ObservatoryFrameHistory({
   environmentId,
+  instanceId,
   images,
   imageQueue,
   onQueueProgress,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly images: ReadonlyArray<ObservatoryImage>;
   readonly imageQueue?: ObservatoryImageQueue | undefined;
   readonly onQueueProgress?: (() => void) | undefined;
@@ -115,12 +117,14 @@ export function ObservatoryFrameHistory({
   const shown =
     (picked !== null ? images.find((image) => image.index === picked) : undefined) ?? latest;
   const shownIndex = shown?.index ?? null;
-  const cacheKey = shown === undefined ? null : frameCacheKey(environmentId, shown);
+  const cacheKey = shown === undefined ? null : frameCacheKey(environmentId, shown, instanceId);
   const cachedUrl =
     cacheKey === null ? undefined : (loadedUrls[cacheKey] ?? frameUrlCache.peek(cacheKey));
   const retryNonce =
     retryRequest !== null && retryRequest.key === cacheKey ? retryRequest.nonce : 0;
-  const readyHistoryEncoded = historyOpen ? encodeReadyHistoryFrames(environmentId, images) : "";
+  const readyHistoryEncoded = historyOpen
+    ? encodeReadyHistoryFrames(environmentId, images, instanceId)
+    : "";
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Requests the selected frame from the server's non-blocking preview queue and polls while queued or processing.
   useEffect(() => {
@@ -139,7 +143,10 @@ export function ObservatoryFrameHistory({
 
     const load = () => {
       if (abort.signal.aborted) return;
-      const options = shouldRetry ? { retry: true } : undefined;
+      const options = {
+        ...(shouldRetry ? { retry: true } : {}),
+        ...(instanceId ? { instance: instanceId } : {}),
+      };
       shouldRetry = false;
       void runEnvironmentSpeech(getObservatoryImage(connection, shownIndex, options), {
         signal: abort.signal,
@@ -182,7 +189,7 @@ export function ObservatoryFrameHistory({
       abort.abort();
       if (pollTimer !== undefined) window.clearTimeout(pollTimer);
     };
-  }, [cacheKey, onQueueProgress, prepared, retryNonce, shownIndex]);
+  }, [cacheKey, instanceId, onQueueProgress, prepared, retryNonce, shownIndex]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Hydrates thumbnails for server-ready frames while the history grid is open without queuing uncached renders.
   useEffect(() => {
@@ -198,9 +205,12 @@ export function ObservatoryFrameHistory({
         if (abort.signal.aborted) break;
         if (frameUrlCache.has(entry.key)) continue;
         try {
-          const result = await runEnvironmentSpeech(getObservatoryImage(connection, entry.index), {
-            signal: abort.signal,
-          });
+          const result = await runEnvironmentSpeech(
+            getObservatoryImage(connection, entry.index, { instance: instanceId }),
+            {
+              signal: abort.signal,
+            },
+          );
           if (abort.signal.aborted || result.status !== "ready") continue;
           const url = `data:image/jpeg;base64,${result.jpegBase64}`;
           frameUrlCache.set(entry.key, url);
@@ -216,7 +226,7 @@ export function ObservatoryFrameHistory({
     return () => {
       abort.abort();
     };
-  }, [prepared, readyHistoryEncoded]);
+  }, [instanceId, prepared, readyHistoryEncoded]);
 
   if (shown === undefined || latest === undefined || cacheKey === null) return null;
 

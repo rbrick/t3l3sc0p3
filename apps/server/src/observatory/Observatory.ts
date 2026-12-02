@@ -1,8 +1,11 @@
-import type {
-  ObservatoryProviderKind,
-  ObservatorySequence,
-  ObservatorySettings,
-  ThreadId,
+import {
+  resolveNinaInstances,
+  type ObservatoryInstanceSummary,
+  type ObservatoryNinaInstance,
+  type ObservatoryProviderKind,
+  type ObservatorySequence,
+  type ObservatorySettings,
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   type ObservatoryDriver,
@@ -21,8 +24,11 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NinaProvider from "./NinaProvider.ts";
-import { makeObservatoryImageQueue, type ObservatoryImageQueue } from "./ObservatoryImageQueue.ts";
-import type { ObservatoryProvider } from "./provider.ts";
+import {
+  makeObservatoryImageQueueInScope,
+  type ObservatoryImageQueue,
+} from "./ObservatoryImageQueue.ts";
+import type { ObservatoryProvider, ObservatoryProviderTarget } from "./provider.ts";
 
 /** NINA loads plugins and equipment profiles before its API answers; allow a slow PC. */
 const STARTUP_TIMEOUT = "3 minutes";
@@ -47,22 +53,50 @@ export function resolveLoadedSequenceName(
   return targets.join(", ");
 }
 
-/** This host is the rig. */
+interface InstanceRuntime {
+  readonly starting: Semaphore.Semaphore;
+  readonly controller: Ref.Ref<ThreadId | undefined>;
+  readonly loadedSequence: Ref.Ref<LoadedSequenceRecord | undefined>;
+  readonly images: ObservatoryImageQueue;
+}
+
+/** This host is the rig (with optional multiple named NINA instances). */
 export class Observatory extends Context.Service<
   Observatory,
   {
     readonly settings: Effect.Effect<ObservatorySettings, ObservatoryDriverError>;
-    /** The thread whose agent last moved the rig. In memory, so a server restart frees the rig. */
+    /** The thread whose agent last moved the default rig. In memory, so a server restart frees the rig. */
     readonly controller: Ref.Ref<ThreadId | undefined>;
-    /** Last sequence loaded through T3, paired with its target name to match against NINA status. */
+    /** Last sequence loaded through T3 on the default instance. */
     readonly loadedSequence: Ref.Ref<LoadedSequenceRecord | undefined>;
+    readonly controllerFor: (
+      instanceId?: string,
+    ) => Effect.Effect<Ref.Ref<ThreadId | undefined>, ObservatoryDriverError>;
+    readonly loadedSequenceFor: (
+      instanceId?: string,
+    ) => Effect.Effect<Ref.Ref<LoadedSequenceRecord | undefined>, ObservatoryDriverError>;
+    /** Configured rig instances on this host (and remote rigs in later milestones). */
+    readonly listInstances: Effect.Effect<
+      ReadonlyArray<ObservatoryInstanceSummary>,
+      ObservatoryDriverError
+    >;
+    readonly resolveInstance: (
+      instanceId?: string,
+    ) => Effect.Effect<ObservatoryNinaInstance, ObservatoryDriverError>;
     /** The control software's driver, started first when auto-start allows it. */
     readonly driver: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    readonly driverFor: (
+      instanceId?: string,
+    ) => Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     /** The driver only if the software already answers; for status reads that must not launch it. */
     readonly connected: Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
+    readonly connectedFor: (
+      instanceId?: string,
+    ) => Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     /** Starts the software because a person asked, even with auto-start off. */
     readonly start: (
       profileId?: string,
+      instanceId?: string,
     ) => Effect.Effect<ObservatoryDriver["Service"], ObservatoryDriverError>;
     readonly profiles: Effect.Effect<
       ReadonlyArray<{ readonly id: string; readonly name: string }>,
@@ -75,6 +109,7 @@ export class Observatory extends Context.Service<
     /** Loads a sequence into the control software without starting it. */
     readonly loadSequence: (
       sequence: ObservatorySequence | { readonly saved: string },
+      instanceId?: string,
     ) => Effect.Effect<ObservatorySequence, ObservatoryDriverError>;
     /** Where a provider's software is installed on this host, best first. */
     readonly detect: (
@@ -82,21 +117,23 @@ export class Observatory extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<string>>;
     /** For target lookups, which leave the tailnet for CDS. */
     readonly http: HttpClient.HttpClient;
-    /** Single-worker LRU cache & queue for downscaled frame previews. */
+    /** Single-worker LRU cache & queue for downscaled frame previews on the default instance. */
     readonly images: ObservatoryImageQueue;
+    readonly imagesFor: (
+      instanceId?: string,
+    ) => Effect.Effect<ObservatoryImageQueue, ObservatoryDriverError>;
   }
 >()("t3/observatory/Observatory") {}
 
 export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const http = yield* HttpClient.HttpClient;
+  const serviceScope = yield* Effect.scope;
   const providers: Record<Exclude<ObservatoryProviderKind, "none">, ObservatoryProvider> = {
     nina: yield* NinaProvider.make,
   };
-  // Two callers finding the software down must not both launch it.
-  const starting = yield* Semaphore.make(1);
-  const controller = yield* Ref.make<ThreadId | undefined>(undefined);
-  const loadedSequence = yield* Ref.make<LoadedSequenceRecord | undefined>(undefined);
+  const runtimeCreationLock = yield* Semaphore.make(1);
+  const runtimes = new Map<string, InstanceRuntime>();
 
   const settings = serverSettings.getSettings.pipe(
     Effect.map((all) => all.observatory),
@@ -110,54 +147,17 @@ export const make = Effect.gen(function* () {
     ),
   );
 
-  const connected = Effect.fnUntraced(function* (
-    provider: ObservatoryProvider,
-    current: ObservatorySettings,
-  ) {
-    const driver = yield* provider
-      .connect(current)
-      .pipe(Effect.provideService(HttpClient.HttpClient, http));
-    yield* driver.ping;
-    return driver;
+  const toProviderTarget = (
+    instance: ObservatoryNinaInstance,
+    totalCount: number,
+  ): ObservatoryProviderTarget => ({
+    port: instance.port,
+    profileId: instance.profileId,
+    autoStart: instance.autoStart,
+    allowParallel: totalCount > 1,
   });
 
-  const waitForApi = (
-    provider: ObservatoryProvider,
-    current: ObservatorySettings,
-    launched: "started" | "alreadyRunning",
-  ) =>
-    connected(provider, current).pipe(
-      Effect.retry(Schedule.spaced(STARTUP_POLL)),
-      Effect.timeoutOrElse({
-        duration: launched === "started" ? STARTUP_TIMEOUT : RUNNING_TIMEOUT,
-        orElse: () =>
-          Effect.fail(
-            new ObservatoryDriverError({
-              operation: "start",
-              reason: "unreachable",
-              detail: provider.apiHint(current),
-            }),
-          ),
-      }),
-    );
-
-  const startAndConnect = Effect.fn("Observatory.startAndConnect")(function* (
-    provider: ObservatoryProvider,
-    current: ObservatorySettings,
-    requested: boolean,
-    profileId?: string,
-  ): Effect.fn.Return<ObservatoryDriver["Service"], ObservatoryDriverError> {
-    // Another caller may have started it while this one waited for the permit.
-    const ready = yield* Effect.option(connected(provider, current));
-    if (Option.isSome(ready)) return ready.value;
-    return yield* waitForApi(
-      provider,
-      current,
-      yield* provider.launch(current, requested, profileId),
-    );
-  });
-
-  const configured = Effect.gen(function* () {
+  const configured = Effect.fn("Observatory.configured")(function* (instanceId?: string) {
     const current = yield* settings;
     if (current.provider === "none") {
       return yield* new ObservatoryDriverError({
@@ -166,28 +166,150 @@ export const make = Effect.gen(function* () {
         detail: "No telescope control software is set up on this host. Choose one in Settings.",
       });
     }
-    return { current, provider: providers[current.provider] };
+    const instances = resolveNinaInstances(current);
+    const trimmedId = instanceId?.trim();
+    const resolved =
+      trimmedId === undefined || trimmedId === ""
+        ? instances[0]
+        : instances.find((candidate) => candidate.id === trimmedId);
+    if (resolved === undefined) {
+      return yield* new ObservatoryDriverError({
+        operation: "connect",
+        reason: "refused",
+        detail:
+          instances.length === 0
+            ? "No NINA instances are configured."
+            : `Unknown NINA instance "${trimmedId}". Available: ${instances.map((i) => `${i.id} (${i.name})`).join(", ")}.`,
+      });
+    }
+    return {
+      current,
+      provider: providers[current.provider],
+      instance: resolved,
+      target: toProviderTarget(resolved, instances.length),
+    };
   });
 
-  const connectedDriver = configured.pipe(
-    Effect.flatMap(({ current, provider }) => connected(provider, current)),
-    Effect.withSpan("Observatory.connected"),
-  );
+  const connected = Effect.fnUntraced(function* (
+    provider: ObservatoryProvider,
+    current: ObservatorySettings,
+    target: ObservatoryProviderTarget,
+  ) {
+    const driver = yield* provider
+      .connect(current, target)
+      .pipe(Effect.provideService(HttpClient.HttpClient, http));
+    yield* driver.ping;
+    return driver;
+  });
+
+  const waitForApi = (
+    provider: ObservatoryProvider,
+    current: ObservatorySettings,
+    target: ObservatoryProviderTarget,
+    launched: "started" | "alreadyRunning",
+  ) =>
+    connected(provider, current, target).pipe(
+      Effect.retry(Schedule.spaced(STARTUP_POLL)),
+      Effect.timeoutOrElse({
+        duration: launched === "started" ? STARTUP_TIMEOUT : RUNNING_TIMEOUT,
+        orElse: () =>
+          Effect.fail(
+            new ObservatoryDriverError({
+              operation: "start",
+              reason: "unreachable",
+              detail: provider.apiHint(current, target),
+            }),
+          ),
+      }),
+    );
+
+  const startAndConnect = Effect.fn("Observatory.startAndConnect")(function* (
+    provider: ObservatoryProvider,
+    current: ObservatorySettings,
+    target: ObservatoryProviderTarget,
+    requested: boolean,
+    profileId?: string,
+  ): Effect.fn.Return<ObservatoryDriver["Service"], ObservatoryDriverError> {
+    // Another caller may have started it while this one waited for the permit.
+    const ready = yield* Effect.option(connected(provider, current, target));
+    if (Option.isSome(ready)) return ready.value;
+    return yield* waitForApi(
+      provider,
+      current,
+      target,
+      yield* provider.launch(current, requested, profileId, target),
+    );
+  });
+
+  const getOrCreateRuntime = Effect.fn("Observatory.getOrCreateRuntime")(function* (id: string) {
+    const existing = runtimes.get(id);
+    if (existing !== undefined) return existing;
+    return yield* runtimeCreationLock.withPermits(1)(
+      Effect.gen(function* () {
+        const doubleChecked = runtimes.get(id);
+        if (doubleChecked !== undefined) return doubleChecked;
+        const created: InstanceRuntime = {
+          starting: yield* Semaphore.make(1),
+          controller: yield* Ref.make<ThreadId | undefined>(undefined),
+          loadedSequence: yield* Ref.make<LoadedSequenceRecord | undefined>(undefined),
+          images: yield* makeObservatoryImageQueueInScope(serviceScope, (index) =>
+            configured(id).pipe(
+              Effect.flatMap(({ current, provider, target }) =>
+                connected(provider, current, target),
+              ),
+              Effect.flatMap((driver) => driver.image(index)),
+            ),
+          ),
+        };
+        runtimes.set(id, created);
+        return created;
+      }),
+    );
+  });
+
+  const defaultRuntime = yield* getOrCreateRuntime("default");
+
+  const resolveRuntime = (instanceId?: string) =>
+    configured(instanceId).pipe(Effect.flatMap(({ instance }) => getOrCreateRuntime(instance.id)));
+
+  const connectedFor = Effect.fn("Observatory.connected")(function* (instanceId?: string) {
+    const { current, provider, target } = yield* configured(instanceId);
+    return yield* connected(provider, current, target);
+  });
 
   const launching = Effect.fn("Observatory.launching")(function* (
     requested: boolean,
     profileId?: string,
+    instanceId?: string,
   ) {
-    const { current, provider } = yield* configured;
-    const first = yield* Effect.result(connected(provider, current));
+    const { current, provider, instance, target } = yield* configured(instanceId);
+    const runtime = yield* getOrCreateRuntime(instance.id);
+    const first = yield* Effect.result(connected(provider, current, target));
     if (first._tag === "Success") return first.success;
     if (first.failure.reason !== "unreachable") return yield* first.failure;
-    return yield* starting.withPermits(1)(startAndConnect(provider, current, requested, profileId));
+    return yield* runtime.starting.withPermits(1)(
+      startAndConnect(provider, current, target, requested, profileId),
+    );
   });
 
-  const driver = launching(false);
-  const start = (profileId?: string) => launching(true, profileId);
-  const profiles = configured.pipe(Effect.flatMap(({ provider }) => provider.profiles));
+  const driverFor = (instanceId?: string) => launching(false, undefined, instanceId);
+  const driver = driverFor(undefined);
+  const start = (profileId?: string, instanceId?: string) => launching(true, profileId, instanceId);
+  const profiles = configured().pipe(Effect.flatMap(({ provider }) => provider.profiles));
+
+  const listInstances: Effect.Effect<
+    ReadonlyArray<ObservatoryInstanceSummary>,
+    ObservatoryDriverError
+  > = settings.pipe(
+    Effect.map((current) =>
+      resolveNinaInstances(current).map((instance) => ({
+        id: instance.id,
+        name: instance.name,
+        port: instance.port,
+        kind: "nina" as const,
+      })),
+    ),
+  );
 
   const settingsUnavailable = () =>
     new ObservatoryDriverError({
@@ -215,6 +337,7 @@ export const make = Effect.gen(function* () {
 
   const loadSequence = Effect.fn("Observatory.loadSequence")(function* (
     input: ObservatorySequence | { readonly saved: string },
+    instanceId?: string,
   ) {
     const sequence =
       "saved" in input
@@ -227,28 +350,42 @@ export const make = Effect.gen(function* () {
         detail: `No saved sequence is named "${"saved" in input ? input.saved : ""}".`,
       });
     }
-    yield* (yield* driver).loadSequence(sequence);
-    yield* Ref.set(loadedSequence, { name: sequence.name, targetName: sequence.target.name });
+    const resolvedInstance = yield* configured(instanceId).pipe(
+      Effect.map(({ instance }) => instance),
+    );
+    const runtime = yield* getOrCreateRuntime(resolvedInstance.id);
+    yield* (yield* driverFor(resolvedInstance.id)).loadSequence(sequence);
+    yield* Ref.set(runtime.loadedSequence, {
+      name: sequence.name,
+      targetName: sequence.target.name,
+    });
     return sequence;
   });
 
-  const images = yield* makeObservatoryImageQueue((index) =>
-    connectedDriver.pipe(Effect.flatMap((connected) => connected.image(index))),
-  );
-
   return Observatory.of({
     settings,
-    controller,
-    loadedSequence,
+    controller: defaultRuntime.controller,
+    loadedSequence: defaultRuntime.loadedSequence,
+    controllerFor: (instanceId) =>
+      resolveRuntime(instanceId).pipe(Effect.map((runtime) => runtime.controller)),
+    loadedSequenceFor: (instanceId) =>
+      resolveRuntime(instanceId).pipe(Effect.map((runtime) => runtime.loadedSequence)),
+    listInstances,
+    resolveInstance: (instanceId) =>
+      configured(instanceId).pipe(Effect.map(({ instance }) => instance)),
     driver,
-    connected: connectedDriver,
+    driverFor,
+    connected: connectedFor(undefined),
+    connectedFor,
     start,
     profiles,
     saveSequence,
     loadSequence,
     detect: Effect.fn("Observatory.detect")((kind) => providers[kind].detect),
     http,
-    images,
+    images: defaultRuntime.images,
+    imagesFor: (instanceId) =>
+      resolveRuntime(instanceId).pipe(Effect.map((runtime) => runtime.images)),
   });
 });
 

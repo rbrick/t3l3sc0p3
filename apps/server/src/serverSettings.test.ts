@@ -386,6 +386,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         ...initial,
         provider: "nina" as const,
         nina: {
+          ...initial.nina,
           executablePath: "C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe",
           port: 1888,
           autoStart: true,

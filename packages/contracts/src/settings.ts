@@ -1514,8 +1514,23 @@ export const ObservatorySequence = Schema.Struct({
         "Ordered steps after imaging, replacing the default warm and park, e.g. stopGuiding, stopTracking, connectFlatPanel, closeCover, findHome, waitForDawn, warm, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
     }),
   ),
+  /** Optional NINA instance id this sequence belongs to; omit when shared across instances. */
+  instanceId: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type ObservatorySequence = typeof ObservatorySequence.Type;
+
+export const ObservatoryNinaInstance = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  /** The Advanced API plugin's port for this NINA instance. */
+  port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(NINA_DEFAULT_API_PORT)),
+  ),
+  /** NINA profile id passed as `--profileid` when starting this instance; empty uses last profile. */
+  profileId: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  autoStart: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+});
+export type ObservatoryNinaInstance = typeof ObservatoryNinaInstance.Type;
 
 /** This host is the rig: one control provider, plus an optional pier camera. */
 export const ObservatorySettings = Schema.Struct({
@@ -1525,14 +1540,23 @@ export const ObservatorySettings = Schema.Struct({
   nina: Schema.Struct({
     /** NINA.exe on this host. Empty means T3 never launches NINA itself. */
     executablePath: TrimmedString.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
-    /** The Advanced API plugin's port. */
+    /** The Advanced API plugin's port when `instances` is empty. */
     port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })).pipe(
       Schema.withDecodingDefaultKey(Effect.succeed(NINA_DEFAULT_API_PORT)),
     ),
     autoStart: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
+    /** Optional list of NINA instances on this host; empty falls back to the single port/autoStart above. */
+    instances: Schema.Array(ObservatoryNinaInstance).pipe(
+      Schema.withDecodingDefaultKey(Effect.succeed([])),
+    ),
   }).pipe(
     Schema.withDecodingDefaultKey(
-      Effect.succeed({ executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true }),
+      Effect.succeed({
+        executablePath: "",
+        port: NINA_DEFAULT_API_PORT,
+        autoStart: true,
+        instances: [],
+      }),
     ),
   ),
   /** Empty when the rig has no pier camera. */
@@ -1565,9 +1589,25 @@ export const ObservatorySettings = Schema.Struct({
 });
 export type ObservatorySettings = typeof ObservatorySettings.Type;
 
+export function resolveNinaInstances(
+  settings: ObservatorySettings,
+): ReadonlyArray<ObservatoryNinaInstance> {
+  if (settings.provider !== "nina") return [];
+  if (settings.nina.instances.length > 0) return settings.nina.instances;
+  return [
+    {
+      id: "default",
+      name: "NINA",
+      port: settings.nina.port,
+      profileId: "",
+      autoStart: settings.nina.autoStart,
+    },
+  ];
+}
+
 export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
   provider: "none",
-  nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true },
+  nina: { executablePath: "", port: NINA_DEFAULT_API_PORT, autoStart: true, instances: [] },
   pierCameraRtspUrl: "",
   cameraServer: {
     executablePath: "astrocam-rtsp",

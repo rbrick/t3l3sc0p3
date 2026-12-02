@@ -864,6 +864,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.post("cameraServer", "/api/observatory/camera-server", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       payload: Schema.Struct({ action: ObservatoryCameraServerAction }),
       success: ObservatoryCameraServerStatus,
       error: [
@@ -877,6 +878,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.get("guiding", "/api/observatory/guiding", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       success: Schema.Struct({ guiding: Schema.optionalKey(ObservatoryGuiding) }),
       error: [
         EnvironmentAuthInvalidError,
@@ -889,6 +891,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.get("status", "/api/observatory/status", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       success: ObservatoryStatus,
       error: [
         EnvironmentAuthInvalidError,
@@ -914,6 +917,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.get("profiles", "/api/observatory/profiles", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       success: Schema.Struct({
         profiles: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
       }),
@@ -928,7 +932,10 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.get("target", "/api/observatory/target", {
       headers: OptionalBearerHeaders,
-      query: Schema.Struct({ name: Schema.String }),
+      query: Schema.Struct({
+        name: Schema.String,
+        instance: Schema.optionalKey(Schema.String),
+      }),
       success: Schema.Struct({ name: Schema.String, raDeg: Schema.Number, decDeg: Schema.Number }),
       error: [
         EnvironmentAuthInvalidError,
@@ -944,6 +951,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
       query: Schema.Struct({
         index: Schema.NumberFromString.check(Schema.isInt()),
         retry: Schema.optionalKey(Schema.Literal("1")),
+        instance: Schema.optionalKey(Schema.String),
       }),
       success: ObservatoryImageResult,
       error: [
@@ -957,6 +965,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.post("sequence", "/api/observatory/sequence", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       payload: ObservatorySequenceCommand,
       success: Schema.Union([
         Schema.Struct({ ok: Schema.Literal(true) }),
@@ -973,6 +982,7 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
   .add(
     HttpApiEndpoint.post("equipment", "/api/observatory/equipment", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ instance: Schema.optionalKey(Schema.String) }),
       payload: ObservatoryEquipmentCommand,
       success: Schema.Union([
         Schema.Struct({ ok: Schema.Literal(true), message: Schema.optionalKey(Schema.String) }),

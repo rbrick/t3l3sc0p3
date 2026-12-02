@@ -13760,5 +13760,18 @@
       "v": "v"
     },
     " · Idle"
-  ]
+  ],
+  "8fa8e3dab6592511": "Multiple NINA instances",
+  "f5bc1d577e42be9a": "Run more than one telescope profile at once on separate Advanced API ports.",
+  "30dda91af012f732": "Instance name",
+  "f8c1d7893aa70849": "Rig name",
+  "b088e297c3a4ec19": "Advanced API port for {name}",
+  "f9ade2889638f1af": "Last profile",
+  "54ec947a74b38f5d": "Auto-start {name}",
+  "f034e8b77934b96a": "Add NINA instance",
+  "4b03bf6996ced08d": "NINA instances",
+  "515d4e3b2e06def2": "Give each rig its own name, NINA profile, and Advanced API port so T3 can run them side by side.",
+  "f7f668a8bb8784d9": "Add instance",
+  "c292aadc7d3e45cb": "Last profile (default)",
+  "3525c920f5be713b": "Auto-start"
 }

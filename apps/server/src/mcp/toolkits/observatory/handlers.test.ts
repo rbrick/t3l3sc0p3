@@ -5,14 +5,15 @@ import {
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
-import type { ObservatoryDriver } from "@t3tools/observatory-core/driver";
+import type { ImageSummary, ObservatoryDriver } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
 import * as Observatory from "../../../observatory/Observatory.ts";
+import type { ObservatoryImageQueue } from "../../../observatory/ObservatoryImageQueue.ts";
 import * as PierCamera from "../../../observatory/PierCamera.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -41,9 +42,15 @@ const makeDeps = (
     readonly loadedSequence?: Observatory.LoadedSequenceRecord | undefined;
     readonly loadedTargets?: ReadonlyArray<string> | undefined;
     readonly savedCalls?: Array<string>;
+    readonly instances?: ReadonlyArray<{
+      readonly id: string;
+      readonly name: string;
+      readonly port: number;
+    }>;
   } = {},
 ) => {
   const loadedSequenceRef = Ref.makeUnsafe(options.loadedSequence);
+  const instances = options.instances ?? [{ id: "default", name: "NINA", port: 1888 }];
   const driver: ObservatoryDriver["Service"] = {
     name: "NINA",
     ping: Effect.void,
@@ -81,6 +88,17 @@ const makeDeps = (
     guiding: Effect.succeed(undefined),
     runSequence: () => Effect.void,
   };
+  const images: ObservatoryImageQueue = {
+    annotate: (recentImages: ReadonlyArray<ImageSummary>) =>
+      Effect.succeed({
+        recentImages: recentImages.map((image) => ({
+          ...image,
+          previewState: "idle" as const,
+        })),
+        imageQueue: { queuedIndices: [], readyCount: 0, failedCount: 0 },
+      }),
+    request: () => Effect.succeed({ status: "failed" as const, detail: "unused" }),
+  };
 
   return Layer.mergeAll(
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
@@ -105,9 +123,24 @@ const makeDeps = (
     Layer.mock(Observatory.Observatory)({
       controller,
       loadedSequence: loadedSequenceRef,
+      controllerFor: () => Effect.succeed(controller),
+      loadedSequenceFor: () => Effect.succeed(loadedSequenceRef),
+      listInstances: Effect.succeed(instances.map((item) => ({ ...item, kind: "nina" as const }))),
+      resolveInstance: (id) => {
+        const match = id ? instances.find((item) => item.id === id) : instances[0];
+        return Effect.succeed({
+          id: match?.id ?? "default",
+          name: match?.name ?? "NINA",
+          port: match?.port ?? 1888,
+          profileId: "",
+          autoStart: true,
+        });
+      },
       settings: Effect.succeed({ ...DEFAULT_OBSERVATORY_SETTINGS, sequences: [sequence] }),
       driver: Effect.succeed(driver),
+      driverFor: () => Effect.succeed(driver),
       connected: Effect.succeed(driver),
+      connectedFor: () => Effect.succeed(driver),
       loadSequence: (input) =>
         Effect.gen(function* () {
           const resolved = "saved" in input ? sequence : input;
@@ -121,14 +154,9 @@ const makeDeps = (
         Effect.sync(() => {
           options.savedCalls?.push(saved.name);
         }),
-      images: {
-        annotate: (recentImages) =>
-          Effect.succeed({
-            recentImages: recentImages.map((image) => ({ ...image, previewState: "idle" })),
-            imageQueue: { queuedIndices: [], readyCount: 0, failedCount: 0 },
-          }),
-        request: () => Effect.succeed({ status: "failed", detail: "unused" }),
-      },
+      images,
+      imagesFor: () => Effect.succeed(images),
+      http: HttpClient.make(() => Effect.die("unused")),
     }),
     Layer.mock(PierCamera.PierCamera)({
       status: Effect.succeed({ state: "notConfigured" }),
@@ -141,7 +169,7 @@ const callAs = <Name extends keyof typeof ObservatoryToolkit.tools>(
   controller: Ref.Ref<ThreadId | undefined>,
   callerThreadId: ThreadId,
   name: Name,
-  params: Parameters<ObservatoryToolkit["Service"]["handle"]>[1],
+  params: Record<string, unknown>,
   options: Parameters<typeof makeDeps>[2] = {},
 ) => {
   const deps = makeDeps(controller, callerThreadId, options);
@@ -303,5 +331,56 @@ describe("observatory sequence saving and status", () => {
         (empty?.result as { loadedSequence?: string } | undefined)?.loadedSequence,
       ).toBeUndefined();
     }),
+  );
+
+  it.effect(
+    "lists multiple instances on status and requires explicit `instance` on mutating calls",
+    () =>
+      Effect.gen(function* () {
+        const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+        const instances = [
+          { id: "widefield", name: "RedCat 51", port: 1888 },
+          { id: "deep", name: "Esprit 100", port: 1889 },
+        ];
+
+        const status = yield* callAs(
+          controller,
+          threadA,
+          "t3_observatory_status",
+          { environmentId },
+          { instances },
+        );
+        expect(status?.isFailure).toBe(false);
+        expect(status?.result).toMatchObject({
+          instanceId: "widefield",
+          instanceName: "RedCat 51",
+          instances: [
+            { id: "widefield", name: "RedCat 51", port: 1888, kind: "nina" },
+            { id: "deep", name: "Esprit 100", port: 1889, kind: "nina" },
+          ],
+        });
+
+        const ambiguous = yield* callAs(
+          controller,
+          threadA,
+          "t3_observatory_mount",
+          { action: "park" },
+          { instances },
+        );
+        expect(ambiguous?.isFailure).toBe(true);
+        expect(ambiguous?.result).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringContaining("widefield"),
+        });
+
+        const targeted = yield* callAs(
+          controller,
+          threadA,
+          "t3_observatory_mount",
+          { action: "park", instance: "deep" },
+          { instances },
+        );
+        expect(targeted?.isFailure).toBe(false);
+      }),
   );
 });

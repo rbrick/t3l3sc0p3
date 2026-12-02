@@ -134,9 +134,11 @@ function Graph({
 /** The rig's guide error over its recent steps, as NINA reports it. */
 export function ObservatoryGuideGraph({
   environmentId,
+  instanceId,
   compact = false,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   /** A small graph for a collapsed rig card, shown only while the guider is guiding. */
   readonly compact?: boolean;
 }) {
@@ -148,7 +150,9 @@ export function ObservatoryGuideGraph({
     if (prepared._tag === "None") return;
     const abort = new AbortController();
     const read = () =>
-      void runEnvironmentSpeech(getObservatoryGuiding(prepared.value), { signal: abort.signal })
+      void runEnvironmentSpeech(getObservatoryGuiding(prepared.value, { instance: instanceId }), {
+        signal: abort.signal,
+      })
         .then((result) => {
           if (!abort.signal.aborted) setGuiding(result.guiding ?? null);
         })
@@ -161,7 +165,7 @@ export function ObservatoryGuideGraph({
       abort.abort();
       window.clearInterval(timer);
     };
-  }, [prepared, compact]);
+  }, [compact, instanceId, prepared]);
 
   if (compact) {
     const guidingNow =

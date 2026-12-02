@@ -5,8 +5,14 @@ const DEFAULT_MAX_CLIENT_FRAMES = 32;
 export function frameCacheKey(
   environmentId: EnvironmentId,
   image: { readonly index: number; readonly takenAt: string },
+  instanceId?: string | undefined,
 ): string {
-  return `${environmentId}:${image.index}:${image.takenAt}`;
+  const trimmed = instanceId?.trim();
+  const prefix =
+    trimmed !== undefined && trimmed !== "" && trimmed !== "default"
+      ? `${environmentId}:${trimmed}`
+      : environmentId;
+  return `${prefix}:${image.index}:${image.takenAt}`;
 }
 
 export interface FrameUrlCache {
@@ -89,11 +95,12 @@ export function encodeReadyHistoryFrames(
     readonly takenAt: string;
     readonly previewState?: ObservatoryImagePreviewState | undefined;
   }>,
+  instanceId?: string | undefined,
 ): string {
   return images
     .toReversed()
     .filter((image) => image.previewState === "ready")
-    .map((image) => `${image.index}\t${frameCacheKey(environmentId, image)}`)
+    .map((image) => `${image.index}\t${frameCacheKey(environmentId, image, instanceId)}`)
     .join("\n");
 }
 

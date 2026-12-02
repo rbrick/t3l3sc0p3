@@ -24,22 +24,37 @@ const toFailure = (error: ObservatoryDriverError | TargetNotFoundError) =>
     message: error.message,
   });
 
-const withDriver = <A, E, R>(
-  use: (
-    driver: Effect.Success<Observatory.Observatory["Service"]["driver"]>,
-  ) => Effect.Effect<A, E, R>,
-) =>
-  Observatory.Observatory.pipe(
-    Effect.flatMap((observatory) => observatory.driver),
-    Effect.flatMap(use),
-  );
+/**
+ * Resolves which NINA instance / remote rig an MCP call targets. Mutating and instance-specific
+ * tools fail cleanly when multiple instances exist and none was named.
+ */
+const resolveMcpInstance = Effect.fn("handlers.resolveMcpInstance")(function* (
+  instance: string | undefined,
+  options: { readonly allowImplicitFirst?: boolean } = {},
+) {
+  const observatory = yield* Observatory.Observatory;
+  const instances = yield* observatory.listInstances.pipe(Effect.orElseSucceed(() => []));
+  const trimmed = instance?.trim();
+  if (trimmed !== undefined && trimmed !== "") return trimmed;
+  if (instances.length > 1 && options.allowImplicitFirst !== true) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: `Multiple rigs/instances are configured (${instances.map((i) => `${i.id} (${i.name})`).join(", ")}). Pass \`instance\` to choose which one.`,
+    });
+  }
+  return instances[0]?.id;
+});
 
 /** Makes the calling thread the rig's controller, refusing to take it from another thread unasked. */
-const claimRig = Effect.fn("handlers.claimRig")(function* (takeover: boolean | undefined) {
+const claimRig = Effect.fn("handlers.claimRig")(function* (
+  takeover: boolean | undefined,
+  instanceId: string | undefined,
+) {
   const scope = yield* McpInvocationContext.McpInvocationContext.pipe(
     Effect.flatMap((context) => McpInvocationContext.requireThreadScope(context, "This tool")),
   );
-  const { controller } = yield* Observatory.Observatory;
+  const observatory = yield* Observatory.Observatory;
+  const controller = yield* observatory.controllerFor(instanceId).pipe(Effect.mapError(toFailure));
   const current = yield* Ref.get(controller);
   if (current !== undefined && current !== scope.thread.threadId && takeover !== true) {
     const threads = yield* ThreadManagementService.ThreadManagementService;
@@ -62,62 +77,74 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
       Effect.mapError(toFailure),
     ),
   ),
-  t3_observatory_status: McpToolAccess.reads(() =>
-    Effect.all({
-      driver: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.driver)),
-      settings: Observatory.Observatory.pipe(Effect.flatMap((observatory) => observatory.settings)),
-      lastLoaded: Observatory.Observatory.pipe(
-        Effect.flatMap((observatory) => Ref.get(observatory.loadedSequence)),
-      ),
-      pierCamera: PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
+  t3_observatory_status: McpToolAccess.reads(({ instance }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const targetInstance = yield* resolveMcpInstance(instance, { allowImplicitFirst: true });
+      const [driver, settings, lastLoaded, pierCamera, instances] = yield* Effect.all([
+        observatory.driverFor(targetInstance),
+        observatory.settings,
+        observatory.loadedSequenceFor(targetInstance).pipe(Effect.flatMap(Ref.get)),
+        PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
+        observatory.listInstances,
+      ]);
+      const resolvedInstance = instances.find((item) => item.id === targetInstance);
+      const status = yield* driver.status;
+      const loadedSequence = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
+      return {
+        ...(resolvedInstance === undefined
+          ? {}
+          : { instanceId: resolvedInstance.id, instanceName: resolvedInstance.name }),
+        ...(instances.length === 0 ? {} : { instances }),
+        driver: status.driver,
+        devices: status.devices,
+        pierCamera: {
+          state: pierCamera.state,
+          ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
+        },
+        ...(status.site === undefined ? {} : { site: status.site }),
+        mount: status.mount,
+        camera: {
+          connected: status.camera.connected,
+          name: status.camera.name,
+          exposing: status.camera.exposing,
+          ...(status.camera.temperatureC === undefined
+            ? {}
+            : { temperatureC: status.camera.temperatureC }),
+        },
+        filters: status.filters,
+        ...(status.safe === undefined ? {} : { safe: status.safe }),
+        savedSequences: settings.sequences
+          .filter(
+            (sequence) =>
+              sequence.instanceId === undefined ||
+              resolvedInstance === undefined ||
+              sequence.instanceId === resolvedInstance.id,
+          )
+          .map((sequence) => sequence.name),
+        ...(loadedSequence === undefined ? {} : { loadedSequence }),
+        ...(status.sequence?.running === true ? { runningPath: status.sequence.runningPath } : {}),
+        recentImages: status.recentImages.map((image) => ({
+          takenAt: image.takenAt,
+          targetName: image.targetName,
+          filter: image.filter,
+          exposureSec: image.exposureSec,
+          ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
+          ...(image.stars === undefined ? {} : { stars: image.stars }),
+        })),
+      };
     }).pipe(
-      Effect.flatMap(({ driver, settings, lastLoaded, pierCamera }) =>
-        driver.status.pipe(Effect.map((status) => ({ status, settings, lastLoaded, pierCamera }))),
+      Effect.mapError((error) =>
+        error._tag === "ObservatoryDriverError" ? toFailure(error) : error,
       ),
-      Effect.map(({ status, settings, lastLoaded, pierCamera }) => {
-        const loadedSequence = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
-        return {
-          driver: status.driver,
-          devices: status.devices,
-          pierCamera: {
-            state: pierCamera.state,
-            ...(pierCamera.state === "offline" ? { detail: pierCamera.detail } : {}),
-          },
-          ...(status.site === undefined ? {} : { site: status.site }),
-          mount: status.mount,
-          camera: {
-            connected: status.camera.connected,
-            name: status.camera.name,
-            exposing: status.camera.exposing,
-            ...(status.camera.temperatureC === undefined
-              ? {}
-              : { temperatureC: status.camera.temperatureC }),
-          },
-          filters: status.filters,
-          ...(status.safe === undefined ? {} : { safe: status.safe }),
-          savedSequences: settings.sequences.map((sequence) => sequence.name),
-          ...(loadedSequence === undefined ? {} : { loadedSequence }),
-          ...(status.sequence?.running === true
-            ? { runningPath: status.sequence.runningPath }
-            : {}),
-          recentImages: status.recentImages.map((image) => ({
-            takenAt: image.takenAt,
-            targetName: image.targetName,
-            filter: image.filter,
-            exposureSec: image.exposureSec,
-            ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
-            ...(image.stars === undefined ? {} : { stars: image.stars }),
-          })),
-        };
-      }),
-      Effect.mapError(toFailure),
     ),
   ),
 
   t3_observatory_plan: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
-      const driver = yield* observatory.driver;
+      const targetInstance = yield* resolveMcpInstance(input.instance);
+      const driver = yield* observatory.driverFor(targetInstance);
       const status = yield* driver.status;
       if (status.site === undefined) {
         return yield* new OrchestratorMcpFailure({
@@ -187,34 +214,58 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     }),
   ),
 
-  t3_observatory_sequence_read: McpToolAccess.reads(() =>
-    withDriver((driver) => driver.readSequence).pipe(
-      Effect.map((sequence) => ({ sequence })),
-      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
-    ),
-  ),
-
-  t3_observatory_sequence_load: McpToolAccess.actsAsCaller(({ saved, sequence, save, takeover }) =>
+  t3_observatory_sequence_read: McpToolAccess.reads(({ instance }) =>
     Effect.gen(function* () {
-      if ((saved === undefined) === (sequence === undefined)) {
-        return yield* new OrchestratorMcpFailure({
-          code: "invalid_request",
-          message: "Give exactly one of `saved` or `sequence`.",
-        });
-      }
-      yield* claimRig(takeover);
+      const targetInstance = yield* resolveMcpInstance(instance);
       const observatory = yield* Observatory.Observatory;
-      const loaded = yield* observatory.loadSequence(sequence ?? { saved: saved ?? "" });
-      if (save !== false && sequence !== undefined) yield* observatory.saveSequence(sequence);
-      return { loaded: loaded.name };
+      const driver = yield* observatory.driverFor(targetInstance);
+      const sequence = yield* driver.readSequence;
+      return { sequence };
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
-  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action, takeover }) =>
+  t3_observatory_sequence_load: McpToolAccess.actsAsCaller(
+    ({ saved, sequence, save, takeover, instance }) =>
+      Effect.gen(function* () {
+        if ((saved === undefined) === (sequence === undefined)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "Give exactly one of `saved` or `sequence`.",
+          });
+        }
+        const targetInstance = yield* resolveMcpInstance(instance);
+        yield* claimRig(takeover, targetInstance);
+        const observatory = yield* Observatory.Observatory;
+        const loaded = yield* observatory.loadSequence(
+          sequence ?? { saved: saved ?? "" },
+          targetInstance,
+        );
+        if (save !== false && sequence !== undefined) {
+          const explicitInstance = instance?.trim();
+          const scopedInstanceId =
+            explicitInstance && explicitInstance !== ""
+              ? explicitInstance
+              : targetInstance !== undefined && targetInstance !== "default"
+                ? targetInstance
+                : undefined;
+          yield* observatory.saveSequence(
+            scopedInstanceId !== undefined && sequence.instanceId === undefined
+              ? { ...sequence, instanceId: scopedInstanceId }
+              : sequence,
+          );
+        }
+        return { loaded: loaded.name };
+      }).pipe(
+        Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
+      ),
+  ),
+
+  t3_observatory_sequence_run: McpToolAccess.actsAsCaller(({ action, takeover, instance }) =>
     Effect.gen(function* () {
-      yield* claimRig(takeover);
+      const targetInstance = yield* resolveMcpInstance(instance);
+      yield* claimRig(takeover, targetInstance);
       const observatory = yield* Observatory.Observatory;
-      const driver = yield* observatory.driver;
+      const driver = yield* observatory.driverFor(targetInstance);
       if (action === "start" && (yield* driver.status).safe === false) {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -226,24 +277,26 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
   ),
 
-  t3_observatory_mount: McpToolAccess.actsAsCaller(({ action, target, center, takeover }) =>
-    Effect.gen(function* () {
-      yield* claimRig(takeover);
-      const observatory = yield* Observatory.Observatory;
-      const driver = yield* observatory.driver;
-      if (action !== "slew") {
-        return yield* driver.mount({ action });
-      }
-      if (target === undefined) {
-        return yield* new OrchestratorMcpFailure({
-          code: "invalid_request",
-          message: "A slew needs `target`.",
-        });
-      }
-      return yield* driver.mount({ action, target, center: center ?? false });
-    }).pipe(
-      Effect.map((result) => ({ result })),
-      Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
-    ),
+  t3_observatory_mount: McpToolAccess.actsAsCaller(
+    ({ action, target, center, takeover, instance }) =>
+      Effect.gen(function* () {
+        const targetInstance = yield* resolveMcpInstance(instance);
+        yield* claimRig(takeover, targetInstance);
+        const observatory = yield* Observatory.Observatory;
+        const driver = yield* observatory.driverFor(targetInstance);
+        if (action !== "slew") {
+          return yield* driver.mount({ action });
+        }
+        if (target === undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "A slew needs `target`.",
+          });
+        }
+        return yield* driver.mount({ action, target, center: center ?? false });
+      }).pipe(
+        Effect.map((result) => ({ result })),
+        Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) }),
+      ),
   ),
 });

@@ -11,11 +11,13 @@ import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
 
 export function ObservatoryCameraServer({
   environmentId,
+  instanceId,
   canOperate,
   preview = false,
   cameraConfigured = false,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly canOperate: boolean;
   readonly preview?: boolean;
   readonly cameraConfigured?: boolean;
@@ -33,9 +35,12 @@ export function ObservatoryCameraServer({
     const read = () => {
       if (pending) return;
       pending = true;
-      void runEnvironmentSpeech(controlObservatoryCameraServer(prepared.value, "status"), {
-        signal: abort.signal,
-      })
+      void runEnvironmentSpeech(
+        controlObservatoryCameraServer(prepared.value, "status", { instance: instanceId }),
+        {
+          signal: abort.signal,
+        },
+      )
         .then((next) => {
           if (!abort.signal.aborted) {
             setStatus(next);
@@ -55,17 +60,19 @@ export function ObservatoryCameraServer({
       abort.abort();
       window.clearInterval(timer);
     };
-  }, [prepared]);
+  }, [instanceId, prepared]);
 
   const command = (action: "start" | "stop" | "download") => {
     if (prepared._tag === "None") return;
     setBusy(true);
     setError(false);
-    void runEnvironmentSpeech(controlObservatoryCameraServer(prepared.value, action))
+    void runEnvironmentSpeech(
+      controlObservatoryCameraServer(prepared.value, action, { instance: instanceId }),
+    )
       .then((next) => {
         setStatus(next);
         // Rig status only reports a pier camera while its server runs; show the camera button now.
-        refreshObservatoryStatus(environmentId);
+        refreshObservatoryStatus(environmentId, instanceId);
       })
       .catch(() => setError(true))
       .finally(() => setBusy(false));

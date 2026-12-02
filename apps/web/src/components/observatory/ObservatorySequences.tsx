@@ -36,6 +36,7 @@ const summary = (sequence: ObservatorySequence) =>
 /** Saved sequences on one rig. Agents create them; here a person creates, edits, loads, starts or removes them. */
 export function ObservatorySequences({
   environmentId,
+  instanceId,
   sequences,
   loadedSequenceName,
   canOperate,
@@ -48,6 +49,7 @@ export function ObservatorySequences({
   onAfterCommand,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly sequences: ReadonlyArray<ObservatorySequence>;
   readonly loadedSequenceName?: string | undefined;
   readonly canOperate: boolean;
@@ -70,6 +72,13 @@ export function ObservatorySequences({
   >({ mode: "closed" });
   const [nextEditorKey, setNextEditorKey] = useState(1);
 
+  const visibleSequences = sequences.filter(
+    (sequence) =>
+      sequence.instanceId === undefined ||
+      instanceId === undefined ||
+      sequence.instanceId === instanceId,
+  );
+
   const otherControllerId =
     controllerThreadId !== undefined && controllerThreadId !== activeThreadId
       ? controllerThreadId
@@ -83,7 +92,9 @@ export function ObservatorySequences({
     if (prepared._tag === "None") return;
     setPendingConfirm(null);
     setOutcome({ type: "busy" });
-    void runEnvironmentSpeech(sendObservatorySequenceCommand(prepared.value, command))
+    void runEnvironmentSpeech(
+      sendObservatorySequenceCommand(prepared.value, command, { instance: instanceId }),
+    )
       .then((result) => {
         setOutcome(
           result.ok ? { type: "done", message: done } : { type: "failed", message: result.detail },
@@ -115,7 +126,7 @@ export function ObservatorySequences({
   };
 
   const busy = outcome.type === "busy" || !canOperate;
-  const matchedLoadedName = findLoadedSavedSequenceName(sequences, loadedSequenceName);
+  const matchedLoadedName = findLoadedSavedSequenceName(visibleSequences, loadedSequenceName);
   const externalLoadedName =
     loadedSequenceName !== undefined && loadedSequenceName !== "" && matchedLoadedName === undefined
       ? loadedSequenceName
@@ -194,7 +205,7 @@ export function ObservatorySequences({
           </span>
         </div>
       )}
-      {sequences.length === 0 ? (
+      {visibleSequences.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           <T>
             No saved sequences yet. Add one here or ask an agent to plan a target, and it appears
@@ -203,7 +214,7 @@ export function ObservatorySequences({
         </p>
       ) : (
         <ul className="grid gap-1.5">
-          {sequences.map((sequence) => {
+          {visibleSequences.map((sequence) => {
             const isLoaded = sequence.name === matchedLoadedName;
             return (
               <li
@@ -297,7 +308,11 @@ export function ObservatorySequences({
             if (!open) setEditor({ mode: "closed" });
           }}
           onSave={(sequence, previousName) => {
-            onSave(sequence, previousName);
+            const scoped =
+              sequence.instanceId === undefined && instanceId !== undefined
+                ? { ...sequence, instanceId }
+                : sequence;
+            onSave(scoped, previousName);
             setEditor({ mode: "closed" });
           }}
         />

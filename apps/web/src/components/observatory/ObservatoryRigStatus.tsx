@@ -45,11 +45,13 @@ function DeviceLabel({ kind }: { readonly kind: ObservatoryDeviceKind }) {
 
 export function ObservatoryRigStatusView({
   environmentId,
+  instanceId,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
 }) {
   const gt = useGT();
-  const load = useObservatoryStatus(environmentId, true);
+  const load = useObservatoryStatus(environmentId, true, instanceId);
 
   const header = (
     <div className="mb-3 flex items-center justify-between gap-2">
@@ -60,7 +62,7 @@ export function ObservatoryRigStatusView({
         size="icon-sm"
         variant="ghost-muted"
         aria-label={gt("Refresh")}
-        onClick={() => refreshObservatoryStatus(environmentId)}
+        onClick={() => refreshObservatoryStatus(environmentId, instanceId)}
       >
         <RefreshCwIcon />
       </Button>

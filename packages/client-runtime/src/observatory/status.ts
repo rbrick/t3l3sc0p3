@@ -13,8 +13,20 @@ import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environment
 // Status fans out to NINA and the pier camera, each with its own shorter timeout.
 const STATUS_TIMEOUT_MS = 20_000;
 
+export interface ObservatoryInstanceOptions {
+  readonly instance?: string | undefined;
+}
+
+const instanceQuery = (options?: ObservatoryInstanceOptions) =>
+  options?.instance !== undefined && options.instance !== "" ? { instance: options.instance } : {};
+
 export const controlObservatoryCameraServer = Effect.fn("clientRuntime.observatory.cameraServer")(
-  function* (prepared: PreparedConnection, action: ObservatoryCameraServerAction) {
+  function* (
+    prepared: PreparedConnection,
+    action: ObservatoryCameraServerAction,
+    options?: ObservatoryInstanceOptions,
+  ) {
+    const query = instanceQuery(options);
     return yield* executeAuthenticatedEnvironmentHttpRequest({
       ...(yield* request(prepared)),
       timeoutMs:
@@ -22,8 +34,9 @@ export const controlObservatoryCameraServer = Effect.fn("clientRuntime.observato
           ? 120_000
           : STATUS_TIMEOUT_MS,
       method: "POST",
-      url: (urls) => urls.cameraServer(),
-      request: ({ client, headers }) => client.cameraServer({ headers, payload: { action } }),
+      url: (urls) => urls.cameraServer({ query }),
+      request: ({ client, headers }) =>
+        client.cameraServer({ headers, query, payload: { action } }),
     });
   },
 );
@@ -46,12 +59,14 @@ const request = (prepared: PreparedConnection) =>
 /** Reads this host's rig; reading it starts the control software when auto-start is on. */
 export const getObservatoryStatus = Effect.fn("clientRuntime.observatory.getStatus")(function* (
   prepared: PreparedConnection,
+  options?: ObservatoryInstanceOptions,
 ) {
+  const query = instanceQuery(options);
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
-    url: (urls) => urls.status(),
-    request: ({ client, headers }) => client.status({ headers }),
+    url: (urls) => urls.status({ query }),
+    request: ({ client, headers }) => client.status({ headers, query }),
   });
 });
 
@@ -70,24 +85,34 @@ export const detectObservatoryProvider = Effect.fn("clientRuntime.observatory.de
 
 /** Loads a saved sequence, or starts or stops the loaded one; refusals come back as `detail`. */
 export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observatory.sequence")(
-  function* (prepared: PreparedConnection, command: ObservatorySequenceCommand) {
+  function* (
+    prepared: PreparedConnection,
+    command: ObservatorySequenceCommand,
+    options?: ObservatoryInstanceOptions,
+  ) {
+    const query = instanceQuery(options);
     return yield* executeAuthenticatedEnvironmentHttpRequest({
       ...(yield* request(prepared)),
       method: "POST",
-      url: (urls) => urls.sequence(),
-      request: ({ client, headers }) => client.sequence({ headers, payload: command }),
+      url: (urls) => urls.sequence({ query }),
+      request: ({ client, headers }) => client.sequence({ headers, query, payload: command }),
     });
   },
 );
 
 /** Runs a direct manual equipment command (mount home, snapshot, filter change, flat cover). */
 export const sendObservatoryEquipmentCommand = Effect.fn("clientRuntime.observatory.equipment")(
-  function* (prepared: PreparedConnection, command: ObservatoryEquipmentCommand) {
+  function* (
+    prepared: PreparedConnection,
+    command: ObservatoryEquipmentCommand,
+    options?: ObservatoryInstanceOptions,
+  ) {
+    const query = instanceQuery(options);
     return yield* executeAuthenticatedEnvironmentHttpRequest({
       ...(yield* request(prepared)),
       method: "POST",
-      url: (urls) => urls.equipment(),
-      request: ({ client, headers }) => client.equipment({ headers, payload: command }),
+      url: (urls) => urls.equipment({ query }),
+      request: ({ client, headers }) => client.equipment({ headers, query, payload: command }),
     });
   },
 );
@@ -96,12 +121,14 @@ export const sendObservatoryEquipmentCommand = Effect.fn("clientRuntime.observat
 export const resolveObservatoryTarget = Effect.fn("clientRuntime.observatory.target")(function* (
   prepared: PreparedConnection,
   name: string,
+  options?: ObservatoryInstanceOptions,
 ) {
+  const query = { name, ...instanceQuery(options) };
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
-    url: (urls) => urls.target({ query: { name } }),
-    request: ({ client, headers }) => client.target({ headers, query: { name } }),
+    url: (urls) => urls.target({ query }),
+    request: ({ client, headers }) => client.target({ headers, query }),
   });
 });
 
@@ -109,9 +136,13 @@ export const resolveObservatoryTarget = Effect.fn("clientRuntime.observatory.tar
 export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(function* (
   prepared: PreparedConnection,
   index: number,
-  options?: { readonly retry?: boolean },
+  options?: ObservatoryInstanceOptions & { readonly retry?: boolean },
 ) {
-  const query = options?.retry ? { index, retry: "1" as const } : { index };
+  const query = {
+    index,
+    ...(options?.retry ? { retry: "1" as const } : {}),
+    ...instanceQuery(options),
+  };
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
@@ -123,23 +154,27 @@ export const getObservatoryImage = Effect.fn("clientRuntime.observatory.image")(
 /** The control software's saved profiles on the host, to start it with one. */
 export const getObservatoryProfiles = Effect.fn("clientRuntime.observatory.profiles")(function* (
   prepared: PreparedConnection,
+  options?: ObservatoryInstanceOptions,
 ) {
+  const query = instanceQuery(options);
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
-    url: (urls) => urls.profiles(),
-    request: ({ client, headers }) => client.profiles({ headers }),
+    url: (urls) => urls.profiles({ query }),
+    request: ({ client, headers }) => client.profiles({ headers, query }),
   });
 });
 
 /** Recent guide corrections on the host's guider, if one is guiding. */
 export const getObservatoryGuiding = Effect.fn("clientRuntime.observatory.guiding")(function* (
   prepared: PreparedConnection,
+  options?: ObservatoryInstanceOptions,
 ) {
+  const query = instanceQuery(options);
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     ...(yield* request(prepared)),
     method: "GET",
-    url: (urls) => urls.guiding(),
-    request: ({ client, headers }) => client.guiding({ headers }),
+    url: (urls) => urls.guiding({ query }),
+    request: ({ client, headers }) => client.guiding({ headers, query }),
   });
 });

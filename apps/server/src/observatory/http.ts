@@ -27,7 +27,7 @@ const pierCameraState = (status: PierCamera.PierCameraStatus): ObservatoryStatus
 });
 
 /** Never fails on a down rig: the status itself says what is offline and why. */
-const readStatus = Effect.gen(function* () {
+const readStatus = Effect.fn("observatory.readStatus")(function* (instanceId?: string) {
   const observatory = yield* Observatory.Observatory;
   const pierCamera = yield* PierCamera.PierCamera;
   const camera = yield* pierCamera.status.pipe(
@@ -38,72 +38,95 @@ const readStatus = Effect.gen(function* () {
   if (settings._tag === "None" || settings.value.provider === "none") {
     return { control: { state: "notConfigured" }, devices: [], pierCamera: camera } as const;
   }
+  const instances = yield* observatory.listInstances.pipe(Effect.orElseSucceed(() => []));
+  const resolvedInstance = yield* observatory.resolveInstance(instanceId).pipe(Effect.option);
+  const instanceMeta = {
+    ...(resolvedInstance._tag === "Some"
+      ? { instanceId: resolvedInstance.value.id, instanceName: resolvedInstance.value.name }
+      : {}),
+    ...(instances.length > 0 ? { instances } : {}),
+  };
   // Reading status never launches the software: a dashboard refreshing would reopen a closed NINA.
-  const lastLoaded = yield* Ref.get(observatory.loadedSequence);
-  return yield* observatory.connected.pipe(
-    Effect.flatMap((driver) => driver.status),
-    Effect.flatMap((status) =>
-      observatory.images.annotate(status.recentImages).pipe(
-        Effect.map(({ recentImages, imageQueue }): ObservatoryStatus => {
-          const loadedName = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
-          return {
-            control: { state: "online", driver: status.driver },
-            devices: status.devices,
-            mount: {
-              altitudeDeg: status.mount.altitudeDeg,
-              azimuthDeg: status.mount.azimuthDeg,
-              parked: status.mount.parked,
-              tracking: status.mount.tracking,
-              slewing: status.mount.slewing,
-            },
-            camera: {
-              exposing: status.camera.exposing,
-              ...(status.camera.temperatureC === undefined
-                ? {}
-                : { temperatureC: status.camera.temperatureC }),
-              ...(status.camera.targetTemperatureC === undefined
-                ? {}
-                : { targetTemperatureC: status.camera.targetTemperatureC }),
-              ...(status.camera.coolerOn === undefined ? {} : { coolerOn: status.camera.coolerOn }),
-              ...(status.camera.canSetTemperature === undefined
-                ? {}
-                : { canSetTemperature: status.camera.canSetTemperature }),
-            },
-            ...(status.filters.length === 0 ? {} : { filters: status.filters }),
-            ...(status.currentFilter === undefined ? {} : { currentFilter: status.currentFilter }),
-            ...(status.flatPanel === undefined ? {} : { flatPanel: status.flatPanel }),
-            ...(status.focuser === undefined ? {} : { focuser: status.focuser }),
-            ...(status.safe === undefined ? {} : { safe: status.safe }),
-            ...(status.sequence === undefined
-              ? {}
-              : {
-                  sequence: {
-                    running: status.sequence.running,
-                    runningPath: status.sequence.runningPath,
-                    ...(loadedName === undefined ? {} : { loadedName }),
-                  },
-                }),
-            ...(status.optics === undefined ? {} : { optics: status.optics }),
-            recentImages: recentImages.map((image) => ({
-              index: image.index,
-              imageType: image.imageType,
-              takenAt: image.takenAt,
-              targetName: image.targetName,
-              filter: image.filter,
-              exposureSec: image.exposureSec,
-              previewState: image.previewState,
-              ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
-              ...(image.stars === undefined ? {} : { stars: image.stars }),
-            })),
-            ...(status.recentImages.length === 0 ? {} : { imageQueue }),
-            pierCamera: camera,
-          };
-        }),
+  const lastLoaded = yield* observatory.loadedSequenceFor(instanceId).pipe(
+    Effect.flatMap(Ref.get),
+    Effect.orElseSucceed(() => undefined),
+  );
+  return yield* Effect.all({
+    driver: observatory.connectedFor(instanceId),
+    queue: observatory.imagesFor(instanceId),
+  }).pipe(
+    Effect.flatMap(({ driver, queue }) =>
+      driver.status.pipe(
+        Effect.flatMap((status) =>
+          queue.annotate(status.recentImages).pipe(
+            Effect.map(({ recentImages, imageQueue }): ObservatoryStatus => {
+              const loadedName = Observatory.resolveLoadedSequenceName(status.sequence, lastLoaded);
+              return {
+                ...instanceMeta,
+                control: { state: "online", driver: status.driver },
+                devices: status.devices,
+                mount: {
+                  altitudeDeg: status.mount.altitudeDeg,
+                  azimuthDeg: status.mount.azimuthDeg,
+                  parked: status.mount.parked,
+                  tracking: status.mount.tracking,
+                  slewing: status.mount.slewing,
+                },
+                camera: {
+                  exposing: status.camera.exposing,
+                  ...(status.camera.temperatureC === undefined
+                    ? {}
+                    : { temperatureC: status.camera.temperatureC }),
+                  ...(status.camera.targetTemperatureC === undefined
+                    ? {}
+                    : { targetTemperatureC: status.camera.targetTemperatureC }),
+                  ...(status.camera.coolerOn === undefined
+                    ? {}
+                    : { coolerOn: status.camera.coolerOn }),
+                  ...(status.camera.canSetTemperature === undefined
+                    ? {}
+                    : { canSetTemperature: status.camera.canSetTemperature }),
+                },
+                ...(status.filters.length === 0 ? {} : { filters: status.filters }),
+                ...(status.currentFilter === undefined
+                  ? {}
+                  : { currentFilter: status.currentFilter }),
+                ...(status.flatPanel === undefined ? {} : { flatPanel: status.flatPanel }),
+                ...(status.focuser === undefined ? {} : { focuser: status.focuser }),
+                ...(status.safe === undefined ? {} : { safe: status.safe }),
+                ...(status.sequence === undefined
+                  ? {}
+                  : {
+                      sequence: {
+                        running: status.sequence.running,
+                        runningPath: status.sequence.runningPath,
+                        ...(loadedName === undefined ? {} : { loadedName }),
+                      },
+                    }),
+                ...(status.optics === undefined ? {} : { optics: status.optics }),
+                recentImages: recentImages.map((image) => ({
+                  index: image.index,
+                  imageType: image.imageType,
+                  takenAt: image.takenAt,
+                  targetName: image.targetName,
+                  filter: image.filter,
+                  exposureSec: image.exposureSec,
+                  previewState: image.previewState,
+                  ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
+                  ...(image.stars === undefined ? {} : { stars: image.stars }),
+                })),
+                ...(status.recentImages.length === 0 ? {} : { imageQueue }),
+                pierCamera: camera,
+              };
+            }),
+          ),
+        ),
       ),
     ),
     Effect.catchTags({
       ObservatoryDriverError: (error) =>
         Effect.succeed<ObservatoryStatus>({
+          ...instanceMeta,
           control: {
             state: "offline",
             // Status never launches; the usual cause of "unreachable" is simply that it is closed.
@@ -117,7 +140,7 @@ const readStatus = Effect.gen(function* () {
         }),
     }),
   );
-}).pipe(Effect.withSpan("observatory.readStatus"));
+});
 
 export const layer = HttpApiBuilder.group(
   EnvironmentHttpApi,
@@ -149,7 +172,7 @@ export const layer = HttpApiBuilder.group(
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           // Like status, never launches NINA; a closed NINA or missing guider just has no graph.
-          const guiding = yield* observatory.connected.pipe(
+          const guiding = yield* observatory.connectedFor(args.query.instance).pipe(
             Effect.flatMap((driver) => driver.guiding),
             Effect.orElseSucceed(() => undefined),
           );
@@ -163,8 +186,12 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.status")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
-          const controllerThreadId = yield* Ref.get(observatory.controller);
-          const status = yield* readStatus.pipe(
+          const instance = args.query.instance;
+          const controllerThreadId = yield* observatory.controllerFor(instance).pipe(
+            Effect.flatMap(Ref.get),
+            Effect.orElseSucceed(() => undefined),
+          );
+          const status = yield* readStatus(instance).pipe(
             Effect.provideService(Observatory.Observatory, observatory),
             Effect.provideService(PierCamera.PierCamera, pierCamera),
           );
@@ -213,7 +240,12 @@ export const layer = HttpApiBuilder.group(
           if (settings._tag === "None" || settings.value.provider === "none") {
             return yield* failEnvironmentInvalidRequest("invalid_command");
           }
-          return yield* observatory.images.request(args.query.index, {
+          const queue = yield* observatory.imagesFor(args.query.instance).pipe(
+            Effect.catchTags({
+              ObservatoryDriverError: () => failEnvironmentInvalidRequest("invalid_command"),
+            }),
+          );
+          return yield* queue.request(args.query.index, {
             retry: args.query.retry === "1",
           });
         }),
@@ -223,17 +255,24 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.sequence")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          const instance = args.query.instance;
           const command = args.payload;
           if (command.action === "release") {
-            yield* Ref.set(observatory.controller, undefined);
-            return { ok: true } as const;
+            return yield* observatory.controllerFor(instance).pipe(
+              Effect.flatMap((controller) => Ref.set(controller, undefined)),
+              Effect.as({ ok: true } as const),
+              Effect.catchTags({
+                ObservatoryDriverError: (error) =>
+                  Effect.succeed({ ok: false, detail: error.detail } as const),
+              }),
+            );
           }
           return yield* (
             command.action === "launch"
-              ? observatory.start(command.profileId)
+              ? observatory.start(command.profileId, instance)
               : command.action === "load"
-                ? observatory.loadSequence({ saved: command.name })
-                : observatory.driver.pipe(
+                ? observatory.loadSequence({ saved: command.name }, instance)
+                : observatory.driverFor(instance).pipe(
                     Effect.tap((driver) =>
                       command.action === "start"
                         ? driver.status.pipe(
@@ -267,7 +306,7 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.equipment")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
-          return yield* observatory.connected.pipe(
+          return yield* observatory.connectedFor(args.query.instance).pipe(
             Effect.flatMap((driver) => driver.equipment(args.payload)),
             Effect.map((message) => {
               const trimmed = message.trim();

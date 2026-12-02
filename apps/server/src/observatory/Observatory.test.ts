@@ -65,7 +65,7 @@ const fakeHost = (initial: { readonly running: boolean; readonly apiUp: boolean 
 
 const ninaSettings = (nina: Partial<ObservatorySettings["nina"]>): ObservatorySettings => ({
   provider: "nina",
-  nina: { executablePath: "", port: 1888, autoStart: true, ...nina },
+  nina: { executablePath: "", port: 1888, autoStart: true, instances: [], ...nina },
   pierCameraRtspUrl: "",
   cameraServer: {
     executablePath: "astrocam-rtsp",
@@ -262,6 +262,121 @@ describe("Observatory", () => {
         (observatory) => observatory.start("8c1f"),
       );
       expect(host.state.launched).toEqual([`${executable} --profileid 8c1f`]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("routes multiple named NINA instances independently and allows parallel launch", () =>
+    Effect.gen(function* () {
+      const { executable } = yield* fakeExecutable;
+      const upPorts = new Set<number>([1888]);
+      const loadedByPort = new Map<number, string[]>();
+      const launched: string[] = [];
+
+      const http = HttpClient.make((request, url) =>
+        Effect.sync(() => {
+          const port = Number(url.port || "80");
+          if (!upPorts.has(port)) {
+            return HttpClientResponse.fromWeb(request, new Response("down", { status: 503 }));
+          }
+          const path = url.pathname.replace("/v2/api", "");
+          if (path === "/sequence/load" && request.body._tag === "Uint8Array") {
+            const list = loadedByPort.get(port) ?? [];
+            list.push(JSON.parse(new TextDecoder().decode(request.body.body)).Name);
+            loadedByPort.set(port, list);
+          }
+          const response =
+            path === "/equipment/filterwheel/info"
+              ? { Connected: true, AvailableFilters: [{ Name: port === 1888 ? "L" : "Ha" }] }
+              : path === "/image-history" || path === "/sequence/json"
+                ? []
+                : path.startsWith("/equipment/")
+                  ? { Connected: false }
+                  : "2.2.15.0";
+          return HttpClientResponse.fromWeb(
+            request,
+            new Response(JSON.stringify({ Response: response, Success: true })),
+          );
+        }),
+      );
+      const processes = ProcessRunner.ProcessRunner.of({
+        run: () =>
+          Effect.sync(() => ({
+            stdout: '"NINA.exe","4242","Console","1","812,000 K"\r\n',
+            stderr: "",
+            code: ChildProcessSpawner.ExitCode(0),
+            timedOut: false,
+            stdoutTruncated: false,
+            stderrTruncated: false,
+            stdoutInvalidUtf8: false,
+            stderrInvalidUtf8: false,
+          })),
+      });
+      const spawn = (command: string, args: ReadonlyArray<string>) =>
+        Effect.sync(() => {
+          launched.push([command, ...args].join(" "));
+          upPorts.add(1889);
+        });
+
+      const settings = ninaSettings({
+        executablePath: executable,
+        instances: [
+          { id: "wide", name: "RedCat 51", port: 1888, profileId: "prof-wide", autoStart: true },
+          { id: "deep", name: "Esprit 100", port: 1889, profileId: "prof-deep", autoStart: true },
+        ],
+      });
+
+      yield* Observatory.Observatory.pipe(
+        Effect.flatMap((observatory) =>
+          Effect.gen(function* () {
+            const list = yield* observatory.listInstances;
+            expect(list).toEqual([
+              { id: "wide", name: "RedCat 51", port: 1888, kind: "nina" },
+              { id: "deep", name: "Esprit 100", port: 1889, kind: "nina" },
+            ]);
+
+            // Instance 2 is down on port 1889 while NINA.exe is already running for port 1888:
+            // must launch parallel NINA with prof-deep instead of blocking on tasklist.exe.
+            const deepDriver = yield* observatory.driverFor("deep");
+            expect((yield* deepDriver.status).filters).toEqual(["Ha"]);
+            expect(launched).toEqual([`${executable} --profileid prof-deep`]);
+
+            yield* observatory.loadSequence(
+              {
+                name: "M42",
+                target: { name: "M42", raDeg: 83.82, decDeg: -5.39 },
+                exposures: [{ filter: "L", exposureSec: 60, count: 10 }],
+                autofocus: true,
+                center: true,
+                park: true,
+              },
+              "wide",
+            );
+            expect(loadedByPort.get(1888)).toEqual(["M42"]);
+            expect(loadedByPort.get(1889)).toBeUndefined();
+            expect(yield* Ref.get(yield* observatory.loadedSequenceFor("wide"))).toEqual({
+              name: "M42",
+              targetName: "M42",
+            });
+            expect(yield* Ref.get(yield* observatory.loadedSequenceFor("deep"))).toBeUndefined();
+
+            const missing = yield* Effect.flip(observatory.driverFor("nope"));
+            expect(missing.reason).toBe("refused");
+            expect(missing.detail).toContain("wide");
+          }),
+        ),
+        Effect.provide(
+          Layer.effect(Observatory.Observatory, Observatory.make).pipe(
+            Layer.provide(
+              ServerSettings.ServerSettingsService.layerTest({ observatory: settings }),
+            ),
+            Layer.provide(Layer.succeed(HttpClient.HttpClient, http)),
+            Layer.provide(Layer.succeed(ProcessRunner.ProcessRunner, processes)),
+            Layer.provide(Layer.succeed(WindowsVerbatimSpawn, spawn)),
+            Layer.provide(Layer.succeed(HostProcess.Environment, {})),
+            Layer.provide(NodeServices.layer),
+          ),
+        ),
+      );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

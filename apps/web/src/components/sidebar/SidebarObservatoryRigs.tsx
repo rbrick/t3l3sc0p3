@@ -8,21 +8,28 @@ import { memo } from "react";
 
 import { useRightPanelStore } from "../../rightPanelStore";
 import { useServerConfigs } from "../../state/entities";
-import { rigShortStatus, rigStatusTone, useObservatoryStatus } from "../../state/observatoryStatus";
+import {
+  resolveEnvironmentRigs,
+  rigShortStatus,
+  rigStatusTone,
+  useObservatoryStatus,
+} from "../../state/observatoryStatus";
 import { environmentPresentations } from "../../state/presentation";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
 
 function SidebarObservatoryRigRow({
   environmentId,
+  instanceId,
   label,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly label: string;
 }) {
   const messages = useMessages();
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
-  const load = useObservatoryStatus(environmentId, true);
+  const load = useObservatoryStatus(environmentId, true, instanceId);
   const status = load.type === "loaded" ? load.status : null;
   const tone = rigStatusTone(status);
   const shortStatus = rigShortStatus(status, messages);
@@ -74,8 +81,12 @@ export const SidebarObservatoryRigs = memo(function SidebarObservatoryRigs() {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const rigs = [...configs].flatMap(([environmentId, config]) => {
     const connected = presentations.get(environmentId)?.connection.phase === "connected";
-    if (!connected || config.settings.observatory.provider === "none") return [];
-    return [{ environmentId, label: config.environment.label }];
+    if (!connected) return [];
+    return resolveEnvironmentRigs(
+      environmentId,
+      config.environment.label,
+      config.settings.observatory,
+    );
   });
 
   if (rigs.length === 0) return null;
@@ -84,8 +95,9 @@ export const SidebarObservatoryRigs = memo(function SidebarObservatoryRigs() {
     <SidebarMenu>
       {rigs.map((rig) => (
         <SidebarObservatoryRigRow
-          key={rig.environmentId}
+          key={rig.key}
           environmentId={rig.environmentId}
+          instanceId={rig.instanceId}
           label={rig.label}
         />
       ))}

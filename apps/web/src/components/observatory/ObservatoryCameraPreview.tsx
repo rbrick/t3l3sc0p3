@@ -26,8 +26,10 @@ const MediaSourceType: typeof MediaSource | undefined =
 
 export function ObservatoryCameraPreview({
   environmentId,
+  instanceId,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
 }) {
   const prepared = usePreparedConnection(environmentId);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -102,9 +104,12 @@ export function ObservatoryCameraPreview({
     video.addEventListener("canplay", () => void video.play().catch(() => undefined), {
       signal: abort.signal,
     });
-    void runEnvironmentSpeech(resolveObservatoryCameraStreamUrl(prepared.value), {
-      signal: abort.signal,
-    })
+    void runEnvironmentSpeech(
+      resolveObservatoryCameraStreamUrl(prepared.value, { instance: instanceId }),
+      {
+        signal: abort.signal,
+      },
+    )
       .then((url) => {
         if (abort.signal.aborted) return;
         openObservatoryCameraSocket({
@@ -140,7 +145,7 @@ export function ObservatoryCameraPreview({
       video.load();
       URL.revokeObjectURL(objectUrl);
     };
-  }, [prepared]);
+  }, [instanceId, prepared]);
 
   return (
     <div className="relative aspect-video overflow-hidden rounded-lg border border-border/60 bg-black">

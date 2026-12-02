@@ -25,13 +25,15 @@ export const framingPrompt = (framing: Framing, field: string | undefined) =>
  */
 export function ObservatoryFramingSection({
   environmentId,
+  instanceId,
   activeThreadId,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly instanceId?: string | undefined;
   readonly activeThreadId?: ThreadId | undefined;
 }) {
   const [framing, setFraming] = useState<Framing | null>(null);
-  const load = useObservatoryStatus(environmentId, true);
+  const load = useObservatoryStatus(environmentId, true, instanceId);
   const optics = load.type === "loaded" ? load.status.optics : undefined;
 
   const sendToChat = () => {
@@ -53,7 +55,12 @@ export function ObservatoryFramingSection({
         <T>Frame a target</T>
       </summary>
       <div className="mt-2 grid gap-2">
-        <ObservatoryFraming environmentId={environmentId} value={framing} onChange={setFraming} />
+        <ObservatoryFraming
+          environmentId={environmentId}
+          instanceId={instanceId}
+          value={framing}
+          onChange={setFraming}
+        />
         {activeThreadId !== undefined && framing !== null ? (
           <Button size="sm" variant="outline" className="justify-self-start" onClick={sendToChat}>
             <MessageSquarePlusIcon className="size-3.5" />

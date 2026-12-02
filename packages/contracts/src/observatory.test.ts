@@ -80,4 +80,21 @@ describe("observatory status sequence contract", () => {
     });
     expect(withoutLoaded.sequence).toEqual({ running: false, runningPath: [] });
   });
+
+  it("decodes optional multi-instance metadata", () => {
+    const withInstances = decodeStatus({
+      instanceId: "widefield",
+      instanceName: "Widefield",
+      instances: [
+        { id: "widefield", name: "Widefield", port: 1888, kind: "nina" },
+        { id: "narrowband", name: "Narrowband", port: 1889, kind: "nina" },
+      ],
+      control: { state: "online", driver: "NINA" },
+      devices: [],
+      pierCamera: { state: "notConfigured" },
+    });
+    expect(withInstances.instanceId).toBe("widefield");
+    expect(withInstances.instanceName).toBe("Widefield");
+    expect(withInstances.instances).toHaveLength(2);
+  });
 });

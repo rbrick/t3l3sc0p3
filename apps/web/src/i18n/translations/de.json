@@ -13750,5 +13750,18 @@
       "v": "v"
     },
     " geladen · Inaktiv"
-  ]
+  ],
+  "8fa8e3dab6592511": "Mehrere NINA-Instanzen",
+  "f5bc1d577e42be9a": "Mehrere Teleskopprofile gleichzeitig auf separaten Advanced-API-Ports ausführen.",
+  "30dda91af012f732": "Instanzname",
+  "f8c1d7893aa70849": "Rig-Name",
+  "b088e297c3a4ec19": "Advanced-API-Port für {name}",
+  "f9ade2889638f1af": "Letztes Profil",
+  "54ec947a74b38f5d": "Autostart für {name}",
+  "f034e8b77934b96a": "NINA-Instanz hinzufügen",
+  "4b03bf6996ced08d": "NINA-Instanzen",
+  "515d4e3b2e06def2": "Gib jedem Rig einen eigenen Namen, ein NINA-Profil und einen Advanced-API-Port, damit T3 sie parallel betreiben kann.",
+  "f7f668a8bb8784d9": "Instanz hinzufügen",
+  "c292aadc7d3e45cb": "Letztes Profil (Standard)",
+  "3525c920f5be713b": "Autostart"
 }
