@@ -151,6 +151,13 @@ describe("toNinaSequenceJson", () => {
       "DisconnectAllEquipment",
     ]);
     expect(steps(nightEnd!)[1]).toMatchObject({ TrackingMode: 5 });
+    const imaging = children(children(nightTargets!)[2]!)[3]!;
+    const conditions = (imaging["Conditions"] as Node)["$values"] as ReadonlyArray<Node>;
+    expect(conditions.map(shortType)).toEqual(["TimeCondition", "AltitudeCondition"]);
+    expect(conditions[0]).toMatchObject({
+      SelectedProvider: { $type: expect.stringContaining(".DawnProvider,") },
+    });
+    expect(conditions[1]).toMatchObject({ Data: { Offset: 25, Comparator: 1 } });
     expect(steps(nightEnd!)[5]).toMatchObject({
       MinutesOffset: 10,
       SelectedProvider: { $type: expect.stringContaining("NauticalDawnProvider") },

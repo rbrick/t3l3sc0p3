@@ -139,6 +139,46 @@ export const toNinaSequenceJson = (
       },
     });
 
+  const condition = (type: string, parent: string, fields: Json) => ({
+    $id: id(),
+    $type: `${SEQUENCER}.Conditions.${type}, ${SEQUENCER}`,
+    ...fields,
+    Parent: ref(parent),
+  });
+
+  /** Ends imaging at the night's edge: astronomical dawn, or the target sinking too low. */
+  const windowConditions = (parent: string) => [
+    ...(sequence.waitForDusk === true
+      ? [
+          condition("TimeCondition", parent, {
+            Hours: 0,
+            Minutes: 0,
+            MinutesOffset: 0,
+            Seconds: 0,
+            SelectedProvider: {
+              $id: id(),
+              $type: `${SEQUENCER}.Utility.DateTimeProvider.DawnProvider, ${SEQUENCER}`,
+            },
+          }),
+        ]
+      : []),
+    ...(sequence.minAltitudeDeg === undefined
+      ? []
+      : [
+          // Loops until the target is below the minimum: NINA's comparator 1 is "less than".
+          condition("AltitudeCondition", parent, {
+            HasDsoParent: true,
+            Data: {
+              $id: id(),
+              $type: `${SEQUENCER}.SequenceItem.Utility.WaitLoopData, ${SEQUENCER}`,
+              Coordinates: coordinates(),
+              Offset: sequence.minAltitudeDeg,
+              Comparator: 1,
+            },
+          }),
+        ]),
+  ];
+
   const exposure = (row: ImagingSequence["exposures"][number], parent: string) =>
     container("SequenceItem.Imaging.SmartExposure", null, parent, (self) => ({
       items: [
@@ -298,6 +338,7 @@ export const toNinaSequenceJson = (
                 "Target Imaging Instructions",
                 dso,
                 (imaging) => ({
+                  conditions: windowConditions(imaging),
                   triggers: [
                     trigger("MeridianFlip.MeridianFlipTrigger", imaging, null),
                     ...(sequence.autofocus
