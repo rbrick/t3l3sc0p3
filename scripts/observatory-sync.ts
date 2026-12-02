@@ -19,8 +19,15 @@ if (process.argv[2] === "--remeasure-budget") {
       { cwd: "apps/server", encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {
-    output = String((error as { stdout?: string }).stdout ?? "");
+    const failed = error as { stdout?: string; stderr?: string };
+    output = [failed.stdout ?? "", failed.stderr ?? ""].join("\n");
   }
+  // Strip terminal colors (ESC [ ... m) so the diff lines match.
+  const escape = String.fromCharCode(27);
+  output = output
+    .split(escape)
+    .map((part) => part.replace(/^\[[0-9;]*m/, ""))
+    .join("");
   // On a mismatch the test diffs the committed budget (-) against the measured one (+).
   const budget = JSON.parse(NodeFS.readFileSync(BUDGET, "utf8")) as Record<string, number>;
   for (const [, key, value] of output.matchAll(/^\+\s+"(\w+)": (\d+),?$/gm)) {
@@ -34,9 +41,7 @@ const upstreamRef = process.argv[2] ?? "upstream/main";
 const TRANSLATIONS = /^apps\/(web|mobile|desktop)\/src\/i18n\/translations\/[^/]+\.json$/;
 
 try {
-  git("merge", "--no-edit", "--no-ff", upstreamRef);
-  console.log(`Merged ${upstreamRef} with no conflicts.`);
-  process.exit(0);
+  git("merge", "--no-commit", "--no-ff", upstreamRef);
 } catch {
   // Conflicts; settle the recurring ones below.
 }
@@ -64,5 +69,8 @@ if (remaining.length > 0) {
   console.error(`Conflicts need a person:\n${remaining.map((file) => `  ${file}`).join("\n")}`);
   process.exit(2);
 }
+// Even a clean text merge of two lockfiles can leave one pnpm rejects, so start from upstream's
+// and let the caller's install add this fork's packages back.
+git("checkout", upstreamRef, "--", "pnpm-lock.yaml");
 git("commit", "--no-edit");
 console.log(`Merged ${upstreamRef}; settled ${conflicted.length} recurring conflicts.`);
