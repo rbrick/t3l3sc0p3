@@ -3,6 +3,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
+  parseRemoteRigTarget,
   type ObservatoryStatus,
 } from "@t3tools/contracts";
 import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
@@ -19,6 +20,15 @@ import {
 } from "../auth/http.ts";
 import * as Observatory from "./Observatory.ts";
 import * as PierCamera from "./PierCamera.ts";
+import {
+  proxyRemoteCameraServer,
+  proxyRemoteImage,
+  proxyRemoteProfiles,
+  proxyRemoteSequenceCommand,
+  proxyRemoteStatus,
+  proxyRemoteTarget,
+  resolveRemoteRigFromSettings,
+} from "./RemoteRigProxy.ts";
 
 const pierCameraState = (status: PierCamera.PierCameraStatus): ObservatoryStatus["pierCamera"] => ({
   state: status.state,
@@ -30,15 +40,74 @@ const pierCameraState = (status: PierCamera.PierCameraStatus): ObservatoryStatus
 const readStatus = Effect.fn("observatory.readStatus")(function* (instanceId?: string) {
   const observatory = yield* Observatory.Observatory;
   const pierCamera = yield* PierCamera.PierCamera;
+  const settings = yield* observatory.settings.pipe(Effect.option);
+  const instances = yield* observatory.listInstances.pipe(Effect.orElseSucceed(() => []));
+  const remote =
+    settings._tag === "Some" ? resolveRemoteRigFromSettings(settings.value, instanceId) : undefined;
+  if (remote !== undefined) {
+    const lastLoaded = yield* observatory.loadedSequenceFor(remote.targetId).pipe(
+      Effect.flatMap(Ref.get),
+      Effect.orElseSucceed(() => undefined),
+    );
+    return yield* proxyRemoteStatus(observatory.http, remote.rig, remote.subInstance).pipe(
+      Effect.map((status): ObservatoryStatus => {
+        const loadedName =
+          lastLoaded !== undefined &&
+          status.sequence !== undefined &&
+          status.sequence.loadedName === undefined
+            ? status.sequence.runningPath.length > 0
+              ? status.sequence.loadedName
+              : lastLoaded.name
+            : status.sequence?.loadedName;
+        return {
+          ...status,
+          instanceId: remote.targetId,
+          instanceName: remote.rig.name,
+          ...(instances.length > 0 ? { instances } : {}),
+          ...(status.sequence === undefined
+            ? {}
+            : {
+                sequence: {
+                  ...status.sequence,
+                  ...(loadedName === undefined ? {} : { loadedName }),
+                },
+              }),
+        };
+      }),
+      Effect.catchTags({
+        ObservatoryDriverError: (error) =>
+          Effect.succeed<ObservatoryStatus>({
+            instanceId: remote.targetId,
+            instanceName: remote.rig.name,
+            ...(instances.length > 0 ? { instances } : {}),
+            control: { state: "offline", detail: error.detail },
+            devices: [],
+            pierCamera: { state: "notConfigured" },
+          }),
+      }),
+    );
+  }
+  const missingRemote = parseRemoteRigTarget(instanceId);
+  if (missingRemote !== undefined) {
+    return {
+      ...(instances.length > 0 ? { instances } : {}),
+      control: { state: "offline", detail: `Unknown remote rig "${missingRemote.rigId}".` },
+      devices: [],
+      pierCamera: { state: "notConfigured" },
+    } as const;
+  }
   const camera = yield* pierCamera.status.pipe(
     Effect.map(pierCameraState),
     Effect.orElseSucceed((): ObservatoryStatus["pierCamera"] => ({ state: "notConfigured" })),
   );
-  const settings = yield* observatory.settings.pipe(Effect.option);
   if (settings._tag === "None" || settings.value.provider === "none") {
-    return { control: { state: "notConfigured" }, devices: [], pierCamera: camera } as const;
+    return {
+      ...(instances.length > 0 ? { instances } : {}),
+      control: { state: "notConfigured" },
+      devices: [],
+      pierCamera: camera,
+    } as const;
   }
-  const instances = yield* observatory.listInstances.pipe(Effect.orElseSucceed(() => []));
   const resolvedInstance = yield* observatory.resolveInstance(instanceId).pipe(Effect.option);
   const instanceMeta = {
     ...(resolvedInstance._tag === "Some"
@@ -158,7 +227,21 @@ export const layer = HttpApiBuilder.group(
               ? AuthOrchestrationReadScope
               : AuthOrchestrationOperateScope,
           );
-          return yield* pierCamera.server(args.payload.action).pipe(
+          const settings = yield* observatory.settings.pipe(Effect.option);
+          const remote =
+            settings._tag === "Some"
+              ? resolveRemoteRigFromSettings(settings.value, args.query.instance)
+              : undefined;
+          const effect =
+            remote !== undefined
+              ? proxyRemoteCameraServer(
+                  observatory.http,
+                  remote.rig,
+                  args.payload.action,
+                  remote.subInstance,
+                )
+              : pierCamera.server(args.payload.action);
+          return yield* effect.pipe(
             Effect.catchTags({
               ObservatoryDriverError: (error) =>
                 Effect.succeed({ running: false, detail: error.detail }),
@@ -212,6 +295,18 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.profiles")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          const settings = yield* observatory.settings.pipe(Effect.option);
+          const remote =
+            settings._tag === "Some"
+              ? resolveRemoteRigFromSettings(settings.value, args.query.instance)
+              : undefined;
+          if (remote !== undefined) {
+            return yield* proxyRemoteProfiles(
+              observatory.http,
+              remote.rig,
+              remote.subInstance,
+            ).pipe(Effect.orElseSucceed(() => ({ profiles: [] })));
+          }
           return {
             profiles: yield* observatory.profiles.pipe(Effect.orElseSucceed(() => [])),
           };
@@ -222,6 +317,23 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.observatory.target")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          const settings = yield* observatory.settings.pipe(Effect.option);
+          const remote =
+            settings._tag === "Some"
+              ? resolveRemoteRigFromSettings(settings.value, args.query.instance)
+              : undefined;
+          if (remote !== undefined) {
+            return yield* proxyRemoteTarget(
+              observatory.http,
+              remote.rig,
+              args.query.name,
+              remote.subInstance,
+            ).pipe(
+              Effect.catchTags({
+                ObservatoryDriverError: () => failEnvironmentInvalidRequest("invalid_command"),
+              }),
+            );
+          }
           // Looked up by the rig, so the same catalog answers the planner and the agent.
           return yield* resolveTarget(args.query.name).pipe(
             Effect.provideService(HttpClient.HttpClient, observatory.http),
@@ -237,7 +349,22 @@ export const layer = HttpApiBuilder.group(
           yield* annotateEnvironmentRequest(args.endpoint.name);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           const settings = yield* observatory.settings.pipe(Effect.option);
-          if (settings._tag === "None" || settings.value.provider === "none") {
+          if (settings._tag === "None") {
+            return yield* failEnvironmentInvalidRequest("invalid_command");
+          }
+          const remote = resolveRemoteRigFromSettings(settings.value, args.query.instance);
+          if (remote !== undefined) {
+            return yield* proxyRemoteImage(observatory.http, remote.rig, args.query.index, {
+              retry: args.query.retry === "1",
+              ...(remote.subInstance === undefined ? {} : { subInstance: remote.subInstance }),
+            }).pipe(
+              Effect.catchTags({
+                ObservatoryDriverError: (error) =>
+                  Effect.succeed({ status: "failed" as const, detail: error.detail }),
+              }),
+            );
+          }
+          if (settings.value.provider === "none") {
             return yield* failEnvironmentInvalidRequest("invalid_command");
           }
           const queue = yield* observatory.imagesFor(args.query.instance).pipe(
@@ -267,11 +394,43 @@ export const layer = HttpApiBuilder.group(
               }),
             );
           }
-          return yield* (
+          const settings = yield* observatory.settings.pipe(Effect.option);
+          const remote =
+            settings._tag === "Some"
+              ? resolveRemoteRigFromSettings(settings.value, instance)
+              : undefined;
+          const effect =
             command.action === "launch"
               ? observatory.start(command.profileId, instance)
               : command.action === "load"
-                ? observatory.loadSequence({ saved: command.name }, instance)
+                ? remote !== undefined &&
+                  settings._tag === "Some" &&
+                  !settings.value.sequences.some((saved) => saved.name === command.name)
+                  ? proxyRemoteSequenceCommand(
+                      observatory.http,
+                      remote.rig,
+                      command,
+                      remote.subInstance,
+                    ).pipe(
+                      Effect.flatMap((res) =>
+                        res.ok
+                          ? observatory
+                              .loadedSequenceFor(remote.targetId)
+                              .pipe(
+                                Effect.flatMap((ref) =>
+                                  Ref.set(ref, { name: command.name, targetName: command.name }),
+                                ),
+                              )
+                          : Effect.fail(
+                              new ObservatoryDriverError({
+                                operation: "load sequence",
+                                reason: "refused",
+                                detail: res.detail,
+                              }),
+                            ),
+                      ),
+                    )
+                  : observatory.loadSequence({ saved: command.name }, instance)
                 : observatory.driverFor(instance).pipe(
                     Effect.tap((driver) =>
                       command.action === "start"
@@ -291,8 +450,8 @@ export const layer = HttpApiBuilder.group(
                         : Effect.void,
                     ),
                     Effect.flatMap((driver) => driver.runSequence(command.action)),
-                  )
-          ).pipe(
+                  );
+          return yield* effect.pipe(
             Effect.as({ ok: true } as const),
             Effect.catchTags({
               ObservatoryDriverError: (error) =>

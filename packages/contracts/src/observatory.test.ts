@@ -4,8 +4,10 @@ import * as Schema from "effect/Schema";
 import {
   decodeObservatoryCameraFrame,
   encodeObservatoryCameraFrame,
+  encodeRemoteRigTarget,
   ObservatoryEquipmentCommand,
   ObservatoryStatus,
+  parseRemoteRigTarget,
 } from "./observatory.ts";
 
 describe("observatory camera wire format", () => {
@@ -96,5 +98,18 @@ describe("observatory status sequence contract", () => {
     expect(withInstances.instanceId).toBe("widefield");
     expect(withInstances.instanceName).toBe("Widefield");
     expect(withInstances.instances).toHaveLength(2);
+  });
+
+  it("encodes and parses remote rig targets", () => {
+    expect(encodeRemoteRigTarget("pier-pc")).toBe("remote:pier-pc");
+    expect(encodeRemoteRigTarget("pier-pc", "widefield")).toBe("remote:pier-pc/widefield");
+    expect(parseRemoteRigTarget("remote:pier-pc")).toEqual({ rigId: "pier-pc" });
+    expect(parseRemoteRigTarget("remote:pier-pc/widefield")).toEqual({
+      rigId: "pier-pc",
+      subInstance: "widefield",
+    });
+    expect(parseRemoteRigTarget("remote:")).toBeUndefined();
+    expect(parseRemoteRigTarget("default")).toBeUndefined();
+    expect(parseRemoteRigTarget(undefined)).toBeUndefined();
   });
 });

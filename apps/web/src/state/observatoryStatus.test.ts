@@ -211,5 +211,28 @@ describe("rig status display helpers", () => {
         kind: "nina",
       },
     ]);
+
+    const remoteOnly = resolveEnvironmentRigs(environmentId, "Home", {
+      ...DEFAULT_OBSERVATORY_SETTINGS,
+      provider: "none",
+      remoteRigs: [
+        {
+          id: "pier-1",
+          name: "Backyard Pier",
+          url: "http://100.124.45.120:3790",
+          token: "tok",
+        },
+      ],
+    });
+    expect(remoteOnly).toEqual([
+      {
+        key: `${environmentId}::remote:pier-1`,
+        environmentId,
+        instanceId: "remote:pier-1",
+        label: "Home · Backyard Pier",
+        shortLabel: "Backyard Pier",
+        kind: "remote",
+      },
+    ]);
   });
 });

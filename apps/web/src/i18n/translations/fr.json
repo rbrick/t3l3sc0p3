@@ -13764,5 +13764,18 @@
   "515d4e3b2e06def2": "Donnez à chaque rig son propre nom, profil NINA et port Advanced API afin que T3 puisse les exécuter côte à côte.",
   "f7f668a8bb8784d9": "Ajouter une instance",
   "c292aadc7d3e45cb": "Dernier profil (par défaut)",
-  "3525c920f5be713b": "Démarrage automatique"
+  "3525c920f5be713b": "Démarrage automatique",
+  "6627f5d804bac724": "Cet ordinateur",
+  "195328c5a2c962e2": "Connecté ({driver})",
+  "77a1d8f9d4bdd082": "Accessible (non configuré)",
+  "ccffbb398d0a533c": "Nom du rig distant",
+  "cb43b0704922fc41": "Pilier du jardin",
+  "84a4e645d7929004": "URL du rig distant",
+  "7cb911ec8bf9b680": "Jeton Bearer",
+  "082714fc93291241": "Jeton Bearer pour {name}",
+  "09450761a5fd88a3": "Référence secrète",
+  "ba55a87ea3d1a576": "Serveurs de rig distants",
+  "38e5854dc0c6c531": "Connectez un serveur T3 Rig Server autonome sur un autre PC via Tailscale ou votre réseau local.",
+  "5712d9b5300fb549": "Ajouter un rig distant",
+  "1ef45e053fb91fd5": "Test en cours…"
 }

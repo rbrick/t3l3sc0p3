@@ -79,6 +79,9 @@
         "transcribe-cpp",
       ],
     },
+    "apps/rig-server": {
+      "entry": ["src/bin.ts!"],
+    },
     "apps/desktop": {
       // Electron loads these bundles by filename rather than importing them.
       "entry": [

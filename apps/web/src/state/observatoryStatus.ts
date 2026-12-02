@@ -1,6 +1,7 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { getObservatoryStatus } from "@t3tools/client-runtime/observatory/status";
 import {
+  encodeRemoteRigTarget,
   resolveNinaInstances,
   type EnvironmentId,
   type ObservatorySettings,
@@ -49,11 +50,12 @@ export function resolveEnvironmentRigs(
   observatory: ObservatorySettings,
 ): ReadonlyArray<ResolvedObservatoryRig> {
   const ninaInstances = resolveNinaInstances(observatory);
-  const multiple = ninaInstances.length > 1;
-  return ninaInstances.map((instance) => {
+  const remoteRigs = observatory.remoteRigs;
+  const totalCount = ninaInstances.length + remoteRigs.length;
+  const ninaEntries: ResolvedObservatoryRig[] = ninaInstances.map((instance) => {
     const isLegacyDefault = observatory.nina.instances.length === 0;
     const instanceId = isLegacyDefault ? undefined : instance.id;
-    const showInstanceName = multiple || !isLegacyDefault;
+    const showInstanceName = totalCount > 1 || !isLegacyDefault;
     return {
       key: observatoryRigKey(environmentId, instanceId),
       environmentId,
@@ -63,6 +65,18 @@ export function resolveEnvironmentRigs(
       kind: "nina" as const,
     };
   });
+  const remoteEntries: ResolvedObservatoryRig[] = remoteRigs.map((rig) => {
+    const instanceId = encodeRemoteRigTarget(rig.id);
+    return {
+      key: observatoryRigKey(environmentId, instanceId),
+      environmentId,
+      instanceId,
+      label: `${environmentLabel} · ${rig.name}`,
+      shortLabel: rig.name,
+      kind: "remote" as const,
+    };
+  });
+  return [...ninaEntries, ...remoteEntries];
 }
 
 type StatusFetcher = (

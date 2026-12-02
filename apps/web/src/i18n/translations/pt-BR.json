@@ -13764,5 +13764,18 @@
   "515d4e3b2e06def2": "Dê a cada rig um nome, perfil do NINA e porta da Advanced API para que o T3 possa executá-los lado a lado.",
   "f7f668a8bb8784d9": "Adicionar instância",
   "c292aadc7d3e45cb": "Último perfil (padrão)",
-  "3525c920f5be713b": "Início automático"
+  "3525c920f5be713b": "Início automático",
+  "6627f5d804bac724": "This computer",
+  "195328c5a2c962e2": "Connected ({driver})",
+  "77a1d8f9d4bdd082": "Reachable (not configured)",
+  "ccffbb398d0a533c": "Remote rig name",
+  "cb43b0704922fc41": "Backyard Pier",
+  "84a4e645d7929004": "Remote rig URL",
+  "7cb911ec8bf9b680": "Bearer token",
+  "082714fc93291241": "Bearer token for {name}",
+  "09450761a5fd88a3": "Secret reference",
+  "ba55a87ea3d1a576": "Remote rig servers",
+  "38e5854dc0c6c531": "Connect a standalone T3 Rig Server running on another PC over Tailscale or your LAN.",
+  "5712d9b5300fb549": "Add remote rig",
+  "1ef45e053fb91fd5": "Testing…"
 }

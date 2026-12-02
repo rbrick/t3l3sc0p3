@@ -1,0 +1,35 @@
+{
+  "name": "@t3tools/rig-server",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "t3-rig-server": "./dist/bin.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "vp pack",
+    "start": "node dist/bin.mjs",
+    "test": "vp test run --config ../../vite.config.ts --dir .",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/observatory-camera": "workspace:*",
+    "@t3tools/observatory-core": "workspace:*",
+    "@t3tools/observatory-nina": "workspace:*",
+    "effect": "catalog:",
+    "ws": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": "^22.16 || ^23.11 || >=24.10"
+  }
+}

@@ -13763,5 +13763,18 @@
   "515d4e3b2e06def2": "Gib jedem Rig einen eigenen Namen, ein NINA-Profil und einen Advanced-API-Port, damit T3 sie parallel betreiben kann.",
   "f7f668a8bb8784d9": "Instanz hinzufügen",
   "c292aadc7d3e45cb": "Letztes Profil (Standard)",
-  "3525c920f5be713b": "Autostart"
+  "3525c920f5be713b": "Autostart",
+  "6627f5d804bac724": "Dieser Computer",
+  "195328c5a2c962e2": "Verbunden ({driver})",
+  "77a1d8f9d4bdd082": "Erreichbar (nicht konfiguriert)",
+  "ccffbb398d0a533c": "Name des Remote-Rigs",
+  "cb43b0704922fc41": "Garten-Säule",
+  "84a4e645d7929004": "Remote-Rig-URL",
+  "7cb911ec8bf9b680": "Bearer-Token",
+  "082714fc93291241": "Bearer-Token für {name}",
+  "09450761a5fd88a3": "Geheimnis-Referenz",
+  "ba55a87ea3d1a576": "Remote-Rig-Server",
+  "38e5854dc0c6c531": "Verbinden Sie einen eigenständigen T3 Rig Server auf einem anderen PC über Tailscale oder Ihr LAN.",
+  "5712d9b5300fb549": "Remote-Rig hinzufügen",
+  "1ef45e053fb91fd5": "Teste…"
 }

@@ -1,7 +1,23 @@
-import type { ObservatoryImagePreviewState, ObservatoryImageResult } from "@t3tools/contracts";
 import type { ImageSummary, ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
+
+export type ObservatoryImagePreviewState = "idle" | "queued" | "processing" | "ready" | "failed";
+
+export type ObservatoryImageResult =
+  | {
+      readonly status: "ready";
+      readonly jpegBase64: string;
+    }
+  | {
+      readonly status: "queued" | "processing";
+      readonly queuePosition: number;
+      readonly queueLength: number;
+    }
+  | {
+      readonly status: "failed";
+      readonly detail: string;
+    };
 
 export interface AnnotatedRecentImage extends ImageSummary {
   readonly previewState: ObservatoryImagePreviewState;
@@ -36,7 +52,10 @@ const DEFAULT_INTER_FRAME_DELAY_MS = 200;
 
 const frameKey = (index: number, takenAt: string) => `${index}:${takenAt}`;
 
-/** Builds an `ObservatoryImageQueue` bound to an explicit caller `Scope` (no `Scope` requirement). */
+/**
+ * Serializes downscaled image preview fetches from NINA behind a single worker with an LRU cache
+ * and priority queue, keeping NINA responsive while automatically warming recent frames.
+ */
 export const makeObservatoryImageQueueInScope = Effect.fn("ObservatoryImageQueue.makeInScope")(
   function* (
     lifetime: Scope.Scope,

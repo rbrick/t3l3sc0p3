@@ -1,18 +1,32 @@
 import { useState } from "react";
 import { T, useGT } from "gt-react";
-import { ChevronDownIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+  XCircleIcon,
+} from "lucide-react";
 import {
   detectObservatoryProvider,
   getObservatoryProfiles,
+  getObservatoryStatus,
 } from "@t3tools/client-runtime/observatory/status";
 import {
   AuthAccessWriteScope,
   AuthOrchestrationOperateScope,
+  encodeRemoteRigTarget,
   type ObservatoryNinaInstance,
+  type ObservatoryRemoteRig,
   type ObservatorySettings as Settings,
 } from "@t3tools/contracts";
 
-import { refreshObservatoryStatus, useObservatoryStatus } from "../../state/observatoryStatus";
+import {
+  refreshObservatoryStatus,
+  resolveEnvironmentRigs,
+  useObservatoryStatus,
+} from "../../state/observatoryStatus";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
@@ -32,7 +46,14 @@ import {
   useScopedSettingsMixed,
   useUpdateScopedSettings,
 } from "./useScopedSettings";
-import { appendNinaInstance, isPierCameraUrl, parseApiPort } from "./observatorySettings.logic";
+import {
+  appendNinaInstance,
+  isPierCameraUrl,
+  isRemoteRigUrl,
+  nextRemoteRigId,
+  parseApiPort,
+  upsertRemoteRig,
+} from "./observatorySettings.logic";
 
 /** Saves on blur, like the other text settings; a value that does not validate is kept unsaved. */
 function TextSetting({
@@ -78,6 +99,11 @@ function TextSetting({
 
 type FindState = "idle" | "searching" | "notFound" | "error";
 
+type RemoteTestState =
+  | { readonly state: "testing" }
+  | { readonly state: "ok"; readonly detail: string }
+  | { readonly state: "error"; readonly detail: string };
+
 export function ObservatorySettings() {
   const gt = useGT();
   const settings = useScopedSettings();
@@ -93,6 +119,12 @@ export function ObservatorySettings() {
   const prepared = usePreparedConnection(environmentId);
   const [find, setFind] = useState<FindState>("idle");
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
+  const [remoteDraft, setRemoteDraft] = useState<{
+    readonly name: string;
+    readonly url: string;
+    readonly token: string;
+  } | null>(null);
+  const [remoteTests, setRemoteTests] = useState<Readonly<Record<string, RemoteTestState>>>({});
   const [profiles, setProfiles] = useState<ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -100,10 +132,15 @@ export function ObservatorySettings() {
 
   const observatory = settings.observatory;
   const ninaInstances = observatory.nina.instances;
-  const activeInstanceId =
-    ninaInstances.length > 0
-      ? (ninaInstances.find((item) => item.id === selectedInstanceId)?.id ?? ninaInstances[0]!.id)
-      : undefined;
+  const remoteRigs = observatory.remoteRigs;
+  const configuredRigs =
+    environmentId === null
+      ? []
+      : resolveEnvironmentRigs(environmentId, gt("This computer"), observatory);
+  const activeRig =
+    configuredRigs.find((rig) => (rig.instanceId ?? "default") === selectedInstanceId) ??
+    configuredRigs[0];
+  const activeInstanceId = activeRig?.instanceId;
   const save = (next: Partial<Settings>) =>
     updateSettings({ observatory: { ...observatory, ...next } });
   const saveNina = (next: Partial<Settings["nina"]>) =>
@@ -125,6 +162,60 @@ export function ObservatorySettings() {
     }
     saveNina({ instances: remaining });
   };
+  const updateRemoteRig = (id: string, patch: Partial<ObservatoryRemoteRig>) => {
+    const existing = remoteRigs.find((item) => item.id === id);
+    if (existing === undefined) return;
+    save({ remoteRigs: upsertRemoteRig(remoteRigs, { ...existing, ...patch }) });
+  };
+  const removeRemoteRig = (id: string) => {
+    save({ remoteRigs: remoteRigs.filter((item) => item.id !== id) });
+  };
+  const commitRemoteDraft = () => {
+    if (remoteDraft === null) return;
+    const name = remoteDraft.name.trim();
+    const url = remoteDraft.url.trim().replace(/\/+$/, "");
+    const token = remoteDraft.token.trim();
+    if (!name || !isRemoteRigUrl(url)) return;
+    save({
+      remoteRigs: upsertRemoteRig(remoteRigs, {
+        id: nextRemoteRigId(remoteRigs, name),
+        name,
+        url,
+        token,
+      }),
+    });
+    setRemoteDraft(null);
+  };
+  const testRemoteRig = (rigId: string) => {
+    if (prepared._tag === "None") return;
+    setRemoteTests((prev) => ({ ...prev, [rigId]: { state: "testing" } }));
+    void runEnvironmentSpeech(
+      getObservatoryStatus(prepared.value, { instance: encodeRemoteRigTarget(rigId) }),
+    )
+      .then((status) => {
+        setRemoteTests((prev) => ({
+          ...prev,
+          [rigId]:
+            status.control.state === "online"
+              ? {
+                  state: "ok",
+                  detail: gt("Connected ({driver})", { driver: status.control.driver }),
+                }
+              : status.control.state === "notConfigured"
+                ? { state: "ok", detail: gt("Reachable (not configured)") }
+                : { state: "error", detail: status.control.detail },
+        }));
+      })
+      .catch((error: unknown) => {
+        setRemoteTests((prev) => ({
+          ...prev,
+          [rigId]: {
+            state: "error",
+            detail: error instanceof Error ? error.message : gt("Connection failed"),
+          },
+        }));
+      });
+  };
   const loadProfiles = () => {
     if (prepared._tag === "None" || profiles !== null) return;
     void runEnvironmentSpeech(getObservatoryProfiles(prepared.value))
@@ -135,7 +226,8 @@ export function ObservatorySettings() {
     save({ cameraServer: { ...observatory.cameraServer, ...next } });
   const usesNina = observatory.provider === "nina";
   const hasCamera = observatory.pierCameraRtspUrl !== "";
-  const statusLoad = useObservatoryStatus(environmentId, usesNina, activeInstanceId);
+  const hasActiveRig = activeRig !== undefined;
+  const statusLoad = useObservatoryStatus(environmentId, hasActiveRig, activeInstanceId);
   const rigStatus = statusLoad.type === "loaded" ? statusLoad.status : null;
 
   const findNina = () => {
@@ -520,37 +612,214 @@ export function ObservatorySettings() {
         />
       </details>
       <div className="px-4 py-3">
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-medium text-sm">
+                <T>Remote rig servers</T>
+              </p>
+              <p className="text-muted-foreground text-xs">
+                <T>
+                  Connect a standalone T3 Rig Server running on another PC over Tailscale or your
+                  LAN.
+                </T>
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!canWrite || remoteDraft !== null}
+              onClick={() => setRemoteDraft({ name: "", url: "http://", token: "" })}
+            >
+              <PlusIcon className="size-3.5" />
+              <T>Add remote rig</T>
+            </Button>
+          </div>
+          {remoteDraft !== null ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/30 p-2.5">
+              <Input
+                aria-label={gt("Remote rig name")}
+                className="w-36"
+                placeholder={gt("Backyard Pier")}
+                value={remoteDraft.name}
+                onChange={(event) =>
+                  setRemoteDraft((prev) =>
+                    prev === null ? null : { ...prev, name: event.target.value },
+                  )
+                }
+              />
+              <Input
+                aria-label={gt("Remote rig URL")}
+                className="sm:w-64"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="http://100.124.45.120:3790"
+                value={remoteDraft.url}
+                onChange={(event) =>
+                  setRemoteDraft((prev) =>
+                    prev === null ? null : { ...prev, url: event.target.value },
+                  )
+                }
+              />
+              <Input
+                aria-label={gt("Bearer token")}
+                className="w-44"
+                type="password"
+                autoComplete="off"
+                placeholder={gt("Bearer token")}
+                value={remoteDraft.token}
+                onChange={(event) =>
+                  setRemoteDraft((prev) =>
+                    prev === null ? null : { ...prev, token: event.target.value },
+                  )
+                }
+              />
+              <Button
+                size="sm"
+                disabled={
+                  !canWrite || remoteDraft.name.trim() === "" || !isRemoteRigUrl(remoteDraft.url)
+                }
+                onClick={commitRemoteDraft}
+              >
+                <T>Save</T>
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setRemoteDraft(null)}>
+                <T>Cancel</T>
+              </Button>
+            </div>
+          ) : null}
+          {remoteRigs.length > 0 ? (
+            <ul className="grid gap-2">
+              {remoteRigs.map((rig) => {
+                const testState = remoteTests[rig.id];
+                const literalToken = typeof rig.token === "string" ? rig.token : "";
+                return (
+                  <li
+                    key={rig.id}
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/30 p-2.5"
+                  >
+                    <Input
+                      key={`${rig.id}-name-${rig.name}`}
+                      aria-label={gt("Remote rig name")}
+                      className="w-36"
+                      disabled={!canWrite}
+                      defaultValue={rig.name}
+                      onBlur={(event) => {
+                        const nextName = event.target.value.trim();
+                        if (nextName !== "" && nextName !== rig.name) {
+                          updateRemoteRig(rig.id, { name: nextName });
+                        }
+                      }}
+                    />
+                    <Input
+                      key={`${rig.id}-url-${rig.url}`}
+                      aria-label={gt("Remote rig URL")}
+                      className="sm:w-64"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      disabled={!canWrite}
+                      defaultValue={rig.url}
+                      onBlur={(event) => {
+                        const nextUrl = event.target.value.trim().replace(/\/+$/, "");
+                        if (nextUrl !== rig.url && isRemoteRigUrl(nextUrl)) {
+                          updateRemoteRig(rig.id, { url: nextUrl });
+                        }
+                      }}
+                    />
+                    <Input
+                      key={`${rig.id}-token-${typeof rig.token === "string" ? rig.token.length : "ref"}`}
+                      aria-label={gt("Bearer token for {name}", { name: rig.name })}
+                      className="w-40"
+                      type="password"
+                      autoComplete="off"
+                      disabled={!canWrite}
+                      defaultValue={literalToken}
+                      placeholder={
+                        typeof rig.token === "string" ? gt("Bearer token") : gt("Secret reference")
+                      }
+                      onBlur={(event) => {
+                        const nextToken = event.target.value.trim();
+                        if (typeof rig.token === "string" && nextToken !== rig.token) {
+                          updateRemoteRig(rig.id, { token: nextToken });
+                        }
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={prepared._tag === "None" || testState?.state === "testing"}
+                      onClick={() => testRemoteRig(rig.id)}
+                    >
+                      {testState?.state === "testing" ? <T>Testing…</T> : <T>Test</T>}
+                    </Button>
+                    {testState && testState.state !== "testing" ? (
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs ${
+                          testState.state === "ok" ? "text-success" : "text-destructive"
+                        }`}
+                      >
+                        {testState.state === "ok" ? (
+                          <CheckCircle2Icon className="size-3.5 shrink-0" />
+                        ) : (
+                          <XCircleIcon className="size-3.5 shrink-0" />
+                        )}
+                        <span className="max-w-48 truncate">{testState.detail}</span>
+                      </span>
+                    ) : null}
+                    <Button
+                      size="icon-sm"
+                      variant="ghost-muted"
+                      className="ml-auto"
+                      disabled={!canWrite}
+                      aria-label={gt("Remove {name}", { name: rig.name })}
+                      onClick={() => removeRemoteRig(rig.id)}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+      <div className="px-4 py-3">
         <ObservatoryCameraServer
           environmentId={environmentId}
+          instanceId={activeInstanceId}
           canOperate={canOperate}
           preview
           cameraConfigured={hasCamera}
         />
       </div>
-      {usesNina && ninaInstances.length > 1 ? (
+      {configuredRigs.length > 1 ? (
         <div className="flex flex-wrap gap-1.5 px-4 pt-1 pb-2">
-          {ninaInstances.map((instance) => (
+          {configuredRigs.map((rig) => (
             <Button
-              key={instance.id}
+              key={rig.key}
               size="xs"
-              variant={activeInstanceId === instance.id ? "secondary" : "outline"}
-              onClick={() => setSelectedInstanceId(instance.id)}
+              variant={
+                (activeRig?.instanceId ?? "default") === (rig.instanceId ?? "default")
+                  ? "secondary"
+                  : "outline"
+              }
+              onClick={() => setSelectedInstanceId(rig.instanceId ?? "default")}
             >
-              {instance.name}
+              {rig.shortLabel}
             </Button>
           ))}
         </div>
       ) : null}
-      {usesNina || hasCamera ? (
+      {hasActiveRig || hasCamera ? (
         <div className="grid gap-3 px-2 pt-1 pb-3 lg:grid-cols-2">
-          {usesNina ? (
+          {hasActiveRig ? (
             <ObservatoryRigStatusView
-              key={`${JSON.stringify([observatory.provider, observatory.nina])}:${activeInstanceId ?? ""}`}
+              key={`${JSON.stringify([observatory.provider, observatory.nina, observatory.remoteRigs])}:${activeInstanceId ?? ""}`}
               environmentId={environmentId}
               instanceId={activeInstanceId}
             />
           ) : null}
-          {usesNina ? (
+          {hasActiveRig ? (
             <ObservatorySequences
               environmentId={environmentId}
               instanceId={activeInstanceId}
@@ -577,7 +846,7 @@ export function ObservatorySettings() {
           ) : null}
         </div>
       ) : null}
-      {usesNina && rigStatus !== null && rigStatus.control.state === "online" ? (
+      {hasActiveRig && rigStatus !== null && rigStatus.control.state === "online" ? (
         <div className="px-2 pb-3">
           <ObservatoryManualControls
             environmentId={environmentId}

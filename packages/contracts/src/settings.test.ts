@@ -604,5 +604,27 @@ describe("observatory multi-instance settings", () => {
       { id: "deep", name: "Esprit 100", port: 1889, profileId: "", autoStart: false },
     ]);
     expect(resolveNinaInstances({ ...decoded, provider: "none" })).toEqual([]);
+    expect(decoded.remoteRigs).toEqual([]);
+  });
+
+  it("decodes remote rigs with secret-annotated token field", () => {
+    const decoded = decodeObservatorySettings({
+      remoteRigs: [
+        {
+          id: "pier-1",
+          name: "Backyard Pier",
+          url: "http://100.124.45.120:3790",
+          token: "secret-tok",
+        },
+      ],
+    });
+    expect(decoded.remoteRigs).toEqual([
+      {
+        id: "pier-1",
+        name: "Backyard Pier",
+        url: "http://100.124.45.120:3790",
+        token: "secret-tok",
+      },
+    ]);
   });
 });

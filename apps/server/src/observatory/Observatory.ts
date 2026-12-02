@@ -1,4 +1,6 @@
 import {
+  encodeRemoteRigTarget,
+  parseRemoteRigTarget,
   resolveNinaInstances,
   type ObservatoryInstanceSummary,
   type ObservatoryNinaInstance,
@@ -25,9 +27,15 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NinaProvider from "./NinaProvider.ts";
 import {
+  makeRemoteRigDriver,
+  proxyRemoteSequenceCommand,
+  proxyRemoteSequenceLoad,
+  resolveRemoteRigFromSettings,
+} from "./RemoteRigProxy.ts";
+import {
   makeObservatoryImageQueueInScope,
   type ObservatoryImageQueue,
-} from "./ObservatoryImageQueue.ts";
+} from "@t3tools/observatory-nina/ObservatoryImageQueue";
 import type { ObservatoryProvider, ObservatoryProviderTarget } from "./provider.ts";
 
 /** NINA loads plugins and equipment profiles before its API answers; allow a slow PC. */
@@ -269,11 +277,42 @@ export const make = Effect.gen(function* () {
 
   const defaultRuntime = yield* getOrCreateRuntime("default");
 
-  const resolveRuntime = (instanceId?: string) =>
-    configured(instanceId).pipe(Effect.flatMap(({ instance }) => getOrCreateRuntime(instance.id)));
+  const resolveRemoteOrFail = Effect.fn("Observatory.resolveRemoteOrFail")(function* (
+    current: ObservatorySettings,
+    instanceId?: string,
+  ) {
+    const resolved = resolveRemoteRigFromSettings(current, instanceId);
+    if (resolved !== undefined) return resolved;
+    const parsed = parseRemoteRigTarget(instanceId);
+    if (parsed !== undefined) {
+      return yield* new ObservatoryDriverError({
+        operation: "connect",
+        reason: "refused",
+        detail: `Unknown remote rig "${parsed.rigId}".`,
+      });
+    }
+    return undefined;
+  });
+
+  const resolveRuntime = Effect.fn("Observatory.resolveRuntime")(function* (instanceId?: string) {
+    const current = yield* settings;
+    const remote = yield* resolveRemoteOrFail(current, instanceId);
+    if (remote !== undefined) {
+      return yield* getOrCreateRuntime(remote.targetId);
+    }
+    const { instance } = yield* configured(instanceId);
+    return yield* getOrCreateRuntime(instance.id);
+  });
 
   const connectedFor = Effect.fn("Observatory.connected")(function* (instanceId?: string) {
-    const { current, provider, target } = yield* configured(instanceId);
+    const current = yield* settings;
+    const remote = yield* resolveRemoteOrFail(current, instanceId);
+    if (remote !== undefined) {
+      const driver = makeRemoteRigDriver(http, remote.rig, remote.subInstance);
+      yield* driver.ping;
+      return driver;
+    }
+    const { provider, target } = yield* configured(instanceId);
     return yield* connected(provider, current, target);
   });
 
@@ -282,7 +321,27 @@ export const make = Effect.gen(function* () {
     profileId?: string,
     instanceId?: string,
   ) {
-    const { current, provider, instance, target } = yield* configured(instanceId);
+    const current = yield* settings;
+    const remote = yield* resolveRemoteOrFail(current, instanceId);
+    if (remote !== undefined) {
+      if (requested) {
+        const result = yield* proxyRemoteSequenceCommand(
+          http,
+          remote.rig,
+          { action: "launch", ...(profileId === undefined ? {} : { profileId }) },
+          remote.subInstance,
+        );
+        if (!result.ok) {
+          return yield* new ObservatoryDriverError({
+            operation: "start",
+            reason: "unreachable",
+            detail: result.detail,
+          });
+        }
+      }
+      return makeRemoteRigDriver(http, remote.rig, remote.subInstance);
+    }
+    const { provider, instance, target } = yield* configured(instanceId);
     const runtime = yield* getOrCreateRuntime(instance.id);
     const first = yield* Effect.result(connected(provider, current, target));
     if (first._tag === "Success") return first.success;
@@ -301,14 +360,19 @@ export const make = Effect.gen(function* () {
     ReadonlyArray<ObservatoryInstanceSummary>,
     ObservatoryDriverError
   > = settings.pipe(
-    Effect.map((current) =>
-      resolveNinaInstances(current).map((instance) => ({
+    Effect.map((current) => [
+      ...resolveNinaInstances(current).map((instance) => ({
         id: instance.id,
         name: instance.name,
         port: instance.port,
         kind: "nina" as const,
       })),
-    ),
+      ...current.remoteRigs.map((rig) => ({
+        id: encodeRemoteRigTarget(rig.id),
+        name: rig.name,
+        kind: "remote" as const,
+      })),
+    ]),
   );
 
   const settingsUnavailable = () =>
@@ -339,16 +403,25 @@ export const make = Effect.gen(function* () {
     input: ObservatorySequence | { readonly saved: string },
     instanceId?: string,
   ) {
+    const current = yield* settings;
     const sequence =
-      "saved" in input
-        ? (yield* settings).sequences.find((saved) => saved.name === input.saved)
-        : input;
+      "saved" in input ? current.sequences.find((saved) => saved.name === input.saved) : input;
     if (sequence === undefined) {
       return yield* new ObservatoryDriverError({
         operation: "load sequence",
         reason: "refused",
         detail: `No saved sequence is named "${"saved" in input ? input.saved : ""}".`,
       });
+    }
+    const remote = yield* resolveRemoteOrFail(current, instanceId);
+    if (remote !== undefined) {
+      const runtime = yield* getOrCreateRuntime(remote.targetId);
+      yield* proxyRemoteSequenceLoad(http, remote.rig, sequence, remote.subInstance, false);
+      yield* Ref.set(runtime.loadedSequence, {
+        name: sequence.name,
+        targetName: sequence.target.name,
+      });
+      return sequence;
     }
     const resolvedInstance = yield* configured(instanceId).pipe(
       Effect.map(({ instance }) => instance),
@@ -362,6 +435,21 @@ export const make = Effect.gen(function* () {
     return sequence;
   });
 
+  const resolveInstance = Effect.fn("Observatory.resolveInstance")(function* (instanceId?: string) {
+    const current = yield* settings;
+    const remote = yield* resolveRemoteOrFail(current, instanceId);
+    if (remote !== undefined) {
+      return {
+        id: remote.targetId,
+        name: remote.rig.name,
+        port: 0,
+        profileId: "",
+        autoStart: false,
+      } satisfies ObservatoryNinaInstance;
+    }
+    return (yield* configured(instanceId)).instance;
+  });
+
   return Observatory.of({
     settings,
     controller: defaultRuntime.controller,
@@ -371,8 +459,7 @@ export const make = Effect.gen(function* () {
     loadedSequenceFor: (instanceId) =>
       resolveRuntime(instanceId).pipe(Effect.map((runtime) => runtime.loadedSequence)),
     listInstances,
-    resolveInstance: (instanceId) =>
-      configured(instanceId).pipe(Effect.map(({ instance }) => instance)),
+    resolveInstance,
     driver,
     driverFor,
     connected: connectedFor(undefined),

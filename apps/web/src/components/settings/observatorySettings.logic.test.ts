@@ -1,7 +1,14 @@
 import { DEFAULT_OBSERVATORY_SETTINGS } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { appendNinaInstance, isPierCameraUrl, parseApiPort } from "./observatorySettings.logic";
+import {
+  appendNinaInstance,
+  isPierCameraUrl,
+  isRemoteRigUrl,
+  nextRemoteRigId,
+  parseApiPort,
+  upsertRemoteRig,
+} from "./observatorySettings.logic";
 
 describe("observatorySettings logic", () => {
   it("parses valid API ports and validates RTSP URLs", () => {
@@ -38,5 +45,26 @@ describe("observatorySettings logic", () => {
       profileId: "",
       autoStart: false,
     });
+  });
+
+  it("validates remote rig URLs and allocates unique remote rig ids", () => {
+    expect(isRemoteRigUrl("http://100.124.45.120:3790")).toBe(true);
+    expect(isRemoteRigUrl("https://pier.tailnet.ts.net")).toBe(true);
+    expect(isRemoteRigUrl("rtsp://127.0.0.1:8554/piercam")).toBe(false);
+    expect(isRemoteRigUrl("")).toBe(false);
+
+    const rigs = [
+      { id: "backyard-pier", name: "Backyard Pier", url: "http://100.1.2.3:3790", token: "a" },
+    ];
+    expect(nextRemoteRigId(rigs, "Backyard Pier")).toBe("backyard-pier-2");
+    expect(nextRemoteRigId(rigs, "Roof Rig")).toBe("roof-rig");
+    const updated = upsertRemoteRig(rigs, {
+      id: "backyard-pier",
+      name: "Backyard Pier Renamed",
+      url: "http://100.1.2.3:3790",
+      token: "••••••",
+    });
+    expect(updated).toHaveLength(1);
+    expect(updated[0]?.name).toBe("Backyard Pier Renamed");
   });
 });

@@ -1,4 +1,8 @@
-import type { ObservatoryNinaInstance, ObservatorySettings } from "@t3tools/contracts";
+import type {
+  ObservatoryNinaInstance,
+  ObservatoryRemoteRig,
+  ObservatorySettings,
+} from "@t3tools/contracts";
 
 /** A whole-number TCP port, or null when the text is not one. */
 export function parseApiPort(text: string): number | null {
@@ -17,6 +21,44 @@ export function isPierCameraUrl(text: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Remote rig servers speak http:// or https://. */
+export function isRemoteRigUrl(text: string): boolean {
+  const value = text.trim();
+  if (value === "") return false;
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.host !== "";
+  } catch {
+    return false;
+  }
+}
+
+export function nextRemoteRigId(
+  existing: ReadonlyArray<ObservatoryRemoteRig>,
+  name: string,
+): string {
+  const used = new Set(existing.map((rig) => rig.id));
+  const base =
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "remote-rig";
+  if (!used.has(base)) return base;
+  let index = 2;
+  while (used.has(`${base}-${index}`)) index += 1;
+  return `${base}-${index}`;
+}
+
+export function upsertRemoteRig(
+  existing: ReadonlyArray<ObservatoryRemoteRig>,
+  next: ObservatoryRemoteRig,
+): ReadonlyArray<ObservatoryRemoteRig> {
+  const index = existing.findIndex((item) => item.id === next.id);
+  if (index === -1) return [...existing, next];
+  return existing.map((item) => (item.id === next.id ? next : item));
 }
 
 /** Adds another NINA instance; seeding from single-instance settings on the first split. */

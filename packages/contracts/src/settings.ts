@@ -1532,7 +1532,18 @@ export const ObservatoryNinaInstance = Schema.Struct({
 });
 export type ObservatoryNinaInstance = typeof ObservatoryNinaInstance.Type;
 
-/** This host is the rig: one control provider, plus an optional pier camera. */
+export const ObservatoryRemoteRig = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  url: TrimmedNonEmptyString,
+  token: SettingsSecretValue.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("")),
+    Schema.annotateKey({ settingsSecret: true }),
+  ),
+});
+export type ObservatoryRemoteRig = typeof ObservatoryRemoteRig.Type;
+
+/** This host is the rig: one control provider, optional pier camera, and optional remote rigs. */
 export const ObservatorySettings = Schema.Struct({
   provider: ObservatoryProviderKind.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("none" as const)),
@@ -1582,6 +1593,10 @@ export const ObservatorySettings = Schema.Struct({
       }),
     ),
   ),
+  /** Standalone rig servers proxied by this T3 host. */
+  remoteRigs: Schema.Array(ObservatoryRemoteRig).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+  ),
   /** Saved sequences, unique by name. */
   sequences: Schema.Array(ObservatorySequence).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
@@ -1616,6 +1631,7 @@ export const DEFAULT_OBSERVATORY_SETTINGS: ObservatorySettings = {
     deviceId: "",
     autoWhiteBalance: true,
   },
+  remoteRigs: [],
   sequences: [],
 };
 

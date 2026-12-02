@@ -2,6 +2,7 @@ import { deriveProviderInstanceConfigMap } from "./provider/ProviderInstanceRegi
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  DEFAULT_OBSERVATORY_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
   globalIdleCompaction,
   type ManagedPolicyDocument,
@@ -1990,6 +1991,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
               maxLeaseMinutes: 60,
             },
           ],
+          observatory: {
+            ...DEFAULT_OBSERVATORY_SETTINGS,
+            remoteRigs: [
+              {
+                id: "pier",
+                name: "Pier PC",
+                url: "http://pier.test:3790",
+                token: easReference,
+              },
+            ],
+          },
           providerInstances: {
             [antigravity]: {
               driver: ProviderDriverKind.make("antigravity"),
@@ -2028,6 +2040,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         assert.equal(legacy.textGenerators[router]?.apiKey, SECRET_REDACTED);
         assert.equal(legacy.easDeviceHosts[0]?.accessToken, SECRET_REDACTED);
         assert.equal(legacy.simlockDeviceHosts[0]?.agentToken, SECRET_REDACTED);
+        assert.equal(legacy.observatory.remoteRigs[0]?.token, SECRET_REDACTED);
         const configOf = (settings: ServerSettings, id: ProviderInstanceId) =>
           settings.providerInstances[id]?.config as Record<string, unknown> | undefined;
         assert.equal(configOf(legacy, antigravity)?.apiKey, SECRET_REDACTED);
@@ -2039,6 +2052,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           textGenerators: legacy.textGenerators,
           easDeviceHosts: legacy.easDeviceHosts,
           simlockDeviceHosts: legacy.simlockDeviceHosts,
+          observatory: legacy.observatory,
           providerInstances: legacy.providerInstances,
         });
         assert.deepEqual(echoed.sourceControlHosts.bitbucket?.accessToken, reference);
@@ -2056,6 +2070,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         });
         assert.deepEqual(echoed.easDeviceHosts[0]?.accessToken, easReference);
         assert.deepEqual(echoed.simlockDeviceHosts[0]?.agentToken, simlockReference);
+        assert.deepEqual(echoed.observatory.remoteRigs[0]?.token, easReference);
         assert.deepEqual(configOf(echoed, antigravity)?.apiKey, antigravityReference);
         assert.deepEqual(configOf(echoed, openCode)?.serverPassword, openCodeReference);
         assert.isTrue(Option.isSome(yield* stored("github", "tokens", "ghe.acme.test")));
@@ -2263,6 +2278,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
             maxConcurrentSessions: 2,
           },
         ],
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier",
+              name: "Pier",
+              url: "http://pier.test:3790",
+              token: personal("Observatory/token"),
+            },
+          ],
+        },
       });
 
       // An older client's save echoes a reference it cannot decode as the redacted marker.
@@ -2290,6 +2316,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.equal(removed.usageLimitSources[hub]?.managementKey, "");
       assert.deepEqual(removed.cloudSpeechCredentials, { openai: "", xai: work, openrouter: "" });
       assert.equal(removed.easDeviceHosts[0]?.accessToken, "");
+      assert.equal(removed.observatory.remoteRigs[0]?.token, "");
       assert.deepEqual(Object.keys(removed.secretProviders), ["work"]);
     }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
@@ -2298,6 +2325,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     Effect.sync(() => {
       // Shipped clients decode these as strings. Each must be covered by the older-client case above.
       assert.deepEqual(strictSecretReferencePaths(ServerSettings.ast), [
+        "observatory.remoteRigs.[].token",
         "cloudSpeechCredentials.openai",
         "cloudSpeechCredentials.xai",
         "cloudSpeechCredentials.openrouter",
@@ -2307,6 +2335,61 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         "textGenerators.*.apiKey",
       ]);
     }),
+  );
+
+  it.effect("redacts observatory remote rig tokens and drops kept tokens when URL changes", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const saved = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Backyard Pier",
+              url: "http://100.124.45.120:3790",
+              token: "rig-secret-token",
+            },
+          ],
+        },
+      });
+      assert.equal(saved.observatory.remoteRigs[0]?.token, "rig-secret-token");
+      const redacted = ServerSettingsModule.redactServerSettingsForClient(saved, {
+        secretReferences: true,
+      });
+      assert.equal(redacted.observatory.remoteRigs[0]?.token, SECRET_REDACTED);
+      assert.notInclude(JSON.stringify(redacted), "rig-secret-token");
+
+      const preserved = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Renamed Pier",
+              url: "http://100.124.45.120:3790/",
+              token: SECRET_REDACTED,
+            },
+          ],
+        },
+      });
+      assert.equal(preserved.observatory.remoteRigs[0]?.token, "rig-secret-token");
+
+      const movedUrl = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Renamed Pier",
+              url: "http://100.99.99.99:3790",
+              token: SECRET_REDACTED,
+            },
+          ],
+        },
+      });
+      assert.equal(movedUrl.observatory.remoteRigs[0]?.token, "");
+    }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
 
   it.effect(

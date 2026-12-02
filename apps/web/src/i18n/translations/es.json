@@ -13759,5 +13759,18 @@
   "515d4e3b2e06def2": "Asigna a cada equipo su propio nombre, perfil de NINA y puerto de Advanced API para que T3 los ejecute en paralelo.",
   "f7f668a8bb8784d9": "Añadir instancia",
   "c292aadc7d3e45cb": "Último perfil (predeterminado)",
-  "3525c920f5be713b": "Inicio automático"
+  "3525c920f5be713b": "Inicio automático",
+  "6627f5d804bac724": "Este equipo",
+  "195328c5a2c962e2": "Conectado ({driver})",
+  "77a1d8f9d4bdd082": "Accesible (sin configurar)",
+  "ccffbb398d0a533c": "Nombre del equipo remoto",
+  "cb43b0704922fc41": "Pilar del patio",
+  "84a4e645d7929004": "URL del equipo remoto",
+  "7cb911ec8bf9b680": "Token Bearer",
+  "082714fc93291241": "Token Bearer para {name}",
+  "09450761a5fd88a3": "Referencia de secreto",
+  "ba55a87ea3d1a576": "Servidores de equipo remotos",
+  "38e5854dc0c6c531": "Conecta un T3 Rig Server independiente ejecutándose en otro PC por Tailscale o tu red local.",
+  "5712d9b5300fb549": "Añadir rig remoto",
+  "1ef45e053fb91fd5": "Probando…"
 }

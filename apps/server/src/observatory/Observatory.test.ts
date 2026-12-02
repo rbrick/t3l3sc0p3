@@ -74,6 +74,7 @@ const ninaSettings = (nina: Partial<ObservatorySettings["nina"]>): ObservatorySe
     deviceId: "",
     autoWhiteBalance: true,
   },
+  remoteRigs: [],
   sequences: [],
 });
 
@@ -376,6 +377,109 @@ describe("Observatory", () => {
             Layer.provide(NodeServices.layer),
           ),
         ),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("proxies remote rigs with bearer auth and tracks central controller per rig", () =>
+    Effect.gen(function* () {
+      const seenAuth: Array<string | null> = [];
+      const loadedRemote: Array<unknown> = [];
+      const host = fakeHost({ running: false, apiUp: false });
+      const remoteHttp = HttpClient.make((request, url) =>
+        Effect.sync(() => {
+          seenAuth.push(request.headers["authorization"] ?? null);
+          if (url.pathname === "/api/observatory/driver-status") {
+            return HttpClientResponse.fromWeb(
+              request,
+              Response.json({
+                driver: "NINA",
+                devices: [],
+                mount: {
+                  connected: true,
+                  raDeg: 83.82,
+                  decDeg: -5.39,
+                  altitudeDeg: 50,
+                  azimuthDeg: 180,
+                  sideOfPier: "east",
+                  parked: false,
+                  tracking: true,
+                  slewing: false,
+                },
+                camera: { connected: true, name: "ASI2600", exposing: false },
+                filters: ["Ha"],
+                safe: true,
+                recentImages: [],
+                pierCamera: { state: "online", codec: "avc1.42C01F" },
+                savedSequences: [],
+              }),
+            );
+          }
+          if (url.pathname === "/api/observatory/equipment") {
+            return HttpClientResponse.fromWeb(
+              request,
+              Response.json({ ok: true, message: "Homed" }),
+            );
+          }
+          if (
+            url.pathname === "/api/observatory/sequence-load" &&
+            request.body._tag === "Uint8Array"
+          ) {
+            loadedRemote.push(JSON.parse(new TextDecoder().decode(request.body.body)));
+            return HttpClientResponse.fromWeb(request, Response.json({ loaded: "M42" }));
+          }
+          return HttpClientResponse.fromWeb(request, new Response("not found", { status: 404 }));
+        }),
+      );
+
+      const settings: ObservatorySettings = {
+        ...ninaSettings({}),
+        provider: "none",
+        remoteRigs: [
+          {
+            id: "pier-1",
+            name: "Backyard Pier",
+            url: "http://100.124.45.120:3790",
+            token: "remote-secret",
+          },
+        ],
+      };
+
+      yield* withObservatory(settings, { ...host, http: remoteHttp }, (observatory) =>
+        Effect.gen(function* () {
+          expect(yield* observatory.listInstances).toEqual([
+            { id: "remote:pier-1", name: "Backyard Pier", kind: "remote" },
+          ]);
+          const driver = yield* observatory.driverFor("remote:pier-1");
+          const status = yield* driver.status;
+          expect(status.filters).toEqual(["Ha"]);
+          expect(yield* driver.equipment({ target: "mount", action: "home" })).toBe("Homed");
+
+          yield* observatory.loadSequence(
+            {
+              name: "M42",
+              target: { name: "M42", raDeg: 83.82, decDeg: -5.39 },
+              exposures: [{ filter: "Ha", exposureSec: 300, count: 5 }],
+              autofocus: true,
+              center: true,
+              park: true,
+            },
+            "remote:pier-1",
+          );
+          expect(loadedRemote).toHaveLength(1);
+          expect(yield* Ref.get(yield* observatory.loadedSequenceFor("remote:pier-1"))).toEqual({
+            name: "M42",
+            targetName: "M42",
+          });
+          expect(seenAuth).toEqual([
+            "Bearer remote-secret",
+            "Bearer remote-secret",
+            "Bearer remote-secret",
+          ]);
+
+          const unknown = yield* Effect.flip(observatory.driverFor("remote:does-not-exist"));
+          expect(unknown.reason).toBe("refused");
+        }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );

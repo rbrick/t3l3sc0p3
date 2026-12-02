@@ -13,7 +13,7 @@ import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpClient } from "effect/http";
 
 import * as Observatory from "../../../observatory/Observatory.ts";
-import type { ObservatoryImageQueue } from "../../../observatory/ObservatoryImageQueue.ts";
+import type { ObservatoryImageQueue } from "@t3tools/observatory-nina/ObservatoryImageQueue";
 import * as PierCamera from "../../../observatory/PierCamera.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";

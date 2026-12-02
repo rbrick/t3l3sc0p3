@@ -68,6 +68,32 @@ export const ObservatoryInstanceSummary = Schema.Struct({
 });
 export type ObservatoryInstanceSummary = typeof ObservatoryInstanceSummary.Type;
 
+const REMOTE_RIG_TARGET_PREFIX = "remote:";
+
+export function encodeRemoteRigTarget(rigId: string, subInstance?: string): string {
+  const cleanId = rigId.trim();
+  const cleanSub = subInstance?.trim();
+  return cleanSub
+    ? `${REMOTE_RIG_TARGET_PREFIX}${cleanId}/${cleanSub}`
+    : `${REMOTE_RIG_TARGET_PREFIX}${cleanId}`;
+}
+
+export function parseRemoteRigTarget(
+  target?: string,
+): { readonly rigId: string; readonly subInstance?: string } | undefined {
+  if (target === undefined) return undefined;
+  const trimmed = target.trim();
+  if (!trimmed.startsWith(REMOTE_RIG_TARGET_PREFIX)) return undefined;
+  const rest = trimmed.slice(REMOTE_RIG_TARGET_PREFIX.length);
+  if (rest === "") return undefined;
+  const slash = rest.indexOf("/");
+  if (slash === -1) return { rigId: rest };
+  const rigId = rest.slice(0, slash).trim();
+  if (rigId === "") return undefined;
+  const subInstance = rest.slice(slash + 1).trim();
+  return subInstance === "" ? { rigId } : { rigId, subInstance };
+}
+
 /** The rig as the control software reports it; `control` explains why the rest may be missing. */
 export const ObservatoryStatus = Schema.Struct({
   instanceId: Schema.optionalKey(Schema.String),

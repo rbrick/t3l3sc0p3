@@ -1,5 +1,5 @@
 // @effect-diagnostics globalDateInEffect:off - astronomy-engine's public API uses native Date values.
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure, parseRemoteRigTarget } from "@t3tools/contracts";
 import type { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import { allocateExposures, planNight } from "@t3tools/observatory-core/planner";
 import { resolveTarget, type TargetNotFoundError } from "@t3tools/observatory-core/target";
@@ -9,6 +9,11 @@ import * as Ref from "effect/Ref";
 import { HttpClient } from "effect/http";
 
 import * as Observatory from "../../../observatory/Observatory.ts";
+import {
+  proxyRemoteCameraServer,
+  proxyRemoteDriverStatus,
+  resolveRemoteRigFromSettings,
+} from "../../../observatory/RemoteRigProxy.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as PierCamera from "../../../observatory/PierCamera.ts";
@@ -71,22 +76,101 @@ const claimRig = Effect.fn("handlers.claimRig")(function* (
 });
 
 export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
-  t3_observatory_camera_server: McpToolAccess.actsAsCaller(({ action }) =>
-    PierCamera.PierCamera.pipe(
-      Effect.flatMap((camera) => camera.server(action)),
-      Effect.mapError(toFailure),
+  t3_observatory_camera_server: McpToolAccess.actsAsCaller(({ action, instance }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const targetInstance = yield* resolveMcpInstance(instance);
+      const settings = yield* observatory.settings.pipe(Effect.option);
+      const remote =
+        settings._tag === "Some"
+          ? resolveRemoteRigFromSettings(settings.value, targetInstance)
+          : undefined;
+      if (remote !== undefined) {
+        return yield* proxyRemoteCameraServer(
+          observatory.http,
+          remote.rig,
+          action,
+          remote.subInstance,
+        );
+      }
+      if (parseRemoteRigTarget(targetInstance) !== undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `Unknown remote rig "${targetInstance}".`,
+        });
+      }
+      return yield* PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.server(action)));
+    }).pipe(
+      Effect.mapError((error) =>
+        error._tag === "ObservatoryDriverError" ? toFailure(error) : error,
+      ),
     ),
   ),
   t3_observatory_status: McpToolAccess.reads(({ instance }) =>
     Effect.gen(function* () {
       const observatory = yield* Observatory.Observatory;
       const targetInstance = yield* resolveMcpInstance(instance, { allowImplicitFirst: true });
-      const [driver, settings, lastLoaded, pierCamera, instances] = yield* Effect.all([
-        observatory.driverFor(targetInstance),
+      const [settings, instances] = yield* Effect.all([
         observatory.settings,
+        observatory.listInstances,
+      ]);
+      const remote = resolveRemoteRigFromSettings(settings, targetInstance);
+      if (remote !== undefined) {
+        const [remoteStatus, lastLoaded] = yield* Effect.all([
+          proxyRemoteDriverStatus(observatory.http, remote.rig, remote.subInstance),
+          observatory.loadedSequenceFor(targetInstance).pipe(Effect.flatMap(Ref.get)),
+        ]);
+        const loadedSequence =
+          Observatory.resolveLoadedSequenceName(remoteStatus.sequence, lastLoaded) ??
+          remoteStatus.loadedSequence;
+        return {
+          instanceId: remote.targetId,
+          instanceName: remote.rig.name,
+          ...(instances.length === 0 ? {} : { instances }),
+          driver: remoteStatus.driver,
+          devices: remoteStatus.devices,
+          pierCamera: {
+            state: remoteStatus.pierCamera.state,
+            ...(remoteStatus.pierCamera.detail === undefined
+              ? {}
+              : { detail: remoteStatus.pierCamera.detail }),
+          },
+          ...(remoteStatus.site === undefined ? {} : { site: remoteStatus.site }),
+          mount: remoteStatus.mount,
+          camera: {
+            connected: remoteStatus.camera.connected,
+            name: remoteStatus.camera.name,
+            exposing: remoteStatus.camera.exposing,
+            ...(remoteStatus.camera.temperatureC === undefined
+              ? {}
+              : { temperatureC: remoteStatus.camera.temperatureC }),
+          },
+          filters: remoteStatus.filters,
+          ...(remoteStatus.safe === undefined ? {} : { safe: remoteStatus.safe }),
+          savedSequences: settings.sequences
+            .filter(
+              (sequence) =>
+                sequence.instanceId === undefined || sequence.instanceId === remote.targetId,
+            )
+            .map((sequence) => sequence.name),
+          ...(loadedSequence === undefined ? {} : { loadedSequence }),
+          ...(remoteStatus.sequence?.running === true
+            ? { runningPath: remoteStatus.sequence.runningPath }
+            : {}),
+          recentImages: remoteStatus.recentImages.map((image) => ({
+            takenAt: image.takenAt,
+            targetName: image.targetName,
+            filter: image.filter,
+            exposureSec: image.exposureSec,
+            ...(image.hfr === undefined ? {} : { hfr: image.hfr }),
+            ...(image.stars === undefined ? {} : { stars: image.stars }),
+          })),
+        };
+      }
+      const [driver, lastLoaded, pierCamera] = yield* Effect.all([
+        observatory.driverFor(targetInstance),
         observatory.loadedSequenceFor(targetInstance).pipe(Effect.flatMap(Ref.get)),
         PierCamera.PierCamera.pipe(Effect.flatMap((camera) => camera.status)),
-        observatory.listInstances,
       ]);
       const resolvedInstance = instances.find((item) => item.id === targetInstance);
       const status = yield* driver.status;

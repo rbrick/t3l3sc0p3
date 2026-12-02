@@ -49,7 +49,6 @@ describe("ObservatoryImageQueue", () => {
 
         const frames = [makeFrame(0), makeFrame(1), makeFrame(2), makeFrame(3)];
         const firstAnnotation = yield* queue.annotate(frames);
-        // Latest 3 queued newest-first: frame 3 starts processing immediately; 2 & 1 wait in queue; 0 stays idle.
         expect(firstAnnotation.imageQueue).toEqual({
           processingIndex: 3,
           queuedIndices: [2, 1],
@@ -67,7 +66,6 @@ describe("ObservatoryImageQueue", () => {
         expect(inFlight).toBe(1);
         expect(fetchOrder).toEqual([3]);
 
-        // Complete frame 3, then 2, then 1 in order.
         yield* Deferred.succeed(gates.get(3)!, Uint8Array.from([3]));
         yield* flush;
         expect(maxInFlight).toBe(1);
@@ -78,7 +76,6 @@ describe("ObservatoryImageQueue", () => {
         expect(midAnnotation.imageQueue.readyCount).toBe(1);
         expect(midAnnotation.recentImages[3]?.previewState).toBe("ready");
 
-        // Immediate cache hit without starting another NINA fetch.
         const hit = yield* queue.request(3);
         expect(hit).toEqual({
           status: "ready",
@@ -121,7 +118,7 @@ describe("ObservatoryImageQueue", () => {
 
         yield* queue.annotate([makeFrame(0), makeFrame(1), makeFrame(2), makeFrame(3)]);
         yield* flush;
-        // Frame 3 is processing; 2 and 1 are in backgroundQueue; 0 is idle.
+
         const req0 = yield* queue.request(0);
         expect(req0).toEqual({
           status: "queued",
@@ -136,7 +133,6 @@ describe("ObservatoryImageQueue", () => {
           queueLength: 4,
         });
 
-        // When frame 3 finishes, frame 0 (priority) must run before frames 2 & 1.
         yield* Deferred.succeed(gates.get(3)!, Uint8Array.from([3]));
         yield* flush;
         expect(fetchOrder).toEqual([3, 0]);
@@ -149,7 +145,6 @@ describe("ObservatoryImageQueue", () => {
           jpegBase64: Buffer.from([0]).toString("base64"),
         });
 
-        // Drain remaining background items cleanly before test scope exits.
         yield* Deferred.succeed(gates.get(2)!, Uint8Array.from([2]));
         yield* flush;
         yield* Deferred.succeed(gates.get(1)!, Uint8Array.from([1]));
@@ -193,7 +188,6 @@ describe("ObservatoryImageQueue", () => {
         const ready1 = yield* queue.request(1);
         expect(ready1.status).toBe("ready");
 
-        // Explicit retry clears the failure and succeeds on the next pass.
         failFrame0 = false;
         const retried = yield* queue.request(0, { retry: true });
         expect(retried.status === "processing" || retried.status === "ready").toBe(true);
@@ -202,7 +196,6 @@ describe("ObservatoryImageQueue", () => {
         const ready0 = yield* queue.request(0);
         expect(ready0.status).toBe("ready");
 
-        // A new session with different takenAt invalidates cached entries at the same index.
         const session2 = [makeFrame(0, "t2-0")];
         const nextStatus = yield* queue.annotate(session2);
         expect(nextStatus.recentImages[0]?.previewState).toBe("processing");
@@ -233,13 +226,11 @@ describe("ObservatoryImageQueue", () => {
       yield* flush;
       yield* queue.request(1);
       yield* flush;
-      // Touch 0 so 1 becomes least recently used.
       expect((yield* queue.request(0)).status).toBe("ready");
 
       yield* queue.request(2);
       yield* flush;
 
-      // 0 and 2 are still cached; 1 was evicted and will re-queue when requested.
       expect(fetches).toBe(3);
       expect((yield* queue.request(0)).status).toBe("ready");
       expect((yield* queue.request(2)).status).toBe("ready");

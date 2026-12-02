@@ -6,6 +6,10 @@
     "./NinaDriver": {
       "types": "./src/NinaDriver.ts",
       "import": "./src/NinaDriver.ts"
+    },
+    "./ObservatoryImageQueue": {
+      "types": "./src/ObservatoryImageQueue.ts",
+      "import": "./src/ObservatoryImageQueue.ts"
     }
   },
   "scripts": {
