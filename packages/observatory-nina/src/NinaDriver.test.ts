@@ -202,4 +202,152 @@ describe("NinaDriver", () => {
       expect(error.detail).toContain("Advanced API");
     }),
   );
+
+  it.effect("reads current filter, camera cooler, flat panel, and focuser status", () =>
+    Effect.gen(function* () {
+      const { driver } = driverWith({
+        "/equipment/mount/info": { body: ok({ ...device }) },
+        "/equipment/camera/info": {
+          body: ok({
+            ...device,
+            Temperature: -9.8,
+            TargetTemp: -10,
+            CoolerOn: true,
+            CanSetTemperature: true,
+            IsExposing: false,
+          }),
+        },
+        "/equipment/filterwheel/info": {
+          body: ok({
+            ...device,
+            SelectedFilter: { Name: "Ha", Id: 1 },
+            AvailableFilters: [
+              { Name: "L", Id: 0 },
+              { Name: "Ha", Id: 1 },
+            ],
+          }),
+        },
+        "/equipment/flatdevice/info": {
+          body: ok({
+            ...device,
+            CoverState: "Closed",
+            LightOn: true,
+            Brightness: 128,
+            MinBrightness: 0,
+            MaxBrightness: 255,
+            SupportsOpenClose: true,
+            SupportsOnOff: true,
+          }),
+        },
+        "/equipment/focuser/info": {
+          body: ok({ ...device, Position: 14250, IsMoving: true }),
+        },
+        "/equipment/safetymonitor/info": { body: ok({ Connected: false }) },
+      });
+      const status = yield* (yield* driver).status;
+      expect(status.currentFilter).toBe("Ha");
+      expect(status.camera).toMatchObject({
+        targetTemperatureC: -10,
+        coolerOn: true,
+        canSetTemperature: true,
+      });
+      expect(status.flatPanel).toEqual({
+        coverState: "closed",
+        lightOn: true,
+        brightness: 128,
+        minBrightness: 0,
+        maxBrightness: 255,
+        supportsOpenClose: true,
+        supportsOnOff: true,
+      });
+      expect(status.focuser).toEqual({ position: 14250, moving: true });
+    }),
+  );
+
+  it.effect("dispatches manual equipment controls to NINA v2 endpoints", () =>
+    Effect.gen(function* () {
+      const { driver, requests } = driverWith({
+        "/equipment/mount/home": { body: ok("Mount homed") },
+        "/equipment/mount/tracking": { body: ok("Tracking set") },
+        "/equipment/camera/capture": { body: ok("Capture started") },
+        "/equipment/camera/abort-exposure": { body: ok("Exposure aborted") },
+        "/equipment/camera/cool": { body: ok("Cooling started") },
+        "/equipment/camera/warm": { body: ok("Warming started") },
+        "/equipment/filterwheel/info": {
+          body: ok({
+            ...device,
+            AvailableFilters: [
+              { Name: "L", Id: 0 },
+              { Name: "Ha", Id: 3 },
+            ],
+          }),
+        },
+        "/equipment/filterwheel/change-filter": { body: ok("Filter changed") },
+        "/equipment/flatdevice/set-cover": { body: ok("Cover set") },
+        "/equipment/flatdevice/set-light": { body: ok("Light set") },
+        "/equipment/flatdevice/set-brightness": { body: ok("Brightness set") },
+        "/equipment/focuser/auto-focus": { body: ok("AF started") },
+        "/equipment/focuser/move": { body: ok("Move started") },
+        "/equipment/guider/start": { body: ok("Guiding started") },
+        "/equipment/dome/open": { body: ok("Dome opened") },
+        "/equipment/flatdevice/connect": { body: ok("Connected") },
+      });
+      const api = yield* driver;
+
+      expect(yield* api.equipment({ target: "mount", action: "home" })).toBe("Mount homed");
+      expect(yield* api.equipment({ target: "mount", action: "trackingOff" })).toBe("Tracking set");
+      expect(
+        yield* api.equipment({
+          target: "camera",
+          action: "capture",
+          durationSec: 5,
+          gain: 100,
+          save: false,
+        }),
+      ).toBe("Capture started");
+      expect(yield* api.equipment({ target: "camera", action: "abort" })).toBe("Exposure aborted");
+      expect(yield* api.equipment({ target: "camera", action: "cool", temperatureC: -10 })).toBe(
+        "Cooling started",
+      );
+      expect(yield* api.equipment({ target: "camera", action: "warm" })).toBe("Warming started");
+      expect(yield* api.equipment({ target: "filterWheel", action: "select", filter: "Ha" })).toBe(
+        "Filter changed",
+      );
+      expect(yield* api.equipment({ target: "flatPanel", action: "openCover" })).toBe("Cover set");
+      expect(
+        yield* api.equipment({ target: "flatPanel", action: "setBrightness", brightness: 120 }),
+      ).toBe("Brightness set");
+      expect(yield* api.equipment({ target: "focuser", action: "autofocus" })).toBe("AF started");
+      expect(yield* api.equipment({ target: "focuser", action: "move", position: 15000 })).toBe(
+        "Move started",
+      );
+      expect(yield* api.equipment({ target: "guider", action: "start", calibrate: false })).toBe(
+        "Guiding started",
+      );
+      expect(yield* api.equipment({ target: "dome", action: "open" })).toBe("Dome opened");
+      expect(yield* api.equipment({ target: "device", kind: "flatPanel", action: "connect" })).toBe(
+        "Connected",
+      );
+
+      expect(requests[1]?.searchParams.get("mode")).toBe("4");
+      expect(requests[2]?.pathname).toBe("/v2/api/equipment/camera/capture");
+      expect(requests[2]?.searchParams.get("duration")).toBe("5");
+      expect(requests[2]?.searchParams.get("gain")).toBe("100");
+      expect(requests[2]?.searchParams.get("save")).toBe("false");
+      expect(requests[2]?.searchParams.get("omitImage")).toBe("true");
+      expect(requests[2]?.searchParams.get("waitForResult")).toBe("false");
+      expect(requests[4]?.searchParams.get("temperature")).toBe("-10");
+      expect(requests[4]?.searchParams.get("minutes")).toBe("-1");
+      expect(requests[7]?.pathname).toBe("/v2/api/equipment/filterwheel/change-filter");
+      expect(requests[7]?.searchParams.get("filterId")).toBe("3");
+      expect(requests[8]?.searchParams.get("closed")).toBe("false");
+      expect(requests[14]?.pathname).toBe("/v2/api/equipment/flatdevice/connect");
+
+      const missingFilter = yield* api
+        .equipment({ target: "filterWheel", action: "select", filter: "OIII" })
+        .pipe(Effect.flip);
+      expect(missingFilter.reason).toBe("refused");
+      expect(missingFilter.detail).toContain("no OIII");
+    }),
+  );
 });

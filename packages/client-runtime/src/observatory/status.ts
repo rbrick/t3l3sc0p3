@@ -1,4 +1,8 @@
-import type { ObservatorySequenceCommand, ObservatoryCameraServerAction } from "@t3tools/contracts";
+import type {
+  ObservatoryCameraServerAction,
+  ObservatoryEquipmentCommand,
+  ObservatorySequenceCommand,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -72,6 +76,18 @@ export const sendObservatorySequenceCommand = Effect.fn("clientRuntime.observato
       method: "POST",
       url: (urls) => urls.sequence(),
       request: ({ client, headers }) => client.sequence({ headers, payload: command }),
+    });
+  },
+);
+
+/** Runs a direct manual equipment command (mount home, snapshot, filter change, flat cover). */
+export const sendObservatoryEquipmentCommand = Effect.fn("clientRuntime.observatory.equipment")(
+  function* (prepared: PreparedConnection, command: ObservatoryEquipmentCommand) {
+    return yield* executeAuthenticatedEnvironmentHttpRequest({
+      ...(yield* request(prepared)),
+      method: "POST",
+      url: (urls) => urls.equipment(),
+      request: ({ client, headers }) => client.equipment({ headers, payload: command }),
     });
   },
 );

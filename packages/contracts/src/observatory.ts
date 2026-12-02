@@ -54,9 +54,33 @@ export const ObservatoryStatus = Schema.Struct({
     }),
   ),
   camera: Schema.optionalKey(
-    Schema.Struct({ temperatureC: Schema.optionalKey(Schema.Number), exposing: Schema.Boolean }),
+    Schema.Struct({
+      temperatureC: Schema.optionalKey(Schema.Number),
+      targetTemperatureC: Schema.optionalKey(Schema.Number),
+      coolerOn: Schema.optionalKey(Schema.Boolean),
+      canSetTemperature: Schema.optionalKey(Schema.Boolean),
+      exposing: Schema.Boolean,
+    }),
   ),
   filters: Schema.optionalKey(Schema.Array(Schema.String)),
+  currentFilter: Schema.optionalKey(Schema.String),
+  flatPanel: Schema.optionalKey(
+    Schema.Struct({
+      coverState: Schema.Literals(["open", "closed", "unknown"]),
+      lightOn: Schema.Boolean,
+      brightness: Schema.Number,
+      minBrightness: Schema.Number,
+      maxBrightness: Schema.Number,
+      supportsOpenClose: Schema.Boolean,
+      supportsOnOff: Schema.Boolean,
+    }),
+  ),
+  focuser: Schema.optionalKey(
+    Schema.Struct({
+      position: Schema.Int,
+      moving: Schema.Boolean,
+    }),
+  ),
   safe: Schema.optionalKey(Schema.Boolean),
   sequence: Schema.optionalKey(
     Schema.Struct({ running: Schema.Boolean, runningPath: Schema.Array(Schema.String) }),
@@ -133,6 +157,68 @@ export const ObservatorySequenceCommand = Schema.Union([
   Schema.Struct({ action: Schema.Literal("release") }),
 ]);
 export type ObservatorySequenceCommand = typeof ObservatorySequenceCommand.Type;
+
+/** Direct manual device controls triggered from a client outside an autonomous sequence. */
+export const ObservatoryEquipmentCommand = Schema.Union([
+  Schema.Struct({
+    target: Schema.Literal("device"),
+    kind: ObservatoryDeviceKind,
+    action: Schema.Literals(["connect", "disconnect"]),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("mount"),
+    action: Schema.Literals(["home", "park", "unpark", "stop", "trackingOn", "trackingOff"]),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("camera"),
+    action: Schema.Literal("capture"),
+    durationSec: Schema.Number.check(Schema.isGreaterThan(0)),
+    gain: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+    solve: Schema.optionalKey(Schema.Boolean),
+    save: Schema.optionalKey(Schema.Boolean),
+  }),
+  Schema.Struct({ target: Schema.Literal("camera"), action: Schema.Literal("abort") }),
+  Schema.Struct({
+    target: Schema.Literal("camera"),
+    action: Schema.Literal("cool"),
+    temperatureC: Schema.Number.check(Schema.isBetween({ minimum: -50, maximum: 30 })),
+  }),
+  Schema.Struct({ target: Schema.Literal("camera"), action: Schema.Literal("warm") }),
+  Schema.Struct({
+    target: Schema.Literal("filterWheel"),
+    action: Schema.Literal("select"),
+    filter: Schema.String.check(Schema.isMinLength(1)),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("flatPanel"),
+    action: Schema.Literals(["openCover", "closeCover", "lightOn", "lightOff"]),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("flatPanel"),
+    action: Schema.Literal("setBrightness"),
+    brightness: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("focuser"),
+    action: Schema.Literals(["autofocus", "cancelAutofocus", "stop"]),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("focuser"),
+    action: Schema.Literal("move"),
+    position: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  }),
+  Schema.Struct({
+    target: Schema.Literal("guider"),
+    action: Schema.Literal("start"),
+    calibrate: Schema.optionalKey(Schema.Boolean),
+  }),
+  Schema.Struct({ target: Schema.Literal("guider"), action: Schema.Literal("stop") }),
+  Schema.Struct({
+    target: Schema.Literal("dome"),
+    action: Schema.Literals(["open", "close", "park", "home", "stop"]),
+  }),
+]);
+export type ObservatoryEquipmentCommand = typeof ObservatoryEquipmentCommand.Type;
 
 export interface ObservatoryCameraFrame {
   readonly timestamp: number;

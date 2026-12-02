@@ -1,6 +1,7 @@
 import {
   type DeviceKind,
   type DeviceState,
+  type EquipmentAction,
   type MountAction,
   ObservatoryDriver,
   ObservatoryDriverError,
@@ -45,10 +46,12 @@ const MountInfo = Schema.Struct({
   Slewing: Reading,
 });
 
-const reading = (value: unknown): number => {
+const optionalReading = (value: unknown): number | undefined => {
   const parsed = typeof value === "string" ? Number(value) : value;
-  return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : 0;
+  return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : undefined;
 };
+
+const reading = (value: unknown): number => optionalReading(value) ?? 0;
 
 const CameraInfo = Schema.Struct({
   ...Device,
@@ -56,25 +59,72 @@ const CameraInfo = Schema.Struct({
   YSize: Schema.optional(Schema.Number),
   PixelSize: Schema.optional(Schema.Number),
   Temperature: Schema.optional(Schema.Number),
+  TargetTemp: Reading,
+  CoolerOn: Schema.optional(Schema.Boolean),
+  CanSetTemperature: Schema.optional(Schema.Boolean),
   IsExposing: Schema.optional(Schema.Boolean),
 });
 
 const FilterWheelInfo = Schema.Struct({
   ...Device,
-  AvailableFilters: Schema.optional(Schema.Array(Schema.Struct({ Name: Schema.String }))),
+  SelectedFilter: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        Name: Schema.optional(Schema.NullOr(Schema.String)),
+        Id: Schema.optional(Schema.NullOr(Schema.Int)),
+      }),
+    ),
+  ),
+  AvailableFilters: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        Name: Schema.String,
+        Id: Schema.optional(Schema.Int),
+      }),
+    ),
+  ),
+});
+
+const FlatPanelInfo = Schema.Struct({
+  ...Device,
+  CoverState: Schema.optional(Schema.NullOr(Schema.String)),
+  LightOn: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  Brightness: Reading,
+  MinBrightness: Reading,
+  MaxBrightness: Reading,
+  SupportsOpenClose: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  SupportsOnOff: Schema.optional(Schema.NullOr(Schema.Boolean)),
+});
+
+const FocuserInfo = Schema.Struct({
+  ...Device,
+  Position: Reading,
+  IsMoving: Schema.optional(Schema.NullOr(Schema.Boolean)),
 });
 
 const SafetyMonitorInfo = Schema.Struct({ ...Device, IsSafe: Schema.optional(Schema.Boolean) });
 const DeviceInfo = Schema.Struct(Device);
 const isObservatoryDriverError = Schema.is(ObservatoryDriverError);
 
+const DEVICE_ROUTE_SLUGS: Record<DeviceKind, string> = {
+  mount: "mount",
+  camera: "camera",
+  filterWheel: "filterwheel",
+  focuser: "focuser",
+  rotator: "rotator",
+  guider: "guider",
+  dome: "dome",
+  flatPanel: "flatdevice",
+  switch: "switch",
+  weather: "weather",
+  safetyMonitor: "safetymonitor",
+};
+
 /** Devices read only for their connection state, by Advanced API equipment path. */
 const OTHER_DEVICES: ReadonlyArray<readonly [DeviceKind, string]> = [
-  ["focuser", "focuser"],
   ["rotator", "rotator"],
   ["guider", "guider"],
   ["dome", "dome"],
-  ["flatPanel", "flatdevice"],
   ["switch", "switch"],
   ["weather", "weather"],
 ];
@@ -144,6 +194,17 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
       ),
     );
 
+  // An older plugin without a secondary equipment route should not hide the devices it does report.
+  const readOptional = <A, I>(path: string, schema: Schema.Codec<A, I>, fallback: A) =>
+    read("status", path, schema).pipe(
+      Effect.catchTags({
+        ObservatoryDriverError: (error) =>
+          error.reason === "unreachable" && error.detail.startsWith("NINA did not answer")
+            ? Effect.fail(error)
+            : Effect.succeed(fallback),
+      }),
+    );
+
   const recentImages = call("read images", "/image-history", { all: true }).pipe(
     Effect.map((history) =>
       Array.isArray(history)
@@ -172,23 +233,18 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
       mount: read("status", "/equipment/mount/info", MountInfo),
       camera: read("status", "/equipment/camera/info", CameraInfo),
       filterWheel: read("status", "/equipment/filterwheel/info", FilterWheelInfo),
+      focuser: readOptional("/equipment/focuser/info", FocuserInfo, { Connected: false }),
+      flatPanel: readOptional("/equipment/flatdevice/info", FlatPanelInfo, { Connected: false }),
       safety: read("status", "/equipment/safetymonitor/info", SafetyMonitorInfo),
       others: Effect.forEach(
         OTHER_DEVICES,
         ([kind, path]) =>
-          read("status", `/equipment/${path}/info`, DeviceInfo).pipe(
+          readOptional(`/equipment/${path}/info`, DeviceInfo, { Connected: false }).pipe(
             Effect.map((info): DeviceState => ({
               kind,
               connected: info.Connected,
               name: info.Name ?? "",
             })),
-            // An older plugin without this route should not hide the devices it does report.
-            Effect.catchTags({
-              ObservatoryDriverError: (error) =>
-                error.reason === "unreachable" && error.detail.startsWith("NINA did not answer")
-                  ? Effect.fail(error)
-                  : Effect.succeed<DeviceState>({ kind, connected: false, name: "" }),
-            }),
           ),
         { concurrency: "unbounded" },
       ),
@@ -207,77 +263,126 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         mount,
         camera,
         filterWheel,
+        focuser,
+        flatPanel,
         safety,
         others,
         sequence,
         recentImages,
         focalLengthMm,
-      }): ObservatoryStatus => ({
-        driver: "NINA",
-        devices: [
-          { kind: "mount", connected: mount.Connected, name: mount.Name ?? "" },
-          { kind: "camera", connected: camera.Connected, name: camera.Name ?? "" },
-          { kind: "filterWheel", connected: filterWheel.Connected, name: filterWheel.Name ?? "" },
-          ...others,
-          { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
-        ],
-        site:
-          mount.Connected && mount.SiteLatitude != null && mount.SiteLongitude != null
+      }): ObservatoryStatus => {
+        const targetTemperatureC = optionalReading(camera.TargetTemp);
+        const currentFilter = filterWheel.Connected
+          ? (filterWheel.SelectedFilter?.Name ?? undefined) || undefined
+          : undefined;
+        const focuserPosition = focuser.Connected ? optionalReading(focuser.Position) : undefined;
+        return {
+          driver: "NINA",
+          devices: [
+            { kind: "mount", connected: mount.Connected, name: mount.Name ?? "" },
+            { kind: "camera", connected: camera.Connected, name: camera.Name ?? "" },
+            {
+              kind: "filterWheel",
+              connected: filterWheel.Connected,
+              name: filterWheel.Name ?? "",
+            },
+            { kind: "focuser", connected: focuser.Connected, name: focuser.Name ?? "" },
+            { kind: "flatPanel", connected: flatPanel.Connected, name: flatPanel.Name ?? "" },
+            ...others,
+            { kind: "safetyMonitor", connected: safety.Connected, name: safety.Name ?? "" },
+          ],
+          site:
+            mount.Connected && mount.SiteLatitude != null && mount.SiteLongitude != null
+              ? {
+                  latitudeDeg: reading(mount.SiteLatitude),
+                  longitudeDeg: reading(mount.SiteLongitude),
+                  elevationM: reading(mount.SiteElevation),
+                }
+              : undefined,
+          mount: {
+            connected: mount.Connected,
+            raDeg: reading(mount.RightAscension) * 15,
+            decDeg: reading(mount.Declination),
+            altitudeDeg: reading(mount.Altitude),
+            azimuthDeg: reading(mount.Azimuth),
+            sideOfPier:
+              mount.SideOfPier === "pierEast"
+                ? "east"
+                : mount.SideOfPier === "pierWest"
+                  ? "west"
+                  : "unknown",
+            parked: mount.AtPark === true,
+            tracking: mount.TrackingEnabled === true,
+            slewing: mount.Slewing === true,
+          },
+          camera: {
+            connected: camera.Connected,
+            name: camera.Name ?? "",
+            temperatureC: camera.Temperature,
+            ...(targetTemperatureC === undefined ? {} : { targetTemperatureC }),
+            ...(camera.CoolerOn === undefined ? {} : { coolerOn: camera.CoolerOn }),
+            ...(camera.CanSetTemperature === undefined
+              ? {}
+              : { canSetTemperature: camera.CanSetTemperature }),
+            exposing: camera.IsExposing ?? false,
+          },
+          filters: filterWheel.Connected
+            ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
+            : [],
+          ...(currentFilter === undefined ? {} : { currentFilter }),
+          ...(flatPanel.Connected
             ? {
-                latitudeDeg: reading(mount.SiteLatitude),
-                longitudeDeg: reading(mount.SiteLongitude),
-                elevationM: reading(mount.SiteElevation),
+                flatPanel: {
+                  coverState:
+                    flatPanel.CoverState === "Open"
+                      ? ("open" as const)
+                      : flatPanel.CoverState === "Closed"
+                        ? ("closed" as const)
+                        : ("unknown" as const),
+                  lightOn: flatPanel.LightOn === true,
+                  brightness: reading(flatPanel.Brightness),
+                  minBrightness: reading(flatPanel.MinBrightness),
+                  maxBrightness: reading(flatPanel.MaxBrightness),
+                  supportsOpenClose: flatPanel.SupportsOpenClose !== false,
+                  supportsOnOff: flatPanel.SupportsOnOff !== false,
+                },
               }
-            : undefined,
-        mount: {
-          connected: mount.Connected,
-          raDeg: reading(mount.RightAscension) * 15,
-          decDeg: reading(mount.Declination),
-          altitudeDeg: reading(mount.Altitude),
-          azimuthDeg: reading(mount.Azimuth),
-          sideOfPier:
-            mount.SideOfPier === "pierEast"
-              ? "east"
-              : mount.SideOfPier === "pierWest"
-                ? "west"
-                : "unknown",
-          parked: mount.AtPark === true,
-          tracking: mount.TrackingEnabled === true,
-          slewing: mount.Slewing === true,
-        },
-        camera: {
-          connected: camera.Connected,
-          name: camera.Name ?? "",
-          temperatureC: camera.Temperature,
-          exposing: camera.IsExposing ?? false,
-        },
-        filters: filterWheel.Connected
-          ? (filterWheel.AvailableFilters ?? []).map((filter) => filter.Name)
-          : [],
-        safe: safety.Connected ? safety.IsSafe : undefined,
-        sequence,
-        recentImages,
-        optics:
-          camera.Connected &&
-          camera.XSize !== undefined &&
-          camera.YSize !== undefined &&
-          camera.PixelSize !== undefined &&
-          camera.PixelSize > 0 &&
-          focalLengthMm !== undefined
-            ? {
-                widthPx: camera.XSize,
-                heightPx: camera.YSize,
-                pixelSizeUm: camera.PixelSize,
-                focalLengthMm,
-              }
-            : undefined,
-      }),
+            : {}),
+          ...(focuserPosition === undefined
+            ? {}
+            : {
+                focuser: {
+                  position: Math.round(focuserPosition),
+                  moving: focuser.IsMoving === true,
+                },
+              }),
+          safe: safety.Connected ? safety.IsSafe : undefined,
+          sequence,
+          recentImages,
+          optics:
+            camera.Connected &&
+            camera.XSize !== undefined &&
+            camera.YSize !== undefined &&
+            camera.PixelSize !== undefined &&
+            camera.PixelSize > 0 &&
+            focalLengthMm !== undefined
+              ? {
+                  widthPx: camera.XSize,
+                  heightPx: camera.YSize,
+                  pixelSizeUm: camera.PixelSize,
+                  focalLengthMm,
+                }
+              : undefined,
+        };
+      },
     ),
     Effect.withSpan("NinaDriver.status"),
   );
 
   const mount = (action: MountAction) => {
     switch (action.action) {
+      case "home":
+        return call("home mount", "/equipment/mount/home");
       case "park":
         return call("park", "/equipment/mount/park");
       case "unpark":
@@ -294,11 +399,145 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     }
   };
 
+  const runEquipment = Effect.fn("ObservatoryDriver.equipment")(function* (
+    action: EquipmentAction,
+  ) {
+    switch (action.target) {
+      case "device":
+        return String(
+          yield* call(
+            `${action.action} ${action.kind}`,
+            `/equipment/${DEVICE_ROUTE_SLUGS[action.kind]}/${action.action}`,
+          ),
+        );
+      case "mount":
+        if (action.action === "trackingOn") {
+          return String(yield* call("enable tracking", "/equipment/mount/tracking", { mode: 0 }));
+        }
+        if (action.action === "trackingOff") {
+          return String(yield* call("disable tracking", "/equipment/mount/tracking", { mode: 4 }));
+        }
+        return String(yield* mount({ action: action.action }));
+      case "camera":
+        switch (action.action) {
+          case "capture":
+            return String(
+              yield* call("capture image", "/equipment/camera/capture", {
+                duration: action.durationSec,
+                waitForResult: false,
+                omitImage: true,
+                save: action.save ?? true,
+                solve: action.solve ?? false,
+                ...(action.gain === undefined ? {} : { gain: action.gain }),
+              }),
+            );
+          case "abort":
+            return String(yield* call("abort exposure", "/equipment/camera/abort-exposure"));
+          case "cool":
+            return String(
+              yield* call("cool camera", "/equipment/camera/cool", {
+                temperature: action.temperatureC,
+                cancel: false,
+                minutes: -1,
+              }),
+            );
+          case "warm":
+            return String(
+              yield* call("warm camera", "/equipment/camera/warm", {
+                cancel: false,
+                minutes: -1,
+              }),
+            );
+        }
+      case "filterWheel": {
+        const wheel = yield* read("read filters", "/equipment/filterwheel/info", FilterWheelInfo);
+        const filters = (wheel.AvailableFilters ?? []).map((filter, index) => ({
+          name: filter.Name,
+          id: filter.Id ?? index,
+        }));
+        const slot = filters.find((candidate) => candidate.name === action.filter);
+        if (slot === undefined) {
+          return yield* new ObservatoryDriverError({
+            operation: "change filter",
+            reason: "refused",
+            detail: `NINA's filter wheel has no ${action.filter}. Its filters: ${filters.map((candidate) => candidate.name).join(", ") || "none"}.`,
+          });
+        }
+        return String(
+          yield* call("change filter", "/equipment/filterwheel/change-filter", {
+            filterId: slot.id,
+          }),
+        );
+      }
+      case "flatPanel":
+        switch (action.action) {
+          case "openCover":
+            return String(
+              yield* call("open flat panel cover", "/equipment/flatdevice/set-cover", {
+                closed: false,
+              }),
+            );
+          case "closeCover":
+            return String(
+              yield* call("close flat panel cover", "/equipment/flatdevice/set-cover", {
+                closed: true,
+              }),
+            );
+          case "lightOn":
+            return String(
+              yield* call("turn flat panel light on", "/equipment/flatdevice/set-light", {
+                on: true,
+              }),
+            );
+          case "lightOff":
+            return String(
+              yield* call("turn flat panel light off", "/equipment/flatdevice/set-light", {
+                on: false,
+              }),
+            );
+          case "setBrightness":
+            return String(
+              yield* call("set flat panel brightness", "/equipment/flatdevice/set-brightness", {
+                brightness: action.brightness,
+              }),
+            );
+        }
+      case "focuser":
+        switch (action.action) {
+          case "autofocus":
+            return String(
+              yield* call("autofocus", "/equipment/focuser/auto-focus", { cancel: false }),
+            );
+          case "cancelAutofocus":
+            return String(
+              yield* call("cancel autofocus", "/equipment/focuser/auto-focus", { cancel: true }),
+            );
+          case "stop":
+            return String(yield* call("stop focuser", "/equipment/focuser/stop-move"));
+          case "move":
+            return String(
+              yield* call("move focuser", "/equipment/focuser/move", { position: action.position }),
+            );
+        }
+      case "guider":
+        return action.action === "start"
+          ? String(
+              yield* call("start guiding", "/equipment/guider/start", {
+                calibrate: action.calibrate ?? false,
+              }),
+            )
+          : String(yield* call("stop guiding", "/equipment/guider/stop"));
+      case "dome":
+        return String(yield* call(`${action.action} dome`, `/equipment/dome/${action.action}`));
+    }
+  });
+
   return ObservatoryDriver.of({
     name: "NINA",
     ping: read("ping", "/version", Schema.String).pipe(Effect.asVoid),
     status,
     mount: Effect.fn("ObservatoryDriver.mount")((action) => mount(action).pipe(Effect.map(String))),
+    equipment: runEquipment,
     readSequence: call("read sequence", "/sequence/state"),
     guiding: read(
       "read guider",

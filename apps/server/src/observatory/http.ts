@@ -56,8 +56,18 @@ const readStatus = Effect.gen(function* () {
         ...(status.camera.temperatureC === undefined
           ? {}
           : { temperatureC: status.camera.temperatureC }),
+        ...(status.camera.targetTemperatureC === undefined
+          ? {}
+          : { targetTemperatureC: status.camera.targetTemperatureC }),
+        ...(status.camera.coolerOn === undefined ? {} : { coolerOn: status.camera.coolerOn }),
+        ...(status.camera.canSetTemperature === undefined
+          ? {}
+          : { canSetTemperature: status.camera.canSetTemperature }),
       },
       ...(status.filters.length === 0 ? {} : { filters: status.filters }),
+      ...(status.currentFilter === undefined ? {} : { currentFilter: status.currentFilter }),
+      ...(status.flatPanel === undefined ? {} : { flatPanel: status.flatPanel }),
+      ...(status.focuser === undefined ? {} : { focuser: status.focuser }),
       ...(status.safe === undefined ? {} : { safe: status.safe }),
       ...(status.sequence === undefined ? {} : { sequence: status.sequence }),
       ...(status.optics === undefined ? {} : { optics: status.optics }),
@@ -227,6 +237,26 @@ export const layer = HttpApiBuilder.group(
                   )
           ).pipe(
             Effect.as({ ok: true } as const),
+            Effect.catchTags({
+              ObservatoryDriverError: (error) =>
+                Effect.succeed({ ok: false, detail: error.detail } as const),
+            }),
+          );
+        }),
+      )
+      .handle(
+        "equipment",
+        Effect.fn("environment.observatory.equipment")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* observatory.connected.pipe(
+            Effect.flatMap((driver) => driver.equipment(args.payload)),
+            Effect.map((message) => {
+              const trimmed = message.trim();
+              return trimmed === ""
+                ? ({ ok: true } as const)
+                : ({ ok: true, message: trimmed } as const);
+            }),
             Effect.catchTags({
               ObservatoryDriverError: (error) =>
                 Effect.succeed({ ok: false, detail: error.detail } as const),

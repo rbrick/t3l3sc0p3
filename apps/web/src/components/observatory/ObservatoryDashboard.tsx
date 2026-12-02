@@ -44,6 +44,7 @@ import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
 import { ObservatoryFramingSection } from "./ObservatoryFramingSection";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
+import { ObservatoryManualControls } from "./ObservatoryManualControls";
 import { ObservatoryRigStatusView } from "./ObservatoryRigStatus";
 import { ObservatorySequences } from "./ObservatorySequences";
 import { upsertObservatorySequence } from "./observatorySequenceEditor.logic";
@@ -450,6 +451,17 @@ function RigCard({
             saveSequences(upsertObservatorySequence(sequences, sequence, previousName))
           }
           onDelete={(name) => saveSequences(sequences.filter((saved) => saved.name !== name))}
+          controllerThreadId={controllerThreadId}
+          activeThreadId={activeThreadId}
+          onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+        />
+      ) : null}
+
+      {(inPanel || expanded) && control?.state === "online" && status !== null ? (
+        <ObservatoryManualControls
+          environmentId={environmentId}
+          status={status}
+          canOperate={canOperate}
           controllerThreadId={controllerThreadId}
           activeThreadId={activeThreadId}
           onAfterCommand={() => refreshObservatoryStatus(environmentId)}

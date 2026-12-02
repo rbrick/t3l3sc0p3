@@ -61,9 +61,30 @@ export interface ObservatoryStatus {
     readonly connected: boolean;
     readonly name: string;
     readonly temperatureC: number | undefined;
+    readonly targetTemperatureC?: number | undefined;
+    readonly coolerOn?: boolean | undefined;
+    readonly canSetTemperature?: boolean | undefined;
     readonly exposing: boolean;
   };
   readonly filters: ReadonlyArray<string>;
+  readonly currentFilter?: string | undefined;
+  readonly flatPanel?:
+    | {
+        readonly coverState: "open" | "closed" | "unknown";
+        readonly lightOn: boolean;
+        readonly brightness: number;
+        readonly minBrightness: number;
+        readonly maxBrightness: number;
+        readonly supportsOpenClose: boolean;
+        readonly supportsOnOff: boolean;
+      }
+    | undefined;
+  readonly focuser?:
+    | {
+        readonly position: number;
+        readonly moving: boolean;
+      }
+    | undefined;
   /** Undefined when no safety monitor is connected; unattended runs should then be refused. */
   readonly safe: boolean | undefined;
   /** Undefined when the sequencer could not be read. */
@@ -104,10 +125,49 @@ export interface ImageSummary {
 }
 
 export type MountAction =
+  | { readonly action: "home" }
   | { readonly action: "park" }
   | { readonly action: "unpark" }
   | { readonly action: "stop" }
   | { readonly action: "slew"; readonly target: Target; readonly center: boolean };
+
+/** Direct manual equipment control outside an autonomous sequence. */
+export type EquipmentAction =
+  | {
+      readonly target: "device";
+      readonly kind: DeviceKind;
+      readonly action: "connect" | "disconnect";
+    }
+  | {
+      readonly target: "mount";
+      readonly action: "home" | "park" | "unpark" | "stop" | "trackingOn" | "trackingOff";
+    }
+  | {
+      readonly target: "camera";
+      readonly action: "capture";
+      readonly durationSec: number;
+      readonly gain?: number | undefined;
+      readonly solve?: boolean | undefined;
+      readonly save?: boolean | undefined;
+    }
+  | { readonly target: "camera"; readonly action: "abort" }
+  | { readonly target: "camera"; readonly action: "cool"; readonly temperatureC: number }
+  | { readonly target: "camera"; readonly action: "warm" }
+  | { readonly target: "filterWheel"; readonly action: "select"; readonly filter: string }
+  | {
+      readonly target: "flatPanel";
+      readonly action: "openCover" | "closeCover" | "lightOn" | "lightOff";
+    }
+  | { readonly target: "flatPanel"; readonly action: "setBrightness"; readonly brightness: number }
+  | { readonly target: "focuser"; readonly action: "autofocus" | "cancelAutofocus" | "stop" }
+  | { readonly target: "focuser"; readonly action: "move"; readonly position: number }
+  | {
+      readonly target: "guider";
+      readonly action: "start";
+      readonly calibrate?: boolean | undefined;
+    }
+  | { readonly target: "guider"; readonly action: "stop" }
+  | { readonly target: "dome"; readonly action: "open" | "close" | "park" | "home" | "stop" };
 
 /** One target's imaging run, independent of any control program's sequence format. */
 /** One step of a session's startup or teardown, outside the imaging itself. */
@@ -167,6 +227,7 @@ export class ObservatoryDriver extends Context.Service<
     readonly ping: Effect.Effect<void, ObservatoryDriverError>;
     readonly status: Effect.Effect<ObservatoryStatus, ObservatoryDriverError>;
     readonly mount: (action: MountAction) => Effect.Effect<string, ObservatoryDriverError>;
+    readonly equipment: (action: EquipmentAction) => Effect.Effect<string, ObservatoryDriverError>;
     readonly readSequence: Effect.Effect<unknown, ObservatoryDriverError>;
     /** Replaces the loaded sequence with `sequence`, built in the backend's own format. Does not start it. */
     readonly loadSequence: (

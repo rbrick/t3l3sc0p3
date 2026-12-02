@@ -74,6 +74,7 @@ import {
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
 import {
   ObservatoryCameraServerStatus,
+  ObservatoryEquipmentCommand,
   ObservatoryGuiding,
   ObservatoryCameraServerAction,
   ObservatorySequenceCommand,
@@ -955,6 +956,22 @@ class EnvironmentObservatoryHttpApi extends HttpApiGroup.make("observatory")
       payload: ObservatorySequenceCommand,
       success: Schema.Union([
         Schema.Struct({ ok: Schema.Literal(true) }),
+        Schema.Struct({ ok: Schema.Literal(false), detail: Schema.String }),
+      ]),
+      error: [
+        EnvironmentAuthInvalidError,
+        EnvironmentScopeRequiredError,
+        EnvironmentRequestInvalidError,
+        EnvironmentInternalError,
+      ],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("equipment", "/api/observatory/equipment", {
+      headers: OptionalBearerHeaders,
+      payload: ObservatoryEquipmentCommand,
+      success: Schema.Union([
+        Schema.Struct({ ok: Schema.Literal(true), message: Schema.optionalKey(Schema.String) }),
         Schema.Struct({ ok: Schema.Literal(false), detail: Schema.String }),
       ]),
       error: [

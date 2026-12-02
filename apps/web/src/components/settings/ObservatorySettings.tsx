@@ -15,6 +15,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { ObservatoryCameraServer } from "../observatory/ObservatoryCameraServer";
+import { ObservatoryManualControls } from "../observatory/ObservatoryManualControls";
 import { ObservatoryUsbCameraSetup } from "../observatory/ObservatoryUsbCameraSetup";
 import { ObservatoryRigStatusView } from "../observatory/ObservatoryRigStatus";
 import { ObservatorySequences } from "../observatory/ObservatorySequences";
@@ -374,6 +375,17 @@ export function ObservatorySettings() {
               onAfterCommand={() => refreshObservatoryStatus(environmentId)}
             />
           ) : null}
+        </div>
+      ) : null}
+      {usesNina && rigStatus !== null && rigStatus.control.state === "online" ? (
+        <div className="px-2 pb-3">
+          <ObservatoryManualControls
+            environmentId={environmentId}
+            status={rigStatus}
+            canOperate={canOperate}
+            controllerThreadId={rigStatus.controllerThreadId}
+            onAfterCommand={() => refreshObservatoryStatus(environmentId)}
+          />
         </div>
       ) : null}
     </SettingsSection>

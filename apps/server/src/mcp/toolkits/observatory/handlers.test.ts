@@ -56,6 +56,7 @@ const makeDeps = (controller: Ref.Ref<ThreadId | undefined>, callerThreadId: Thr
       optics: undefined,
     }),
     mount: () => Effect.succeed("Slewed."),
+    equipment: () => Effect.succeed("Done."),
     readSequence: Effect.succeed({}),
     loadSequence: () => Effect.void,
     image: () => Effect.succeed(Uint8Array.of()),

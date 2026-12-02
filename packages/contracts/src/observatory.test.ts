@@ -1,6 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Schema from "effect/Schema";
 
-import { decodeObservatoryCameraFrame, encodeObservatoryCameraFrame } from "./observatory.ts";
+import {
+  decodeObservatoryCameraFrame,
+  encodeObservatoryCameraFrame,
+  ObservatoryEquipmentCommand,
+} from "./observatory.ts";
 
 describe("observatory camera wire format", () => {
   it("round-trips a keyframe without copying its decoded payload", () => {
@@ -19,5 +24,33 @@ describe("observatory camera wire format", () => {
   it("rejects truncated and unknown frame headers", () => {
     expect(decodeObservatoryCameraFrame(Uint8Array.of(1, 0, 0, 0, 1))).toBeUndefined();
     expect(decodeObservatoryCameraFrame(Uint8Array.of(2, 0, 0, 0, 1, 0x65))).toBeUndefined();
+  });
+});
+
+describe("observatory equipment command contract", () => {
+  const decodeCommand = Schema.decodeUnknownSync(ObservatoryEquipmentCommand);
+
+  it("accepts valid manual device commands and rejects invalid parameters", () => {
+    expect(decodeCommand({ target: "mount", action: "home" })).toEqual({
+      target: "mount",
+      action: "home",
+    });
+    expect(
+      decodeCommand({ target: "camera", action: "capture", durationSec: 5, gain: 100, save: true }),
+    ).toEqual({ target: "camera", action: "capture", durationSec: 5, gain: 100, save: true });
+    expect(decodeCommand({ target: "filterWheel", action: "select", filter: "Ha" })).toEqual({
+      target: "filterWheel",
+      action: "select",
+      filter: "Ha",
+    });
+    expect(decodeCommand({ target: "flatPanel", action: "openCover" })).toEqual({
+      target: "flatPanel",
+      action: "openCover",
+    });
+
+    expect(() => decodeCommand({ target: "camera", action: "capture", durationSec: 0 })).toThrow();
+    expect(() => decodeCommand({ target: "camera", action: "cool", temperatureC: -75 })).toThrow();
+    expect(() => decodeCommand({ target: "filterWheel", action: "select", filter: "" })).toThrow();
+    expect(() => decodeCommand({ target: "focuser", action: "move", position: -1 })).toThrow();
   });
 });
