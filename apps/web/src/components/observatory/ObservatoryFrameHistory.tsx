@@ -21,6 +21,11 @@ import { usePreparedConnection } from "../../state/session";
 import { Button } from "../ui/button";
 import {
   createFrameUrlCache,
+  decodeReadyHistoryFrames,
+  encodeReadyHistoryFrames,
+  formatFrameDetails,
+  formatFramePrimaryLabel,
+  formatFrameSecondaryDetails,
   formatFrameTime,
   frameCacheKey,
   pickAdjacentFrameIndex,
@@ -49,15 +54,6 @@ type FetchStatus =
       readonly key: string;
       readonly type: "error";
     };
-
-const imageDetails = (image: ObservatoryImage) =>
-  [
-    image.targetName,
-    image.filter,
-    `${image.exposureSec} s`,
-    image.hfr === undefined ? null : `HFR ${image.hfr.toFixed(2)}`,
-    image.stars === undefined ? null : `★ ${image.stars}`,
-  ].filter((part) => part !== null && part !== "");
 
 const FrameStateDot = ({ state }: { readonly state: ObservatoryImagePreviewState }) => (
   <span
@@ -112,10 +108,7 @@ export function ObservatoryFrameHistory({
     readonly key: string;
     readonly nonce: number;
   } | null>(null);
-  const [loadedFrame, setLoadedFrame] = useState<{
-    readonly key: string;
-    readonly url: string;
-  } | null>(null);
+  const [loadedUrls, setLoadedUrls] = useState<Readonly<Record<string, string>>>({});
   const [fetchStatus, setFetchStatus] = useState<FetchStatus | null>(null);
 
   const latest = images.at(-1);
@@ -123,9 +116,11 @@ export function ObservatoryFrameHistory({
     (picked !== null ? images.find((image) => image.index === picked) : undefined) ?? latest;
   const shownIndex = shown?.index ?? null;
   const cacheKey = shown === undefined ? null : frameCacheKey(environmentId, shown);
-  const cachedUrl = cacheKey === null ? undefined : frameUrlCache.get(cacheKey);
+  const cachedUrl =
+    cacheKey === null ? undefined : (loadedUrls[cacheKey] ?? frameUrlCache.peek(cacheKey));
   const retryNonce =
     retryRequest !== null && retryRequest.key === cacheKey ? retryRequest.nonce : 0;
+  const readyHistoryEncoded = historyOpen ? encodeReadyHistoryFrames(environmentId, images) : "";
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Requests the selected frame from the server's non-blocking preview queue and polls while queued or processing.
   useEffect(() => {
@@ -154,7 +149,9 @@ export function ObservatoryFrameHistory({
           if (result.status === "ready") {
             const url = `data:image/jpeg;base64,${result.jpegBase64}`;
             frameUrlCache.set(cacheKey, url);
-            setLoadedFrame({ key: cacheKey, url });
+            setLoadedUrls((current) =>
+              current[cacheKey] === url ? current : { ...current, [cacheKey]: url },
+            );
             setFetchStatus(null);
             onQueueProgress?.();
             return;
@@ -187,14 +184,48 @@ export function ObservatoryFrameHistory({
     };
   }, [cacheKey, onQueueProgress, prepared, retryNonce, shownIndex]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Hydrates thumbnails for server-ready frames while the history grid is open without queuing uncached renders.
+  useEffect(() => {
+    if (prepared._tag === "None" || readyHistoryEncoded === "") return;
+    const entries = decodeReadyHistoryFrames(readyHistoryEncoded);
+    if (entries.length === 0) return;
+
+    const connection = prepared.value;
+    const abort = new AbortController();
+
+    void (async () => {
+      for (const entry of entries) {
+        if (abort.signal.aborted) break;
+        if (frameUrlCache.has(entry.key)) continue;
+        try {
+          const result = await runEnvironmentSpeech(getObservatoryImage(connection, entry.index), {
+            signal: abort.signal,
+          });
+          if (abort.signal.aborted || result.status !== "ready") continue;
+          const url = `data:image/jpeg;base64,${result.jpegBase64}`;
+          frameUrlCache.set(entry.key, url);
+          setLoadedUrls((current) =>
+            current[entry.key] === url ? current : { ...current, [entry.key]: url },
+          );
+        } catch {
+          // Ignore transient or aborted thumbnail reads; explicit selection handles retries.
+        }
+      }
+    })();
+
+    return () => {
+      abort.abort();
+    };
+  }, [prepared, readyHistoryEncoded]);
+
   if (shown === undefined || latest === undefined || cacheKey === null) return null;
 
-  const activeUrl = cachedUrl ?? (loadedFrame?.key === cacheKey ? loadedFrame.url : undefined);
+  const activeUrl = cachedUrl;
   const activeStatus = fetchStatus?.key === cacheKey ? fetchStatus : null;
   const shownPos = images.findIndex((image) => image.index === shown.index);
   const olderIndex = pickAdjacentFrameIndex(images, shown.index, "older");
   const newerIndex = pickAdjacentFrameIndex(images, shown.index, "newer");
-  const details = imageDetails(shown);
+  const details = formatFrameDetails(shown);
   const queueBusy =
     imageQueue !== undefined &&
     (imageQueue.processingIndex !== undefined || imageQueue.queuedIndices.length > 0);
@@ -325,35 +356,14 @@ export function ObservatoryFrameHistory({
         </p>
       ) : null}
 
-      {images.length > 1 ? (
-        <div className="flex gap-1 overflow-x-auto pb-1">
-          {images.toReversed().map((image) => {
-            const key = frameCacheKey(environmentId, image);
-            const state = resolveFramePreviewState(image.previewState, frameUrlCache.has(key));
-            return (
-              <Button
-                key={image.index}
-                size="xs"
-                variant={image.index === shown.index ? "secondary" : "ghost-muted"}
-                aria-pressed={image.index === shown.index}
-                title={imageDetails(image).join(" · ")}
-                onClick={() => setPicked(image.index === latest.index ? null : image.index)}
-              >
-                <FrameStateDot state={state} />
-                {image.filter || `${image.exposureSec} s`}
-                {image.hfr === undefined ? null : ` ${image.hfr.toFixed(1)}`}
-              </Button>
-            );
-          })}
-        </div>
-      ) : null}
-
       {historyOpen && images.length > 1 ? (
-        <ul className="grid max-h-56 gap-1 overflow-y-auto rounded-md border border-border/60 bg-muted/30 p-1.5 text-xs">
+        <ul className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-1.5 overflow-y-auto rounded-md border border-border/60 bg-muted/30 p-1.5 text-xs">
           {images.toReversed().map((image) => {
             const key = frameCacheKey(environmentId, image);
-            const state = resolveFramePreviewState(image.previewState, frameUrlCache.has(key));
+            const thumbUrl = loadedUrls[key] ?? frameUrlCache.peek(key);
+            const state = resolveFramePreviewState(image.previewState, thumbUrl !== undefined);
             const time = formatFrameTime(image.takenAt);
+            const secondary = formatFrameSecondaryDetails(image);
             const selected = image.index === shown.index;
             return (
               <li key={image.index}>
@@ -363,19 +373,35 @@ export function ObservatoryFrameHistory({
                   onClick={() => setPicked(image.index === latest.index ? null : image.index)}
                   className={
                     selected
-                      ? "flex w-full items-center justify-between gap-2 rounded bg-secondary px-2 py-1 text-left"
-                      : "flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left hover:bg-muted/60"
+                      ? "flex w-full items-center gap-2 rounded-md border border-ring/50 bg-secondary p-1.5 text-left"
+                      : "flex w-full items-center gap-2 rounded-md border border-border/40 bg-background/40 p-1.5 text-left hover:bg-muted/60"
                   }
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <FrameStateDot state={state} />
-                    {time === "" ? null : (
-                      <span className="shrink-0 font-mono text-muted-foreground">{time}</span>
+                  <span className="flex aspect-[3/2] w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-black">
+                    {thumbUrl !== undefined ? (
+                      <img src={thumbUrl} alt="" className="size-full object-cover" />
+                    ) : state === "failed" ? (
+                      <AlertCircleIcon className="size-3.5 text-destructive" />
+                    ) : state === "queued" ? (
+                      <ClockIcon className="size-3.5 text-white/60" />
+                    ) : (
+                      <ImageIcon className="size-3.5 text-white/50" />
                     )}
-                    <span className="truncate">{imageDetails(image).join(" · ")}</span>
                   </span>
-                  <span className="shrink-0 text-muted-foreground">
-                    <FrameStateLabel state={state} />
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <FrameStateDot state={state} />
+                      <span className="truncate">{formatFramePrimaryLabel(image)}</span>
+                    </span>
+                    {secondary === "" ? null : (
+                      <span className="truncate text-2xs text-muted-foreground">{secondary}</span>
+                    )}
+                    <span className="flex items-center justify-between gap-1 text-2xs text-muted-foreground">
+                      {time === "" ? null : <span className="shrink-0 font-mono">{time}</span>}
+                      <span className="truncate">
+                        <FrameStateLabel state={state} />
+                      </span>
+                    </span>
                   </span>
                 </button>
               </li>

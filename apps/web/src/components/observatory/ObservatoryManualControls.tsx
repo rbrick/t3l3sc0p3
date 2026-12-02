@@ -94,59 +94,50 @@ function DeviceSection({
   readonly onToggleConnection: () => void;
   readonly children?: ReactNode;
 }) {
-  const canExpand = connected && children !== undefined;
   return (
-    <section className="rounded-md bg-muted/40 p-2 text-xs">
+    <section
+      className={
+        expanded
+          ? "col-span-full rounded-md border border-border/60 bg-muted/50 p-2 text-xs"
+          : "rounded-md bg-muted/40 text-xs transition-colors hover:bg-muted/60"
+      }
+    >
       <div className="flex items-center justify-between gap-2">
-        {canExpand ? (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-            onClick={onToggleExpanded}
-          >
-            <ChevronDownIcon
-              className={
-                expanded
-                  ? "size-3.5 shrink-0 text-muted-foreground"
-                  : "-rotate-90 size-3.5 shrink-0 text-muted-foreground"
-              }
-            />
-            <span
-              aria-hidden
-              className={
-                connected
-                  ? "size-1.5 shrink-0 rounded-full bg-success"
-                  : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
-              }
-            />
-            <span className="truncate font-medium">{title}</span>
-            {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
-          </button>
-        ) : (
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span
-              aria-hidden
-              className={
-                connected
-                  ? "size-1.5 shrink-0 rounded-full bg-success"
-                  : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
-              }
-            />
-            <span className="truncate font-medium">{title}</span>
-            {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
-          </span>
-        )}
-        <Button
-          size="xs"
-          variant={connected ? "ghost-muted" : "outline"}
-          disabled={busy}
-          onClick={onToggleConnection}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          className={
+            expanded
+              ? "flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              : "flex min-w-0 flex-1 items-center gap-1.5 p-2 text-left"
+          }
+          onClick={onToggleExpanded}
         >
-          {connected ? <T>Disconnect</T> : <T>Connect</T>}
-        </Button>
+          <span
+            aria-hidden
+            className={
+              connected
+                ? "size-1.5 shrink-0 rounded-full bg-success"
+                : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
+            }
+          />
+          <span className="truncate font-medium">{title}</span>
+          {summary ? <span className="truncate text-muted-foreground">· {summary}</span> : null}
+        </button>
+        {expanded ? (
+          <Button
+            size="xs"
+            variant={connected ? "ghost-muted" : "outline"}
+            disabled={busy}
+            onClick={onToggleConnection}
+          >
+            {connected ? <T>Disconnect</T> : <T>Connect</T>}
+          </Button>
+        ) : null}
       </div>
-      {canExpand && expanded ? <div className="mt-2 grid gap-2">{children}</div> : null}
+      {expanded && connected && children !== undefined ? (
+        <div className="mt-2 grid gap-2">{children}</div>
+      ) : null}
     </section>
   );
 }
@@ -170,7 +161,7 @@ export function ObservatoryManualControls({
   const gt = useGT();
   const resolve = useMessages();
   const prepared = usePreparedConnection(environmentId);
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
   const [openDevices, setOpenDevices] = useState<ReadonlySet<ObservatoryDeviceKind>>(
     () => new Set(),
   );
@@ -440,143 +431,84 @@ export function ObservatoryManualControls({
             </div>
           )}
 
-          {mountDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.mount)}
-              summary={mountDevice.connected ? mountSummary : undefined}
-              connected={mountDevice.connected}
-              expanded={openDevices.has("mount")}
-              onToggleExpanded={() => toggleDevice("mount")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("mount", mountDevice.connected)}
-            >
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand(
-                      { target: "mount", action: status.mount?.parked ? "unpark" : "park" },
-                      status.mount?.parked ? gt("Mount unparked.") : gt("Mount parked."),
-                    )
-                  }
-                >
-                  {status.mount?.parked ? <T>Unpark</T> : <T>Park</T>}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy || status.mount?.parked === true}
-                  onClick={() =>
-                    requestCommand({ target: "mount", action: "home" }, gt("Mount homed."))
-                  }
-                >
-                  <HomeIcon className="size-3" />
-                  <T>Go home</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant={status.mount?.tracking ? "secondary" : "outline"}
-                  disabled={busy || status.mount?.parked === true}
-                  onClick={() =>
-                    requestCommand(
-                      {
-                        target: "mount",
-                        action: status.mount?.tracking ? "trackingOff" : "trackingOn",
-                      },
-                      status.mount?.tracking ? gt("Tracking stopped.") : gt("Tracking started."),
-                    )
-                  }
-                >
-                  <CompassIcon className="size-3" />
-                  {status.mount?.tracking ? <T>Stop tracking</T> : <T>Track</T>}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    send({ target: "mount", action: "stop" }, gt("Mount slew stopped."))
-                  }
-                >
-                  <SquareIcon className="size-3" />
-                  <T>Stop</T>
-                </Button>
-              </div>
-            </DeviceSection>
-          ) : null}
-
-          {cameraDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.camera)}
-              summary={cameraDevice.connected ? cameraSummary : undefined}
-              connected={cameraDevice.connected}
-              expanded={openDevices.has("camera")}
-              onToggleExpanded={() => toggleDevice("camera")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("camera", cameraDevice.connected)}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div className="w-18">
-                  <Input
-                    size="compact"
-                    type="number"
-                    step="any"
-                    font="mono"
-                    aria-label={gt("Exposure duration (s)")}
-                    placeholder="5"
-                    disabled={busy}
-                    value={durationText}
-                    onChange={(event) => setDurationText(event.target.value)}
-                  />
-                </div>
-                <span className="text-muted-foreground">s</span>
-                <div className="w-18">
-                  <Input
-                    size="compact"
-                    type="number"
-                    step="1"
-                    font="mono"
-                    aria-label={gt("Gain (optional)")}
-                    placeholder={gt("Gain")}
-                    disabled={busy}
-                    value={gainText}
-                    onChange={(event) => setGainText(event.target.value)}
-                  />
-                </div>
-                <label className="flex items-center gap-1.5 text-xs">
-                  <Checkbox
-                    checked={saveCapture}
-                    disabled={busy}
-                    onCheckedChange={(checked) => setSaveCapture(checked === true)}
-                  />
-                  <T>Save</T>
-                </label>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy || status.camera?.exposing === true}
-                  onClick={captureImage}
-                >
-                  <CameraIcon className="size-3" />
-                  <T>Take picture</T>
-                </Button>
-                {status.camera?.exposing ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1.5">
+            {mountDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.mount)}
+                summary={mountDevice.connected ? mountSummary : undefined}
+                connected={mountDevice.connected}
+                expanded={openDevices.has("mount")}
+                onToggleExpanded={() => toggleDevice("mount")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("mount", mountDevice.connected)}
+              >
+                <div className="flex flex-wrap gap-1.5">
                   <Button
                     size="xs"
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      send({ target: "camera", action: "abort" }, gt("Exposure aborted."))
+                      requestCommand(
+                        { target: "mount", action: status.mount?.parked ? "unpark" : "park" },
+                        status.mount?.parked ? gt("Mount unparked.") : gt("Mount parked."),
+                      )
+                    }
+                  >
+                    {status.mount?.parked ? <T>Unpark</T> : <T>Park</T>}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy || status.mount?.parked === true}
+                    onClick={() =>
+                      requestCommand({ target: "mount", action: "home" }, gt("Mount homed."))
+                    }
+                  >
+                    <HomeIcon className="size-3" />
+                    <T>Go home</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant={status.mount?.tracking ? "secondary" : "outline"}
+                    disabled={busy || status.mount?.parked === true}
+                    onClick={() =>
+                      requestCommand(
+                        {
+                          target: "mount",
+                          action: status.mount?.tracking ? "trackingOff" : "trackingOn",
+                        },
+                        status.mount?.tracking ? gt("Tracking stopped.") : gt("Tracking started."),
+                      )
+                    }
+                  >
+                    <CompassIcon className="size-3" />
+                    {status.mount?.tracking ? <T>Stop tracking</T> : <T>Track</T>}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      send({ target: "mount", action: "stop" }, gt("Mount slew stopped."))
                     }
                   >
                     <SquareIcon className="size-3" />
-                    <T>Abort</T>
+                    <T>Stop</T>
                   </Button>
-                ) : null}
-              </div>
-              {status.camera?.canSetTemperature === false ? null : (
+                </div>
+              </DeviceSection>
+            ) : null}
+
+            {cameraDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.camera)}
+                summary={cameraDevice.connected ? cameraSummary : undefined}
+                connected={cameraDevice.connected}
+                expanded={openDevices.has("camera")}
+                onToggleExpanded={() => toggleDevice("camera")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("camera", cameraDevice.connected)}
+              >
                 <div className="flex flex-wrap items-center gap-1.5">
                   <div className="w-18">
                     <Input
@@ -584,385 +516,436 @@ export function ObservatoryManualControls({
                       type="number"
                       step="any"
                       font="mono"
-                      aria-label={gt("Target temperature (°C)")}
-                      placeholder="-10"
+                      aria-label={gt("Exposure duration (s)")}
+                      placeholder="5"
                       disabled={busy}
-                      value={targetTempText}
-                      onChange={(event) => setTargetTempText(event.target.value)}
+                      value={durationText}
+                      onChange={(event) => setDurationText(event.target.value)}
                     />
                   </div>
-                  <span className="text-muted-foreground">°C</span>
-                  <Button size="xs" variant="outline" disabled={busy} onClick={coolCamera}>
-                    <ThermometerSnowflakeIcon className="size-3" />
-                    <T>Cool</T>
+                  <span className="text-muted-foreground">s</span>
+                  <div className="w-18">
+                    <Input
+                      size="compact"
+                      type="number"
+                      step="1"
+                      font="mono"
+                      aria-label={gt("Gain (optional)")}
+                      placeholder={gt("Gain")}
+                      disabled={busy}
+                      value={gainText}
+                      onChange={(event) => setGainText(event.target.value)}
+                    />
+                  </div>
+                  <label className="flex items-center gap-1.5 text-xs">
+                    <Checkbox
+                      checked={saveCapture}
+                      disabled={busy}
+                      onCheckedChange={(checked) => setSaveCapture(checked === true)}
+                    />
+                    <T>Save</T>
+                  </label>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy || status.camera?.exposing === true}
+                    onClick={captureImage}
+                  >
+                    <CameraIcon className="size-3" />
+                    <T>Take picture</T>
+                  </Button>
+                  {status.camera?.exposing ? (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        send({ target: "camera", action: "abort" }, gt("Exposure aborted."))
+                      }
+                    >
+                      <SquareIcon className="size-3" />
+                      <T>Abort</T>
+                    </Button>
+                  ) : null}
+                </div>
+                {status.camera?.canSetTemperature === false ? null : (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="w-18">
+                      <Input
+                        size="compact"
+                        type="number"
+                        step="any"
+                        font="mono"
+                        aria-label={gt("Target temperature (°C)")}
+                        placeholder="-10"
+                        disabled={busy}
+                        value={targetTempText}
+                        onChange={(event) => setTargetTempText(event.target.value)}
+                      />
+                    </div>
+                    <span className="text-muted-foreground">°C</span>
+                    <Button size="xs" variant="outline" disabled={busy} onClick={coolCamera}>
+                      <ThermometerSnowflakeIcon className="size-3" />
+                      <T>Cool</T>
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        requestCommand({ target: "camera", action: "warm" }, gt("Warming camera."))
+                      }
+                    >
+                      <T>Warm</T>
+                    </Button>
+                  </div>
+                )}
+              </DeviceSection>
+            ) : null}
+
+            {filterWheelDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.filterWheel)}
+                summary={filterWheelDevice.connected ? status.currentFilter : undefined}
+                connected={filterWheelDevice.connected}
+                expanded={openDevices.has("filterWheel")}
+                onToggleExpanded={() => toggleDevice("filterWheel")}
+                busy={busy}
+                onToggleConnection={() =>
+                  toggleConnection("filterWheel", filterWheelDevice.connected)
+                }
+              >
+                {filterItems.length === 0 ? (
+                  <p className="text-muted-foreground">
+                    <T>No filters configured in NINA.</T>
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {filterItems.map(({ key, name }) => (
+                      <Button
+                        key={key}
+                        size="xs"
+                        variant={name === status.currentFilter ? "secondary" : "outline"}
+                        disabled={busy}
+                        onClick={() =>
+                          requestCommand(
+                            { target: "filterWheel", action: "select", filter: name },
+                            gt("Switched filter to {filter}.", { filter: name }),
+                          )
+                        }
+                      >
+                        {name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </DeviceSection>
+            ) : null}
+
+            {flatPanelDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.flatPanel)}
+                summary={flatPanelDevice.connected ? flatSummary || undefined : undefined}
+                connected={flatPanelDevice.connected}
+                expanded={openDevices.has("flatPanel")}
+                onToggleExpanded={() => toggleDevice("flatPanel")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("flatPanel", flatPanelDevice.connected)}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {status.flatPanel?.supportsOpenClose === false ? null : (
+                    <>
+                      <Button
+                        size="xs"
+                        variant={status.flatPanel?.coverState === "open" ? "secondary" : "outline"}
+                        disabled={busy}
+                        onClick={() =>
+                          requestCommand(
+                            { target: "flatPanel", action: "openCover" },
+                            gt("Flat panel cover opened."),
+                          )
+                        }
+                      >
+                        <T>Open cover</T>
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant={
+                          status.flatPanel?.coverState === "closed" ? "secondary" : "outline"
+                        }
+                        disabled={busy}
+                        onClick={() =>
+                          requestCommand(
+                            { target: "flatPanel", action: "closeCover" },
+                            gt("Flat panel cover closed."),
+                          )
+                        }
+                      >
+                        <T>Close cover</T>
+                      </Button>
+                    </>
+                  )}
+                  {status.flatPanel?.supportsOnOff === false ? null : (
+                    <>
+                      <Button
+                        size="xs"
+                        variant={status.flatPanel?.lightOn === true ? "secondary" : "outline"}
+                        disabled={busy}
+                        onClick={() =>
+                          requestCommand(
+                            { target: "flatPanel", action: "lightOn" },
+                            gt("Flat panel light turned on."),
+                          )
+                        }
+                      >
+                        <LightbulbIcon className="size-3" />
+                        <T>Light on</T>
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant={status.flatPanel?.lightOn === false ? "secondary" : "outline"}
+                        disabled={busy}
+                        onClick={() =>
+                          requestCommand(
+                            { target: "flatPanel", action: "lightOff" },
+                            gt("Flat panel light turned off."),
+                          )
+                        }
+                      >
+                        <T>Light off</T>
+                      </Button>
+                      <div className="w-18">
+                        <Input
+                          size="compact"
+                          type="number"
+                          step="1"
+                          font="mono"
+                          aria-label={gt("Flat panel brightness")}
+                          placeholder="128"
+                          disabled={busy}
+                          value={brightnessText}
+                          onChange={(event) => setBrightnessText(event.target.value)}
+                        />
+                      </div>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={applyFlatBrightness}
+                      >
+                        <T>Set brightness</T>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </DeviceSection>
+            ) : null}
+
+            {focuserDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.focuser)}
+                summary={focuserDevice.connected ? focuserSummary : undefined}
+                connected={focuserDevice.connected}
+                expanded={openDevices.has("focuser")}
+                onToggleExpanded={() => toggleDevice("focuser")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("focuser", focuserDevice.connected)}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand(
+                        { target: "focuser", action: "autofocus" },
+                        gt("Autofocus started."),
+                      )
+                    }
+                  >
+                    <T>Autofocus</T>
                   </Button>
                   <Button
                     size="xs"
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      requestCommand({ target: "camera", action: "warm" }, gt("Warming camera."))
+                      send(
+                        { target: "focuser", action: "cancelAutofocus" },
+                        gt("Autofocus canceled."),
+                      )
                     }
                   >
-                    <T>Warm</T>
+                    <T>Cancel AF</T>
                   </Button>
-                </div>
-              )}
-            </DeviceSection>
-          ) : null}
-
-          {filterWheelDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.filterWheel)}
-              summary={filterWheelDevice.connected ? status.currentFilter : undefined}
-              connected={filterWheelDevice.connected}
-              expanded={openDevices.has("filterWheel")}
-              onToggleExpanded={() => toggleDevice("filterWheel")}
-              busy={busy}
-              onToggleConnection={() =>
-                toggleConnection("filterWheel", filterWheelDevice.connected)
-              }
-            >
-              {filterItems.length === 0 ? (
-                <p className="text-muted-foreground">
-                  <T>No filters configured in NINA.</T>
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {filterItems.map(({ key, name }) => (
-                    <Button
-                      key={key}
-                      size="xs"
-                      variant={name === status.currentFilter ? "secondary" : "outline"}
+                  <div className="w-22">
+                    <Input
+                      size="compact"
+                      type="number"
+                      step="1"
+                      font="mono"
+                      aria-label={gt("Focuser target position")}
+                      placeholder={status.focuser ? String(status.focuser.position) : "0"}
                       disabled={busy}
-                      onClick={() =>
-                        requestCommand(
-                          { target: "filterWheel", action: "select", filter: name },
-                          gt("Switched filter to {filter}.", { filter: name }),
-                        )
-                      }
-                    >
-                      {name}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </DeviceSection>
-          ) : null}
-
-          {flatPanelDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.flatPanel)}
-              summary={flatPanelDevice.connected ? flatSummary || undefined : undefined}
-              connected={flatPanelDevice.connected}
-              expanded={openDevices.has("flatPanel")}
-              onToggleExpanded={() => toggleDevice("flatPanel")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("flatPanel", flatPanelDevice.connected)}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                {status.flatPanel?.supportsOpenClose === false ? null : (
-                  <>
-                    <Button
-                      size="xs"
-                      variant={status.flatPanel?.coverState === "open" ? "secondary" : "outline"}
-                      disabled={busy}
-                      onClick={() =>
-                        requestCommand(
-                          { target: "flatPanel", action: "openCover" },
-                          gt("Flat panel cover opened."),
-                        )
-                      }
-                    >
-                      <T>Open cover</T>
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant={status.flatPanel?.coverState === "closed" ? "secondary" : "outline"}
-                      disabled={busy}
-                      onClick={() =>
-                        requestCommand(
-                          { target: "flatPanel", action: "closeCover" },
-                          gt("Flat panel cover closed."),
-                        )
-                      }
-                    >
-                      <T>Close cover</T>
-                    </Button>
-                  </>
-                )}
-                {status.flatPanel?.supportsOnOff === false ? null : (
-                  <>
-                    <Button
-                      size="xs"
-                      variant={status.flatPanel?.lightOn === true ? "secondary" : "outline"}
-                      disabled={busy}
-                      onClick={() =>
-                        requestCommand(
-                          { target: "flatPanel", action: "lightOn" },
-                          gt("Flat panel light turned on."),
-                        )
-                      }
-                    >
-                      <LightbulbIcon className="size-3" />
-                      <T>Light on</T>
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant={status.flatPanel?.lightOn === false ? "secondary" : "outline"}
-                      disabled={busy}
-                      onClick={() =>
-                        requestCommand(
-                          { target: "flatPanel", action: "lightOff" },
-                          gt("Flat panel light turned off."),
-                        )
-                      }
-                    >
-                      <T>Light off</T>
-                    </Button>
-                    <div className="w-18">
-                      <Input
-                        size="compact"
-                        type="number"
-                        step="1"
-                        font="mono"
-                        aria-label={gt("Flat panel brightness")}
-                        placeholder="128"
+                      value={focuserTargetText}
+                      onChange={(event) => setFocuserTargetText(event.target.value)}
+                    />
+                  </div>
+                  <Button size="xs" variant="outline" disabled={busy} onClick={moveFocuserInput}>
+                    <T>Move</T>
+                  </Button>
+                  {status.focuser ? (
+                    <>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy || status.focuser.position === 0}
+                        onClick={() => moveFocuser(Math.max(0, status.focuser!.position - 100))}
+                      >
+                        -100
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
                         disabled={busy}
-                        value={brightnessText}
-                        onChange={(event) => setBrightnessText(event.target.value)}
-                      />
-                    </div>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={applyFlatBrightness}
-                    >
-                      <T>Set brightness</T>
-                    </Button>
-                  </>
-                )}
-              </div>
-            </DeviceSection>
-          ) : null}
-
-          {focuserDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.focuser)}
-              summary={focuserDevice.connected ? focuserSummary : undefined}
-              connected={focuserDevice.connected}
-              expanded={openDevices.has("focuser")}
-              onToggleExpanded={() => toggleDevice("focuser")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("focuser", focuserDevice.connected)}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand(
-                      { target: "focuser", action: "autofocus" },
-                      gt("Autofocus started."),
-                    )
-                  }
-                >
-                  <T>Autofocus</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    send(
-                      { target: "focuser", action: "cancelAutofocus" },
-                      gt("Autofocus canceled."),
-                    )
-                  }
-                >
-                  <T>Cancel AF</T>
-                </Button>
-                <div className="w-22">
-                  <Input
-                    size="compact"
-                    type="number"
-                    step="1"
-                    font="mono"
-                    aria-label={gt("Focuser target position")}
-                    placeholder={status.focuser ? String(status.focuser.position) : "0"}
-                    disabled={busy}
-                    value={focuserTargetText}
-                    onChange={(event) => setFocuserTargetText(event.target.value)}
-                  />
-                </div>
-                <Button size="xs" variant="outline" disabled={busy} onClick={moveFocuserInput}>
-                  <T>Move</T>
-                </Button>
-                {status.focuser ? (
-                  <>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy || status.focuser.position === 0}
-                      onClick={() => moveFocuser(Math.max(0, status.focuser!.position - 100))}
-                    >
-                      -100
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => moveFocuser(status.focuser!.position + 100)}
-                    >
-                      +100
-                    </Button>
-                  </>
-                ) : null}
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    send({ target: "focuser", action: "stop" }, gt("Focuser stopped."))
-                  }
-                >
-                  <SquareIcon className="size-3" />
-                  <T>Stop</T>
-                </Button>
-              </div>
-            </DeviceSection>
-          ) : null}
-
-          {guiderDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.guider)}
-              connected={guiderDevice.connected}
-              expanded={openDevices.has("guider")}
-              onToggleExpanded={() => toggleDevice("guider")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("guider", guiderDevice.connected)}
-            >
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand(
-                      { target: "guider", action: "start", calibrate: false },
-                      gt("Guiding started."),
-                    )
-                  }
-                >
-                  <T>Start guiding</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => send({ target: "guider", action: "stop" }, gt("Guiding stopped."))}
-                >
-                  <SquareIcon className="size-3" />
-                  <T>Stop guiding</T>
-                </Button>
-              </div>
-            </DeviceSection>
-          ) : null}
-
-          {domeDevice ? (
-            <DeviceSection
-              title={resolve(DEVICE_LABELS.dome)}
-              connected={domeDevice.connected}
-              expanded={openDevices.has("dome")}
-              onToggleExpanded={() => toggleDevice("dome")}
-              busy={busy}
-              onToggleConnection={() => toggleConnection("dome", domeDevice.connected)}
-            >
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand({ target: "dome", action: "open" }, gt("Dome shutter opened."))
-                  }
-                >
-                  <T>Open shutter</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand({ target: "dome", action: "close" }, gt("Dome shutter closed."))
-                  }
-                >
-                  <T>Close shutter</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand({ target: "dome", action: "home" }, gt("Dome homed."))
-                  }
-                >
-                  <HomeIcon className="size-3" />
-                  <T>Home</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    requestCommand({ target: "dome", action: "park" }, gt("Dome parked."))
-                  }
-                >
-                  <T>Park</T>
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => send({ target: "dome", action: "stop" }, gt("Dome stopped."))}
-                >
-                  <SquareIcon className="size-3" />
-                  <T>Stop</T>
-                </Button>
-              </div>
-            </DeviceSection>
-          ) : null}
-
-          {otherDevices.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {otherDevices.map((device) => {
-                const label = resolve(DEVICE_LABELS[device.kind]);
-                return (
+                        onClick={() => moveFocuser(status.focuser!.position + 100)}
+                      >
+                        +100
+                      </Button>
+                    </>
+                  ) : null}
                   <Button
-                    key={device.kind}
                     size="xs"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => toggleConnection(device.kind, device.connected)}
+                    onClick={() =>
+                      send({ target: "focuser", action: "stop" }, gt("Focuser stopped."))
+                    }
                   >
-                    <span
-                      aria-hidden
-                      className={
-                        device.connected
-                          ? "size-1.5 shrink-0 rounded-full bg-success"
-                          : "size-1.5 shrink-0 rounded-full bg-muted-foreground/40"
-                      }
-                    />
-                    {device.connected
-                      ? gt("Disconnect {device}", { device: label })
-                      : gt("Connect {device}", { device: label })}
+                    <SquareIcon className="size-3" />
+                    <T>Stop</T>
                   </Button>
-                );
-              })}
-            </div>
-          ) : null}
+                </div>
+              </DeviceSection>
+            ) : null}
+
+            {guiderDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.guider)}
+                connected={guiderDevice.connected}
+                expanded={openDevices.has("guider")}
+                onToggleExpanded={() => toggleDevice("guider")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("guider", guiderDevice.connected)}
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand(
+                        { target: "guider", action: "start", calibrate: false },
+                        gt("Guiding started."),
+                      )
+                    }
+                  >
+                    <T>Start guiding</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      send({ target: "guider", action: "stop" }, gt("Guiding stopped."))
+                    }
+                  >
+                    <SquareIcon className="size-3" />
+                    <T>Stop guiding</T>
+                  </Button>
+                </div>
+              </DeviceSection>
+            ) : null}
+
+            {domeDevice ? (
+              <DeviceSection
+                title={resolve(DEVICE_LABELS.dome)}
+                connected={domeDevice.connected}
+                expanded={openDevices.has("dome")}
+                onToggleExpanded={() => toggleDevice("dome")}
+                busy={busy}
+                onToggleConnection={() => toggleConnection("dome", domeDevice.connected)}
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand({ target: "dome", action: "open" }, gt("Dome shutter opened."))
+                    }
+                  >
+                    <T>Open shutter</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand(
+                        { target: "dome", action: "close" },
+                        gt("Dome shutter closed."),
+                      )
+                    }
+                  >
+                    <T>Close shutter</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand({ target: "dome", action: "home" }, gt("Dome homed."))
+                    }
+                  >
+                    <HomeIcon className="size-3" />
+                    <T>Home</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      requestCommand({ target: "dome", action: "park" }, gt("Dome parked."))
+                    }
+                  >
+                    <T>Park</T>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => send({ target: "dome", action: "stop" }, gt("Dome stopped."))}
+                  >
+                    <SquareIcon className="size-3" />
+                    <T>Stop</T>
+                  </Button>
+                </div>
+              </DeviceSection>
+            ) : null}
+
+            {otherDevices.map((device) => (
+              <DeviceSection
+                key={device.kind}
+                title={resolve(DEVICE_LABELS[device.kind])}
+                connected={device.connected}
+                expanded={openDevices.has(device.kind)}
+                onToggleExpanded={() => toggleDevice(device.kind)}
+                busy={busy}
+                onToggleConnection={() => toggleConnection(device.kind, device.connected)}
+              />
+            ))}
+          </div>
 
           {outcome.type === "done" || outcome.type === "failed" ? (
             <p

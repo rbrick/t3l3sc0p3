@@ -10,6 +10,7 @@ export function frameCacheKey(
 }
 
 export interface FrameUrlCache {
+  readonly peek: (key: string) => string | undefined;
   readonly get: (key: string) => string | undefined;
   readonly set: (key: string, url: string) => void;
   readonly has: (key: string) => boolean;
@@ -20,6 +21,7 @@ export interface FrameUrlCache {
 export function createFrameUrlCache(maxEntries = DEFAULT_MAX_CLIENT_FRAMES): FrameUrlCache {
   const entries = new Map<string, string>();
   return {
+    peek: (key) => entries.get(key),
     get: (key) => {
       const value = entries.get(key);
       if (value === undefined) return undefined;
@@ -39,6 +41,76 @@ export function createFrameUrlCache(maxEntries = DEFAULT_MAX_CLIENT_FRAMES): Fra
     has: (key) => entries.has(key),
     clear: () => entries.clear(),
   };
+}
+
+export interface FrameSummaryLike {
+  readonly targetName?: string | undefined;
+  readonly filter?: string | undefined;
+  readonly exposureSec: number;
+  readonly hfr?: number | undefined;
+  readonly stars?: number | undefined;
+}
+
+const formatValidHfr = (hfr: number | undefined): string | undefined =>
+  hfr !== undefined && Number.isFinite(hfr) && hfr > 0 ? `HFR ${hfr.toFixed(2)}` : undefined;
+
+const formatValidStars = (stars: number | undefined): string | undefined =>
+  stars !== undefined && Number.isFinite(stars) && stars >= 0 ? `★ ${stars}` : undefined;
+
+const nonEmptyParts = (parts: ReadonlyArray<string | undefined>): ReadonlyArray<string> =>
+  parts.filter((part): part is string => part !== undefined && part !== "");
+
+export function formatFrameDetails(image: FrameSummaryLike): ReadonlyArray<string> {
+  return nonEmptyParts([
+    image.targetName,
+    image.filter,
+    `${image.exposureSec} s`,
+    formatValidHfr(image.hfr),
+    formatValidStars(image.stars),
+  ]);
+}
+
+export function formatFramePrimaryLabel(image: FrameSummaryLike): string {
+  return nonEmptyParts([image.filter, `${image.exposureSec} s`]).join(" · ");
+}
+
+export function formatFrameSecondaryDetails(image: FrameSummaryLike): string {
+  return nonEmptyParts([
+    image.targetName,
+    formatValidHfr(image.hfr),
+    formatValidStars(image.stars),
+  ]).join(" · ");
+}
+
+export function encodeReadyHistoryFrames(
+  environmentId: EnvironmentId,
+  images: ReadonlyArray<{
+    readonly index: number;
+    readonly takenAt: string;
+    readonly previewState?: ObservatoryImagePreviewState | undefined;
+  }>,
+): string {
+  return images
+    .toReversed()
+    .filter((image) => image.previewState === "ready")
+    .map((image) => `${image.index}\t${frameCacheKey(environmentId, image)}`)
+    .join("\n");
+}
+
+export function decodeReadyHistoryFrames(
+  encoded: string,
+): ReadonlyArray<{ readonly index: number; readonly key: string }> {
+  if (encoded === "") return [];
+  const parsed: Array<{ readonly index: number; readonly key: string }> = [];
+  for (const line of encoded.split("\n")) {
+    const tab = line.indexOf("\t");
+    if (tab <= 0) continue;
+    const index = Number(line.slice(0, tab));
+    const key = line.slice(tab + 1);
+    if (!Number.isInteger(index) || key === "") continue;
+    parsed.push({ index, key });
+  }
+  return parsed;
 }
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
