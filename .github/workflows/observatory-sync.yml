@@ -1,0 +1,114 @@
+# Fork-only: keeps the observatory branch within a day of upstream T3 Code. A clean merge that
+# passes the checks is pushed to observatory, which publishes a release. Otherwise the merge goes
+# to a sync/<date> branch with a pull request saying what needs a person.
+name: Observatory upstream sync
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: observatory-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.repository == 'rbrick/t3l3sc0p3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: observatory
+          fetch-depth: 0
+          # A push made with the default token would not start the release workflow.
+          token: ${{ secrets.SYNC_PUSH_TOKEN || github.token }}
+
+      - name: Fetch upstream
+        id: upstream
+        shell: bash
+        run: |
+          git config user.name "observatory-sync"
+          git config user.email "observatory-sync@users.noreply.github.com"
+          git remote add upstream https://github.com/pingdotgg/t3code.git
+          git fetch --no-tags upstream main
+          behind="$(git rev-list --count HEAD..upstream/main)"
+          echo "behind=$behind" >> "$GITHUB_OUTPUT"
+          echo "$behind upstream commits to merge."
+
+      - name: Merge upstream
+        id: merge
+        if: steps.upstream.outputs.behind != '0'
+        shell: bash
+        run: |
+          set +e
+          node scripts/observatory-sync.ts upstream/main 2> merge-conflicts.txt
+          status=$?
+          cat merge-conflicts.txt
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Setup dependencies
+        if: steps.merge.outputs.status == '0'
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          # Upstream's lockfile won't list the observatory packages yet.
+          install-args: --no-frozen-lockfile
+
+      - name: Re-measure the agent context budget
+        if: steps.merge.outputs.status == '0'
+        run: node scripts/observatory-sync.ts --remeasure-budget
+
+      - name: Check
+        id: check
+        if: steps.merge.outputs.status == '0'
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            vp run i18n:check &&
+            vp run --filter @t3tools/observatory-core --filter @t3tools/observatory-nina --filter @t3tools/observatory-camera test &&
+            (cd apps/server && vp test run src/observatory src/mcp/toolkits/observatory src/provider/AgentContextBudget.test.ts) &&
+            (cd apps/web && vp test run src/components/observatory src/state/observatoryStatus.test.ts) &&
+            vp run --filter t3 build
+          } 2>&1 | tee check.log
+
+      - name: Push to observatory
+        if: steps.merge.outputs.status == '0' && steps.check.outcome == 'success'
+        shell: bash
+        run: |
+          if ! git diff --quiet; then
+            git commit -am "chore(observatory): refresh lockfile and budget after upstream sync"
+          fi
+          git push origin HEAD:observatory
+
+      - name: Open a pull request for a person
+        if: always() && steps.upstream.outputs.behind != '0' && (steps.merge.outputs.status != '0' || steps.check.outcome == 'failure')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="sync/$(date -u +%Y%m%d)"
+          git add -A
+          git -c core.hooksPath=/dev/null commit -qm "WIP: merge upstream T3 Code (needs a person)" || true
+          git push -f origin "HEAD:$branch"
+          {
+            echo "The nightly sync with upstream T3 Code (${{ steps.upstream.outputs.behind }} commits) needs a person."
+            echo
+            if [ "${{ steps.merge.outputs.status }}" != "0" ]; then
+              echo "### Conflicts the sync script could not settle"
+              echo '```'; cat merge-conflicts.txt; echo '```'
+            else
+              echo "### Checks failed after a clean merge"
+              echo '```'; tail -n 80 check.log; echo '```'
+            fi
+          } > body.md
+          gh pr create --base observatory --head "$branch" \
+            --title "Sync upstream T3 Code ($(date -u +%Y-%m-%d))" --body-file body.md \
+            || gh pr edit "$branch" --body-file body.md
