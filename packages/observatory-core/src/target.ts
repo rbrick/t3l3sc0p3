@@ -4,6 +4,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
+import { findCatalogObject } from "./catalog.ts";
+
 /** J2000 coordinates in degrees, the frame NINA, ASCOM and INDI all accept. */
 export const Target = Schema.Struct({
   name: Schema.String,
@@ -32,9 +34,16 @@ export const parseSesame = (body: string): { raDeg: number; decDeg: number } | u
   return Number.isFinite(raDeg) && Number.isFinite(decDeg) ? { raDeg, decDeg } : undefined;
 };
 
-/** Resolves a designation or common name (M42, NGC 7000, "Heart Nebula") through CDS Sesame. */
+/**
+ * Resolves a designation or common name (M42, Sh2-129, "Heart Nebula") from the bundled catalog,
+ * or through CDS Sesame for anything it lacks.
+ */
 export const resolveTarget = Effect.fn("ObservatoryTarget.resolve")(function* (name: string) {
   const query = name.trim();
+  const local = findCatalogObject(query);
+  if (local !== undefined) {
+    return { name: query, raDeg: local.raDeg, decDeg: local.decDeg } satisfies Target;
+  }
   // CDS redirects Sesame to a mirror.
   const client = (yield* HttpClient.HttpClient).pipe(HttpClient.followRedirects(3));
   const body = yield* client

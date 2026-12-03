@@ -11,6 +11,7 @@ import {
   ObservatorySequenceCommand,
   ObservatoryStatus,
 } from "./observatory.ts";
+import { ObservatoryTargetSort, ObservatoryTargets } from "./observatoryTargets.ts";
 // Type-only: environmentHttp.ts imports this module, so a value import would be circular.
 import type {
   EnvironmentAuthenticatedAuth,
@@ -91,6 +92,22 @@ export const makeObservatoryHttpApi = (shared: {
           raDeg: Schema.Number,
           decDeg: Schema.Number,
         }),
+        error: shared.error,
+      }).middleware(shared.auth),
+    )
+    .add(
+      HttpApiEndpoint.get("targets", "/api/observatory/targets", {
+        headers: shared.headers,
+        query: Schema.Struct({
+          instance: Schema.optionalKey(Schema.String),
+          /** Comma-separated target kinds; empty for all. */
+          kinds: Schema.optionalKey(Schema.String),
+          query: Schema.optionalKey(Schema.String),
+          sort: Schema.optionalKey(ObservatoryTargetSort),
+          minAltitudeDeg: Schema.optionalKey(Schema.NumberFromString),
+          limit: Schema.optionalKey(Schema.NumberFromString.check(Schema.isInt())),
+        }),
+        success: ObservatoryTargets,
         error: shared.error,
       }).middleware(shared.auth),
     )

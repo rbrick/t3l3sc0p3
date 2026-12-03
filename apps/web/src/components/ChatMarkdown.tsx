@@ -220,7 +220,7 @@ import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-m
 import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
 
-const ObservatoryFramingCard = lazy(() => import("./observatory/ObservatoryFramingCard"));
+const ObservatoryChatBlock = lazy(() => import("./observatory/ObservatoryChatBlock"));
 import { MarkdownTable } from "./chat/MarkdownTable";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
@@ -1921,10 +1921,15 @@ const CHAT_MARKDOWN_COMPONENTS = {
         </Suspense>
       </RenderErrorBoundary>
     );
-    if (language === "t3-frame" && environmentId !== null && threadRef !== undefined) {
+    if (
+      (language === "t3-frame" || language === "t3-targets") &&
+      environmentId !== null &&
+      threadRef !== undefined
+    ) {
       return (
         <Suspense fallback={highlightedCode}>
-          <ObservatoryFramingCard
+          <ObservatoryChatBlock
+            language={language}
             code={codeBlock.code}
             environmentId={environmentId}
             threadRef={threadRef}

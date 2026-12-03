@@ -288,6 +288,41 @@ export const layer = McpToolAccess.toLayer(ObservatoryToolkit, {
     ),
   ),
 
+  t3_observatory_targets: McpToolAccess.reads(({ instance, limit, ...query }) =>
+    Effect.gen(function* () {
+      const observatory = yield* Observatory.Observatory;
+      const targetInstance = yield* resolveMcpInstance(instance);
+      const found = yield* observatory.targets({ ...query, limit: limit ?? 8 }, targetInstance);
+      const round = (value: number, digits = 1) => Number(value.toFixed(digits));
+      const targets = found.targets.map((target) => ({
+        id: target.id,
+        ...(target.name === undefined ? {} : { name: target.name }),
+        kind: target.kind,
+        raDeg: round(target.raDeg, 4),
+        decDeg: round(target.decDeg, 4),
+        sizeArcmin: target.majorArcmin,
+        altitudeDeg: round(target.altitudeDeg),
+        hoursUp: round(target.minutesUp / 60),
+        ...(target.fill === undefined ? {} : { fill: round(target.fill, 2) }),
+        moonSeparationDeg: Math.round(target.moonSeparationDeg),
+      }));
+      return {
+        evaluatedAt: found.evaluatedAt,
+        moon: {
+          illumination: round(found.moon.illumination, 2),
+          altitudeDeg: round(found.moon.altitudeDeg),
+        },
+        targets,
+        total: found.total,
+        block: [
+          "```t3-targets",
+          JSON.stringify({ ...(found.fov === undefined ? {} : { fov: found.fov }), targets }),
+          "```",
+        ].join("\n"),
+      };
+    }).pipe(Effect.catchTags({ ObservatoryDriverError: (error) => Effect.fail(toFailure(error)) })),
+  ),
+
   t3_observatory_frame: McpToolAccess.reads(({ target, raDeg, decDeg, positionAngleDeg }) =>
     Effect.succeed({
       block: [

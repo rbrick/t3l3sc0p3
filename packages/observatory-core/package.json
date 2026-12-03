@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./catalog": {
+      "types": "./src/catalog.ts",
+      "import": "./src/catalog.ts"
+    },
     "./driver": {
       "types": "./src/driver.ts",
       "import": "./src/driver.ts"

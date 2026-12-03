@@ -7,8 +7,13 @@ import {
   type ObservatoryProviderKind,
   type ObservatorySequence,
   type ObservatorySettings,
+  type ObservatoryTargetKind,
+  type ObservatoryTargets,
+  type ObservatoryTargetSort,
   type ThreadId,
 } from "@t3tools/contracts";
+import { targetsUp } from "@t3tools/observatory-core/catalog";
+import { fieldOfView } from "@t3tools/observatory-core/framing";
 import {
   type ObservatoryDriver,
   ObservatoryDriverError,
@@ -119,6 +124,11 @@ export class Observatory extends Context.Service<
       sequence: ObservatorySequence | { readonly saved: string },
       instanceId?: string,
     ) => Effect.Effect<ObservatorySequence, ObservatoryDriverError>;
+    /** Catalog objects up in the rig's sky now (or at dusk), from its site and field of view. */
+    readonly targets: (
+      query: TargetQuery,
+      instanceId?: string,
+    ) => Effect.Effect<ObservatoryTargets, ObservatoryDriverError>;
     /** Where a provider's software is installed on this host, best first. */
     readonly detect: (
       kind: Exclude<ObservatoryProviderKind, "none">,
@@ -132,6 +142,14 @@ export class Observatory extends Context.Service<
     ) => Effect.Effect<ObservatoryImageQueue, ObservatoryDriverError>;
   }
 >()("t3/observatory/Observatory") {}
+
+export interface TargetQuery {
+  readonly minAltitudeDeg?: number;
+  readonly kinds?: ReadonlyArray<ObservatoryTargetKind>;
+  readonly query?: string;
+  readonly sort?: ObservatoryTargetSort;
+  readonly limit?: number;
+}
 
 export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
@@ -450,6 +468,41 @@ export const make = Effect.gen(function* () {
     return (yield* configured(instanceId)).instance;
   });
 
+  const targets = Effect.fn("Observatory.targets")(function* (
+    query: TargetQuery,
+    instanceId?: string,
+  ) {
+    const status = yield* (yield* driverFor(instanceId)).status;
+    if (status.site === undefined) {
+      return yield* new ObservatoryDriverError({
+        operation: "find targets",
+        detail: "The mount's site is unknown. Connect the mount, then try again.",
+        reason: "refused",
+      });
+    }
+    const fov = status.optics === undefined ? undefined : fieldOfView(status.optics);
+    const found = targetsUp({
+      site: status.site,
+      at: new Date(),
+      minAltitudeDeg: query.minAltitudeDeg ?? 30,
+      ...(fov === undefined ? {} : { fov }),
+      ...(query.kinds === undefined ? {} : { kinds: query.kinds }),
+      ...(query.query === undefined ? {} : { query: query.query }),
+      ...(query.sort === undefined ? {} : { sort: query.sort }),
+      limit: Math.min(Math.max(query.limit ?? 24, 1), 100),
+    });
+    return {
+      evaluatedAt: found.evaluatedAt.toISOString(),
+      ...(found.dark === undefined
+        ? {}
+        : { dark: { start: found.dark.start.toISOString(), end: found.dark.end.toISOString() } }),
+      moon: found.moon,
+      ...(fov === undefined ? {} : { fov: { widthDeg: fov.widthDeg, heightDeg: fov.heightDeg } }),
+      targets: found.targets,
+      total: found.total,
+    } satisfies ObservatoryTargets;
+  });
+
   return Observatory.of({
     settings,
     controller: defaultRuntime.controller,
@@ -468,6 +521,7 @@ export const make = Effect.gen(function* () {
     profiles,
     saveSequence,
     loadSequence,
+    targets,
     detect: Effect.fn("Observatory.detect")((kind) => providers[kind].detect),
     http,
     images: defaultRuntime.images,

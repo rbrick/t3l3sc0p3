@@ -4,9 +4,9 @@ import { T } from "gt-react";
 import { CheckIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { useComposerDraftStore } from "../../composerDraftStore";
 import { useObservatoryStatus } from "../../state/observatoryStatus";
 import { Button } from "../ui/button";
+import { appendComposerPrompt } from "./appendComposerPrompt";
 import { ObservatoryFraming, type Framing } from "./ObservatoryFraming";
 import { framingPrompt } from "./ObservatoryFramingSection";
 
@@ -55,15 +55,12 @@ export default function ObservatoryFramingCard({
   const applyFraming = () => {
     if (framing === null) return;
     const fov = optics ? fieldOfView(optics) : undefined;
-    const store = useComposerDraftStore.getState();
-    const existing = store.getComposerDraft(threadRef)?.prompt ?? "";
     const body = framingPrompt(
       framing,
       fov ? `${fov.widthDeg.toFixed(2)}° × ${fov.heightDeg.toFixed(2)}°` : undefined,
     );
     // "Framing for M42: ..." becomes "Use this framing for M42: ...".
-    const text = `Use this ${body.charAt(0).toLowerCase()}${body.slice(1)}`;
-    store.setPrompt(threadRef, existing.trim() === "" ? text : `${existing.trimEnd()}\n\n${text}`);
+    appendComposerPrompt(threadRef, `Use this ${body.charAt(0).toLowerCase()}${body.slice(1)}`);
     setUsed(true);
   };
 

@@ -3,6 +3,8 @@ import {
   ObservatoryCameraServerStatus,
   ObservatoryInstanceSummary,
   ObservatorySequence,
+  ObservatoryTargetKind,
+  ObservatoryTargetSort,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
@@ -166,6 +168,51 @@ const PlanTool = Tool.make("t3_observatory_plan", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+const TargetsTool = Tool.make("t3_observatory_targets", {
+  ...shared,
+  description:
+    "Find deep-sky targets up in the rig's sky now (at dusk when it isn't dark yet), ranked for tonight by dark time left above `minAltitudeDeg` and how well they fill the camera's field. Searches a bundled catalog of about 4,000 objects: Messier, Caldwell, NGC/IC, Sharpless, LBN, Barnard and LDN dark nebulae, van den Bergh, Abell and other planetaries, and optical supernova remnants. With `query`, searches names and designations across the whole sky instead. Put `block` in your reply verbatim: the chat shows each target with a sky preview at the rig's framing, and the user picks one to frame or image.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    instance: instanceParam,
+    kinds: Schema.optionalKey(
+      Schema.Array(ObservatoryTargetKind).annotate({ description: "Default all kinds." }),
+    ),
+    query: Schema.optionalKey(
+      Schema.String.annotate({ description: 'A name or designation, such as "Sh2-129" or "Bat".' }),
+    ),
+    minAltitudeDeg: Schema.optionalKey(Schema.Number.annotate({ description: "Default 30." })),
+    sort: Schema.optionalKey(ObservatoryTargetSort.annotate({ description: "Default best." })),
+    limit: Schema.optionalKey(
+      Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 24 })).annotate({
+        description: "Default 8.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({
+    evaluatedAt: Schema.String,
+    moon: Schema.Struct({ illumination: Schema.Number, altitudeDeg: Schema.Number }),
+    targets: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        name: Schema.optionalKey(Schema.String),
+        kind: ObservatoryTargetKind,
+        raDeg: Schema.Number,
+        decDeg: Schema.Number,
+        sizeArcmin: Schema.Number,
+        altitudeDeg: Schema.Number,
+        hoursUp: Schema.Number,
+        fill: Schema.optionalKey(Schema.Number),
+        moonSeparationDeg: Schema.Number,
+      }),
+    ),
+    total: Schema.Int,
+    block: Schema.String,
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
 const FrameTool = Tool.make("t3_observatory_frame", {
   ...shared,
   description:
@@ -280,6 +327,7 @@ export const ObservatoryToolkit = Toolkit.make(
   CameraServerTool,
   StatusTool,
   PlanTool,
+  TargetsTool,
   FrameTool,
   SequenceReadTool,
   SequenceLoadTool,

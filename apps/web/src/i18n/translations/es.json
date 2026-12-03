@@ -13153,6 +13153,83 @@
   "8f5097fa2a12be35": "Cargada en NINA",
   "cc5aa3cfa7254e07": "Aún no hay secuencias guardadas. Añade una aquí o pídele a un agente que planifique un objetivo y aparecerá aquí.",
   "d1dc077697c6c2bb": "Cargada",
+  "dddbdd45e50d8504": "Small in frame",
+  "a43badbe7ebf837f": "Mosaic",
+  "4a5c35f4ad61d457": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "° up ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " h left · ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "′"
+  ],
+  "ff06fcfacc7b51ef": "Frame",
+  "67c196b6adb135de": "Image this",
+  "b942bd15cc84013d": "Galaxy",
+  "962a349f971d89f2": "Open cluster",
+  "a6b4d0361b52a10a": "Globular cluster",
+  "299d29e5550052ec": "Cluster and nebula",
+  "a2cb5a515f40b500": "Planetary nebula",
+  "9770ba113606fa6a": "Emission nebula",
+  "2ffc0719f151d27e": "Reflection nebula",
+  "af0d8862e356a15a": "Nebula",
+  "21be1f17be27bdcc": "Dark nebula",
+  "bb3755b5fc151f4e": "Supernova remnant",
+  "cc61c0e08d01bcfe": "All",
+  "b83210a41259575f": "Emission",
+  "29d4139e50791c28": "Galaxies",
+  "2fa8530807fa1288": "Reflection",
+  "4ae0c7648e619f20": "Planetary",
+  "4a008f4f68773609": "Clusters",
+  "4c76e1fd26478366": "Remnants",
+  "f02fc5facb100378": "Frame a target to set its position angle, or ask to image it.",
+  "658d1bbc1ebd122b": "Best tonight",
+  "a42bd5abfe48d47a": "Highest now",
+  "02f88e3cd9dfd150": "Longest up",
+  "9776e14ab8575007": "Largest",
+  "0b2bc93d9990625b": "Search targets",
+  "5c2831e839cee310": "Search, e.g. Sh2-129 or Bat",
+  "036525d623cd67f3": "Sort targets",
+  "d4213ad04121c694": "Targets up now",
+  "d05f56d2129e990b": "Search",
+  "7f6be78a95ffdcc3": "Finding targets…",
+  "e453dbdbb2809bd4": "Not dark yet: showing what is up at dusk.",
+  "c7958c8555208272": [
+    "Moon ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% lit,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "° altitude. Showing",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    "."
+  ],
+  "3ea37df9df7f85aa": "Nothing matches.",
   "275e22595ab4b7b1": "Could not list cameras.",
   "1498997c6bafd3db": "Pier camera device",
   "4869d4eafa133982": "Choose a camera",

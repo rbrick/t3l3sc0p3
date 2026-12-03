@@ -121,6 +121,30 @@ const makeDeps = (
         }),
     }),
     Layer.mock(Observatory.Observatory)({
+      targets: (query) =>
+        Effect.succeed({
+          evaluatedAt: "2026-12-03T04:00:00.000Z",
+          moon: { illumination: 0.312, altitudeDeg: -40.25 },
+          fov: { widthDeg: 2.99, heightDeg: 2 },
+          targets: [
+            {
+              id: "Sh2-129",
+              name: "Flying Bat Nebula",
+              kind: "emission" as const,
+              raDeg: 317.93712,
+              decDeg: 59.96111,
+              majorArcmin: 140,
+              minorArcmin: 140,
+              aliases: [],
+              altitudeDeg: 62.345,
+              azimuthDeg: 320,
+              minutesUp: 250,
+              fill: 1.16667,
+              moonSeparationDeg: 101.6,
+            },
+          ].slice(0, query.limit ?? 24),
+          total: 140,
+        }),
       controller,
       loadedSequence: loadedSequenceRef,
       controllerFor: () => Effect.succeed(controller),
@@ -252,6 +276,42 @@ describe("observatory MCP framing", () => {
         positionAngleDeg: 0,
       });
       // Framing reads only; it never claims the rig.
+      expect(yield* Ref.get(controller)).toBeUndefined();
+    }),
+  );
+});
+
+describe("observatory MCP target selector", () => {
+  it.effect("lists targets compactly with a t3-targets block for preview cards", () =>
+    Effect.gen(function* () {
+      const controller = yield* Ref.make<ThreadId | undefined>(undefined);
+      const found = yield* callAs(controller, threadA, "t3_observatory_targets", {
+        kinds: ["emission"],
+      });
+      expect(found?.isFailure).toBe(false);
+      const result = found!.result as {
+        targets: ReadonlyArray<unknown>;
+        total: number;
+        block: string;
+      };
+      expect(result.total).toBe(140);
+      expect(result.targets[0]).toEqual({
+        id: "Sh2-129",
+        name: "Flying Bat Nebula",
+        kind: "emission",
+        raDeg: 317.9371,
+        decDeg: 59.9611,
+        sizeArcmin: 140,
+        altitudeDeg: 62.3,
+        hoursUp: 4.2,
+        fill: 1.17,
+        moonSeparationDeg: 102,
+      });
+      expect(result.block.startsWith("```t3-targets\n")).toBe(true);
+      expect(JSON.parse(result.block.split("\n")[1]!)).toMatchObject({
+        fov: { widthDeg: 2.99, heightDeg: 2 },
+        targets: [{ id: "Sh2-129" }],
+      });
       expect(yield* Ref.get(controller)).toBeUndefined();
     }),
   );

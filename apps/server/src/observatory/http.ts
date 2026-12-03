@@ -3,9 +3,11 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
+  ObservatoryTargetKind,
   parseRemoteRigTarget,
   type ObservatoryStatus,
 } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { ObservatoryDriverError } from "@t3tools/observatory-core/driver";
 import { resolveTarget } from "@t3tools/observatory-core/target";
 import { HttpClient } from "effect/http";
@@ -19,6 +21,8 @@ import {
   requireEnvironmentScope,
 } from "../auth/http.ts";
 import * as Observatory from "./Observatory.ts";
+
+const isTargetKind = Schema.is(ObservatoryTargetKind);
 import * as PierCamera from "./PierCamera.ts";
 import {
   proxyRemoteCameraServer,
@@ -288,6 +292,32 @@ export const layer = HttpApiBuilder.group(
           // Only someone who can change these settings needs to see install paths on the host.
           yield* requireEnvironmentScope(AuthAccessWriteScope);
           return { paths: yield* observatory.detect(args.query.provider) };
+        }),
+      )
+      .handle(
+        "targets",
+        Effect.fn("environment.observatory.targets")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          const { instance, kinds, ...query } = args.query;
+          const kindList = (kinds ?? "")
+            .split(",")
+            .map((kind) => kind.trim())
+            .filter((kind): kind is ObservatoryTargetKind => isTargetKind(kind));
+          return yield* observatory
+            .targets({ ...query, ...(kindList.length === 0 ? {} : { kinds: kindList }) }, instance)
+            .pipe(
+              Effect.catchTags({
+                ObservatoryDriverError: (error) =>
+                  Effect.succeed({
+                    evaluatedAt: new Date().toISOString(),
+                    moon: { illumination: 0, altitudeDeg: 0 },
+                    targets: [],
+                    total: 0,
+                    problem: error.detail,
+                  }),
+              }),
+            );
         }),
       )
       .handle(

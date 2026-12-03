@@ -40,7 +40,7 @@ import { useEnvironmentsWithScope, usePreparedConnection } from "../../state/ses
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ObservatoryCameraPreview } from "./ObservatoryCameraPreview";
-import { ObservatoryFramingSection } from "./ObservatoryFramingSection";
+import { ObservatoryTargetPicker } from "./ObservatoryTargetPicker";
 import { ObservatoryCameraServer } from "./ObservatoryCameraServer";
 import { ObservatoryFrameHistory } from "./ObservatoryFrameHistory";
 import { ObservatoryGuideGraph } from "./ObservatoryGuideGraph";
@@ -416,7 +416,7 @@ function RigCard({
         <ObservatoryCameraPreview environmentId={environmentId} instanceId={instanceId} />
       ) : null}
       {inPanel || expanded ? (
-        <ObservatoryFramingSection
+        <ObservatoryTargetPicker
           environmentId={environmentId}
           instanceId={instanceId}
           activeThreadId={activeThreadId}

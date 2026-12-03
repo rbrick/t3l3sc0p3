@@ -2,6 +2,8 @@ import type {
   ObservatoryCameraServerAction,
   ObservatoryEquipmentCommand,
   ObservatorySequenceCommand,
+  ObservatoryTargetKind,
+  ObservatoryTargetSort,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
@@ -176,5 +178,39 @@ export const getObservatoryGuiding = Effect.fn("clientRuntime.observatory.guidin
     method: "GET",
     url: (urls) => urls.guiding({ query }),
     request: ({ client, headers }) => client.guiding({ headers, query }),
+  });
+});
+
+export interface ObservatoryTargetsQuery {
+  readonly kinds?: ReadonlyArray<ObservatoryTargetKind>;
+  readonly query?: string;
+  readonly sort?: ObservatoryTargetSort;
+  readonly minAltitudeDeg?: number;
+  readonly limit?: number;
+}
+
+/** Catalog targets up in the rig's sky now, or at dusk before dark, ranked for tonight. */
+export const getObservatoryTargets = Effect.fn("clientRuntime.observatory.targets")(function* (
+  prepared: PreparedConnection,
+  input: ObservatoryTargetsQuery,
+  options?: ObservatoryInstanceOptions,
+) {
+  const query = {
+    ...instanceQuery(options),
+    ...(input.kinds === undefined || input.kinds.length === 0
+      ? {}
+      : { kinds: input.kinds.join(",") }),
+    ...(input.query === undefined || input.query.trim() === ""
+      ? {}
+      : { query: input.query.trim() }),
+    ...(input.sort === undefined ? {} : { sort: input.sort }),
+    ...(input.minAltitudeDeg === undefined ? {} : { minAltitudeDeg: input.minAltitudeDeg }),
+    ...(input.limit === undefined ? {} : { limit: input.limit }),
+  };
+  return yield* executeAuthenticatedEnvironmentHttpRequest({
+    ...(yield* request(prepared)),
+    method: "GET",
+    url: (urls) => urls.targets({ query }),
+    request: ({ client, headers }) => client.targets({ headers, query }),
   });
 });
