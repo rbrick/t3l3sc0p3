@@ -59,7 +59,10 @@ export const ObservatorySequence = Schema.Struct({
   center: Schema.Boolean,
   /** Dither after this many frames; omit to never dither. */
   ditherEvery: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
-  park: Schema.Boolean,
+  park: Schema.Boolean.annotate({
+    description:
+      "End by sending the mount home (Find Home, facing north) when teardown is omitted. Prefer findHome over park in steps: NINA's park position may differ.",
+  }),
   guide: Schema.optionalKey(
     Schema.Boolean.annotate({ description: "Start guiding after focusing; end with stopGuiding." }),
   ),
@@ -89,11 +92,11 @@ export const ObservatorySequence = Schema.Struct({
         "Steps run when the safety monitor turns unsafe during imaging (roof closing), e.g. stopGuiding, findHome. It interrupts the running exposure. Needs NINA's Sequencer Powerups plugin.",
     }),
   ),
-  /** Replaces the default end (warm, then park). */
+  /** Replaces the default end (warm, then find home). */
   teardown: Schema.optionalKey(
     Schema.Array(ObservatorySessionStep).annotate({
       description:
-        "Ordered steps after imaging, replacing the default warm and park, e.g. stopGuiding, stopTracking, connectFlatPanel, closeCover, findHome, waitForDawn, warm, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
+        "Ordered steps after imaging, replacing the default warm and find home, e.g. stopGuiding, stopTracking, connectFlatPanel, closeCover, findHome, waitForDawn, warm, disconnectAll. Disconnecting frees devices from NINA and ASCOM; nothing is powered off.",
     }),
   ),
   /** Optional NINA instance id this sequence belongs to; omit when shared across instances. */

@@ -549,7 +549,7 @@ function SequenceEditorForm({
                   checked={draft.park}
                   onCheckedChange={(checked) => updateDraft({ park: checked === true })}
                 />
-                <T>Park mount at end</T>
+                <T>Send mount home at end</T>
               </label>
             </div>
           </fieldset>
@@ -568,8 +568,9 @@ function SequenceEditorForm({
               <p className="text-muted-foreground text-xs">
                 <T>
                   Optional ordered steps before and after imaging. Leaving a list empty uses the
-                  default sequence (unpark and cool to start; warm and park to finish).
-                  Disconnecting frees devices from NINA and ASCOM without powering them off.
+                  default sequence (unpark and cool to start; warm and find home to finish). Prefer
+                  Find home over Park: home faces north, the park position may not. Disconnecting
+                  frees devices from NINA and ASCOM without powering them off.
                 </T>
               </p>
               <div className="grid gap-2 sm:grid-cols-2">

@@ -218,7 +218,7 @@ export interface ImagingSequence {
   readonly startup?: ReadonlyArray<SessionStep>;
   /** Run when the safety monitor turns unsafe while imaging; needs Sequencer Powerups. */
   readonly onUnsafe?: ReadonlyArray<SessionStep>;
-  /** Replaces the default end: warm, then park. */
+  /** Replaces the default end: warm, then find home. */
   readonly teardown?: ReadonlyArray<SessionStep>;
 }
 

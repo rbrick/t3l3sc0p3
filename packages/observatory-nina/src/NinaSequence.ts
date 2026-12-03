@@ -392,7 +392,7 @@ export const toNinaSequenceJson = (
         items: [
           container("Container.SequentialContainer", "Ending Sequence", end, (steps) => ({
             items: (
-              sequence.teardown ?? ["warm", ...(sequence.park ? (["park"] as const) : [])]
+              sequence.teardown ?? ["warm", ...(sequence.park ? (["findHome"] as const) : [])]
             ).flatMap((step) => stepItems(step, steps)),
           })),
         ],

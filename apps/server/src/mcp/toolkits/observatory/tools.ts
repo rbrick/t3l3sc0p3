@@ -250,9 +250,9 @@ const SequenceRunTool = Tool.make("t3_observatory_sequence_run", {
 const MountTool = Tool.make("t3_observatory_mount", {
   ...shared,
   description:
-    "Move the mount: park, unpark, stop a slew, or slew to `target` (with `center` to plate solve and center). Only when the user asks.",
+    "Move the mount: home, park, unpark, stop a slew, or slew to `target` (with `center` to plate solve and center). To put the scope away, prefer home: NINA's park position may not face north like home does. Only when the user asks.",
   parameters: Schema.Struct({
-    action: Schema.Literals(["park", "unpark", "stop", "slew"]),
+    action: Schema.Literals(["home", "park", "unpark", "stop", "slew"]),
     target: Schema.optionalKey(Target.annotate({ description: "Required for slew." })),
     center: Schema.optionalKey(Schema.Boolean),
     instance: instanceParam,

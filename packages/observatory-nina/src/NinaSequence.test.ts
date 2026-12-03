@@ -48,7 +48,7 @@ describe("toNinaSequenceJson", () => {
     expect(steps(start!).map(shortType)).toEqual(["UnparkScope", "CoolCamera"]);
     expect(steps(start!)[1]).toMatchObject({ Temperature: -10, Duration: 6 });
     expect(children(end!)[0]).toMatchObject({ Name: "Ending Sequence" });
-    expect(steps(end!).map(shortType)).toEqual(["WarmCamera", "ParkScope"]);
+    expect(steps(end!).map(shortType)).toEqual(["WarmCamera", "FindHome"]);
   });
 
   it("runs custom startup and teardown steps in order", () => {
