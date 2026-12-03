@@ -47,8 +47,10 @@ export const toNinaSequenceJson = (
       RAHours: ra.whole,
       RAMinutes: ra.minutes,
       RASeconds: ra.seconds,
+      // NINA's setters expect signed degrees beside the flag, as its own saved files have;
+      // positive degrees plus the flag load -2°27′30″ as -1°32′30″.
       NegativeDec: sequence.target.decDeg < 0,
-      DecDegrees: dec.whole,
+      DecDegrees: sequence.target.decDeg < 0 ? -dec.whole : dec.whole,
       DecMinutes: dec.minutes,
       DecSeconds: dec.seconds,
     };

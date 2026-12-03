@@ -174,7 +174,7 @@ describe("toNinaSequenceJson", () => {
         RAMinutes: 35,
         RASeconds: 17.304,
         NegativeDec: true,
-        DecDegrees: 5,
+        DecDegrees: -5,
         DecMinutes: 23,
         DecSeconds: 27.96,
       },
