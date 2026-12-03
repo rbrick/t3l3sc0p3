@@ -83,6 +83,12 @@ export const ObservatorySequence = Schema.Struct({
         "Ordered steps before imaging, replacing the default unpark and cool, e.g. connectSafetyMonitor, waitUntilSafe, connectAll, findHome, openCover, disconnectFlatPanel, cool, unpark. cool uses coolToC.",
     }),
   ),
+  onUnsafe: Schema.optionalKey(
+    Schema.Array(ObservatorySessionStep).annotate({
+      description:
+        "Steps run when the safety monitor turns unsafe during imaging (roof closing), e.g. stopGuiding, findHome. It interrupts the running exposure. Needs NINA's Sequencer Powerups plugin.",
+    }),
+  ),
   /** Replaces the default end (warm, then park). */
   teardown: Schema.optionalKey(
     Schema.Array(ObservatorySessionStep).annotate({

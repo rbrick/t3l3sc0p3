@@ -260,4 +260,37 @@ describe("toNinaSequenceJson", () => {
     walk(root);
     expect(seen.size).toBeGreaterThan(20);
   });
+
+  it("adds Sequencer Powerups' When Becomes Unsafe to the imaging group only when asked", () => {
+    const imagingOf = (json: string) => {
+      const root = JSON.parse(json) as Node;
+      const dso = children(children(root)[1]!).at(-1)!;
+      return children(dso).at(-1)!;
+    };
+    const triggerTypes = (node: Node) =>
+      (((node["Triggers"] as Node)["$values"] as ReadonlyArray<Node>) ?? []).map((t) =>
+        String(t["$type"]),
+      );
+    expect(triggerTypes(imagingOf(toNinaSequenceJson(sequence, filters)))).not.toContain(
+      "WhenPlugin.When.WhenUnsafe, WhenPlugin",
+    );
+
+    const imaging = imagingOf(
+      toNinaSequenceJson({ ...sequence, onUnsafe: ["stopGuiding", "findHome"] }, filters),
+    );
+    const unsafe = ((imaging["Triggers"] as Node)["$values"] as ReadonlyArray<Node>)[0]!;
+    const instructions = unsafe["Instructions"] as Node;
+    expect(unsafe).toMatchObject({
+      $type: "WhenPlugin.When.WhenUnsafe, WhenPlugin",
+      Interrupt: true,
+      Parent: { $ref: imaging["$id"] },
+      TriggerRunner: { $ref: instructions["$id"] },
+    });
+    expect(instructions).toMatchObject({
+      $type: "WhenPlugin.When.IfContainer, WhenPlugin",
+      Name: "When Becomes Unsafe",
+      Parent: { $ref: imaging["$id"] },
+    });
+    expect(children(instructions).map(shortType)).toEqual(["StopGuiding", "FindHome"]);
+  });
 });

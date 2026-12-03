@@ -557,7 +557,8 @@ function SequenceEditorForm({
           <details
             open={
               (initialSequence?.startup?.length ?? 0) > 0 ||
-              (initialSequence?.teardown?.length ?? 0) > 0
+              (initialSequence?.teardown?.length ?? 0) > 0 ||
+              (initialSequence?.onUnsafe?.length ?? 0) > 0
             }
           >
             <summary className="cursor-pointer font-medium text-sm">
@@ -583,6 +584,18 @@ function SequenceEditorForm({
                   onChange={(teardown) => updateDraft({ teardown })}
                 />
               </div>
+              <p className="text-muted-foreground text-xs">
+                <T>
+                  When the safety monitor turns unsafe while imaging, such as the roof closing, the
+                  running exposure stops and these steps run. Needs NINA's Sequencer Powerups
+                  plugin; leave empty without it.
+                </T>
+              </p>
+              <StepListEditor
+                title={gt`When unsafe`}
+                steps={draft.onUnsafe}
+                onChange={(onUnsafe) => updateDraft({ onUnsafe })}
+              />
             </div>
           </details>
 

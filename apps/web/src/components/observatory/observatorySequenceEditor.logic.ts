@@ -92,6 +92,7 @@ export interface SequenceDraft {
   readonly dawnOffsetMin: string;
   readonly startup: ReadonlyArray<ObservatorySessionStep>;
   readonly teardown: ReadonlyArray<ObservatorySessionStep>;
+  readonly onUnsafe: ReadonlyArray<ObservatorySessionStep>;
 }
 
 export type SequenceDraftError =
@@ -141,6 +142,7 @@ export function emptySequenceDraft(defaultFilter?: string): SequenceDraft {
     dawnOffsetMin: "10",
     startup: DEFAULT_STARTUP,
     teardown: DEFAULT_TEARDOWN,
+    onUnsafe: ["stopGuiding", "findHome"],
   };
 }
 
@@ -173,6 +175,7 @@ export function sequenceToDraft(sequence: ObservatorySequence): SequenceDraft {
     dawnOffsetMin: sequence.dawnOffsetMin === undefined ? "" : String(sequence.dawnOffsetMin),
     startup: sequence.startup ?? [],
     teardown: sequence.teardown ?? [],
+    onUnsafe: sequence.onUnsafe ?? [],
   };
 }
 
@@ -317,6 +320,7 @@ export function parseSequenceDraft(
       ...(dawnOffsetMin === undefined ? {} : { dawnOffsetMin }),
       ...(draft.startup.length === 0 ? {} : { startup: [...draft.startup] }),
       ...(draft.teardown.length === 0 ? {} : { teardown: [...draft.teardown] }),
+      ...(draft.onUnsafe.length === 0 ? {} : { onUnsafe: [...draft.onUnsafe] }),
     },
   };
 }

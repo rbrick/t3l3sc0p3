@@ -47,6 +47,7 @@ describe("observatorySequenceEditor.logic", () => {
       park: true,
       startup: ["waitUntilSafe", "connectAll", "cool", "openCover", "unpark"],
       teardown: ["park", "closeCover", "warm", "disconnectAll"],
+      onUnsafe: ["stopGuiding", "findHome"],
     };
 
     const parsed = parseSequenceDraft(sequenceToDraft(full), ["Other", "M31 LRGB"], "M31 LRGB");

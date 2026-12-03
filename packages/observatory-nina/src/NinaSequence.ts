@@ -268,6 +268,25 @@ export const toNinaSequenceJson = (
     }
   };
 
+  // Sequencer Powerups' When Becomes Unsafe, as NINA saves it: the runner is the instructions.
+  const whenUnsafe = (parent: string, steps: ReadonlyArray<SessionStep>) => {
+    const triggerId = id();
+    const instructions = {
+      ...container("Container.SequentialContainer", "When Becomes Unsafe", parent, (self) => ({
+        items: steps.flatMap((step) => stepItems(step, self)),
+      })),
+      $type: "WhenPlugin.When.IfContainer, WhenPlugin",
+    };
+    return {
+      $id: triggerId,
+      $type: "WhenPlugin.When.WhenUnsafe, WhenPlugin",
+      Instructions: instructions,
+      Interrupt: true,
+      Parent: ref(parent),
+      TriggerRunner: ref(instructions.$id),
+    };
+  };
+
   const root = container("Container.SequenceRootContainer", sequence.name, null, (rootId) => ({
     items: [
       container("Container.StartAreaContainer", "Start", rootId, (start) => ({
@@ -342,6 +361,9 @@ export const toNinaSequenceJson = (
                 (imaging) => ({
                   conditions: windowConditions(imaging),
                   triggers: [
+                    ...(sequence.onUnsafe === undefined || sequence.onUnsafe.length === 0
+                      ? []
+                      : [whenUnsafe(imaging, sequence.onUnsafe)]),
                     trigger("MeridianFlip.MeridianFlipTrigger", imaging, null),
                     ...(sequence.autofocus
                       ? [

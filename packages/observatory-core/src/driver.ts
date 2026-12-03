@@ -216,6 +216,8 @@ export interface ImagingSequence {
   readonly waitForDusk?: boolean;
   /** Replaces the default start: unpark, then cool. */
   readonly startup?: ReadonlyArray<SessionStep>;
+  /** Run when the safety monitor turns unsafe while imaging; needs Sequencer Powerups. */
+  readonly onUnsafe?: ReadonlyArray<SessionStep>;
   /** Replaces the default end: warm, then park. */
   readonly teardown?: ReadonlyArray<SessionStep>;
 }
