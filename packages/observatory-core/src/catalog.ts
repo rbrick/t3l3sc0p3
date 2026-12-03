@@ -129,19 +129,12 @@ const horizon = (site: Site, localSiderealDeg: number, raDeg: number, decDeg: nu
 const localSiderealDeg = (site: Site, at: Date) =>
   (Astronomy.SiderealTime(at) * 15 + site.longitudeDeg + 360) % 360;
 
+/** A small refractor's short side, to rank by size while the camera is off and its field unknown. */
+const TYPICAL_SHORT_SIDE_ARCMIN = 120;
+
 /** How well an object fills the frame: tiny ones get lost, huge ones need a mosaic. */
-const fitScore = (fill: number | undefined) =>
-  fill === undefined
-    ? 1
-    : fill < 0.05
-      ? 0.15
-      : fill < 0.15
-        ? 0.5
-        : fill <= 1.4
-          ? 1
-          : fill <= 2.5
-            ? 0.7
-            : 0.4;
+const fitScore = (fill: number) =>
+  fill < 0.05 ? 0.15 : fill < 0.15 ? 0.5 : fill <= 1.4 ? 1 : fill <= 2.5 ? 0.7 : 0.4;
 
 /**
  * Deep-sky objects above `minAltitudeDeg` now, or at dusk when it isn't dark yet, ranked for
@@ -225,7 +218,10 @@ export const targetsUp = (input: {
     };
     // Named objects first among equals: they are the ones people come back to.
     const score =
-      (minutesUp / 60) * fitScore(fill) * (object.name === undefined ? 1 : 1.5) + altitudeDeg / 90;
+      (minutesUp / 60) *
+        fitScore(fill ?? object.majorArcmin / TYPICAL_SHORT_SIDE_ARCMIN) *
+        (object.name === undefined ? 1 : 1.5) +
+      altitudeDeg / 90;
     scored.push({ candidate, score });
   }
 

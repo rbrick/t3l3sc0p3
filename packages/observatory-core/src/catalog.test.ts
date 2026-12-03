@@ -51,6 +51,12 @@ describe("targetsUp", () => {
     expect(pleiades.targets[0]?.fill).toBeGreaterThan(0.5);
   });
 
+  it("still ranks tiny objects down while the camera is off and the field unknown", () => {
+    const blind = targetsUp({ site, at, minAltitudeDeg: 30, limit: 10 });
+    expect(blind.targets.every((target) => target.fill === undefined)).toBe(true);
+    expect(blind.targets.every((target) => target.majorArcmin >= 6)).toBe(true);
+  });
+
   it("searches the whole sky when given a query, even below the horizon", () => {
     const found = targetsUp({ site, at, minAltitudeDeg: 30, query: "Centaurus A", limit: 5 });
     expect(found.targets[0]?.id).toBe("NGC 5128");
