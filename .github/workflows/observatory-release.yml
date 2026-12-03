@@ -110,7 +110,7 @@ jobs:
             gh release create "v$VERSION" release-cli/* -R "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Observatory $VERSION" \
-              --notes "Observatory build of \`${GITHUB_SHA::10}\`. Rigs update with \`t3 update\` or by re-running scripts/install-observatory.ps1." \
+              --notes "Observatory build of \`${GITHUB_SHA::10}\`. Rigs update with \`t3 update --yes\` (it restarts the service) or by re-running scripts/install-observatory.ps1." \
               && exit 0
             gh release delete "v$VERSION" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
             sleep $((attempt * 30))
