@@ -72,6 +72,7 @@ import {
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
+import { makeObservatoryHttpApi } from "./observatoryHttp.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -98,7 +99,7 @@ import {
   RelayLinkProofRequest,
 } from "./relay.ts";
 
-const OptionalBearerHeaders = Schema.Struct({
+export const OptionalBearerHeaders = Schema.Struct({
   authorization: Schema.optionalKey(Schema.String),
   dpop: Schema.optionalKey(Schema.String),
 });
@@ -851,6 +852,17 @@ class EnvironmentPullRequestsHttpApi extends HttpApiGroup.make("pullRequests").a
   }).middleware(EnvironmentAuthenticatedAuth),
 ) {}
 
+class EnvironmentObservatoryHttpApi extends makeObservatoryHttpApi({
+  headers: OptionalBearerHeaders,
+  error: [
+    EnvironmentAuthInvalidError,
+    EnvironmentScopeRequiredError,
+    EnvironmentRequestInvalidError,
+    EnvironmentInternalError,
+  ],
+  auth: EnvironmentAuthenticatedAuth,
+}) {}
+
 export class EnvironmentVoiceBodyLimit extends HttpApiMiddleware.Service<EnvironmentVoiceBodyLimit>()(
   "EnvironmentVoiceBodyLimit",
   { error: EnvironmentRequestInvalidError },
@@ -1112,6 +1124,7 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentOrchestrationHttpApi)
   .add(EnvironmentPullRequestsHttpApi)
   .add(EnvironmentProjectsHttpApi)
+  .add(EnvironmentObservatoryHttpApi)
   .add(EnvironmentVoiceHttpApi)
   .add(EnvironmentConnectHttpApi)
   .add(EnvironmentWebhooksHttpApi)

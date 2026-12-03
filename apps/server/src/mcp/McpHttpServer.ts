@@ -82,6 +82,10 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import * as ObservatoryHandlers from "./toolkits/observatory/handlers.ts";
+import { ObservatoryToolkit } from "./toolkits/observatory/tools.ts";
+import * as Observatory from "../observatory/Observatory.ts";
+import * as PierCamera from "../observatory/PierCamera.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -228,6 +232,8 @@ const isUndefinedNotification = Effect.fnUntraced(function* (
     !Predicate.hasProperty(message, "id")
   );
 });
+
+const isInputRequired = Schema.is(McpSchema.InputRequired);
 
 // Session tokens are `<payload>.<signature>`; registry tokens are a bare base64url secret.
 const looksLikeProviderToken = (token: string) => token.length > 0 && !token.includes(".");
@@ -1108,6 +1114,18 @@ const handoffTargetIds = (
   return typeof threadId === "string" ? [threadId] : [];
 };
 
+const isMcpInvalidParams = Schema.is(McpSchema.InvalidParams);
+
+const exitFailureCode = (cause: Cause.Cause<unknown>): string | undefined => {
+  if (Cause.hasInterruptsOnly(cause)) return "cancelled";
+  if (
+    cause.reasons.some((reason) => Cause.isFailReason(reason) && isMcpInvalidParams(reason.error))
+  ) {
+    return "invalid_params";
+  }
+  return undefined;
+};
+
 /** Tool analytics must never include IDs, prompts or free text. */
 const withToolAnalytics =
   /* Request instrumentation already owns the span; keep this helper in that context. */
@@ -1174,7 +1192,11 @@ const withToolAnalytics =
           const invocation = Option.getOrUndefined(
             yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext),
           )?.thread;
-          if (invocation !== undefined && "errorCode" in outcome) {
+          if (
+            invocation !== undefined &&
+            "errorCode" in outcome &&
+            outcome.errorCode !== "cancelled"
+          ) {
             failures.note(
               invocation.threadId,
               tool,
@@ -1241,11 +1263,14 @@ const withToolAnalytics =
                 Effect.onExit((exit) => {
                   const result = exit._tag === "Success" ? exit.value : undefined;
                   // A call that asks for input is retried with it, and that call is the one counted.
-                  if (result instanceof McpSchema.InputRequired) return Effect.void;
+                  if (isInputRequired(result)) return Effect.void;
+                  const declared =
+                    failure.code ??
+                    (exit._tag === "Failure" ? exitFailureCode(exit.cause) : undefined);
                   // Handoff tools look up threads to record; the response must not wait on them.
                   return Clock.currentTimeMillis.pipe(
                     Effect.flatMap((endedAt) =>
-                      record(options.tool.name, payload, result, endedAt - startedAt, failure.code),
+                      record(options.tool.name, payload, result, endedAt - startedAt, declared),
                     ),
                     Effect.forkDetach,
                     Effect.asVoid,
@@ -1324,7 +1349,7 @@ const withToolResultCapture = Effect.fn("McpHttpServer.withToolResultCapture")(f
             Effect.onExit(
               Effect.fnUntraced(function* (exit) {
                 if (thread === undefined) return;
-                if (exit._tag === "Success" && exit.value instanceof McpSchema.InputRequired) {
+                if (exit._tag === "Success" && isInputRequired(exit.value)) {
                   return;
                 }
                 if (exit._tag === "Failure" && Cause.hasInterruptsOnly(exit.cause)) {
@@ -1547,6 +1572,11 @@ const layerThemeToolkit = toolkitRegistration(ThemeToolkit, ThemeHandlers.layer)
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
+const layerObservatoryToolkit = toolkitRegistration(
+  ObservatoryToolkit,
+  ObservatoryHandlers.layer,
+).pipe(Layer.provide(PierCamera.layer.pipe(Layer.provideMerge(Observatory.layer))));
+
 export const layerProjectRegistration = toolkitRegistration(ProjectToolkit, ProjectHandlers.layer);
 
 // Reports may name any tool this server advertises, read when a report arrives.
@@ -1627,6 +1657,7 @@ export const layerTools = Layer.mergeAll(
   layerFeedbackToolkit,
   layerEnvironmentToolkit,
   layerThemeToolkit,
+  layerObservatoryToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,
@@ -1673,7 +1704,6 @@ const layerToolExposure = Layer.effect(
   }),
 );
 
-const isMcpInvalidParams = Schema.is(McpSchema.InvalidParams);
 const isMcpInternalError = Schema.is(McpSchema.InternalError);
 
 /**

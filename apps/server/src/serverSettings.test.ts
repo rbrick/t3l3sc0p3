@@ -2,6 +2,7 @@ import { deriveProviderInstanceConfigMap } from "./provider/ProviderInstanceRegi
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  DEFAULT_OBSERVATORY_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
   globalIdleCompaction,
   type ManagedPolicyDocument,
@@ -293,6 +294,44 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("drops a removed custom instance's per-project overrides only", () =>
+    Effect.sync(() => {
+      const gone = ProviderInstanceId.make("codex_work");
+      const kept = ProviderInstanceId.make("codex_home");
+      const project = ProjectId.make("project-a");
+      const next = ServerSettingsModule.applyProviderInstanceMutation(
+        {
+          ...DEFAULT_SERVER_SETTINGS,
+          providerInstances: { [gone]: { driver: ProviderDriverKind.make("codex") } },
+          projectSettingsOverrides: {
+            [project]: {
+              providerInstances: { [gone]: { enabled: false }, [kept]: { enabled: false } },
+            },
+          },
+        },
+        { operation: "remove", instanceId: gone },
+      );
+      assert.deepEqual(next.projectSettingsOverrides[project]?.providerInstances, {
+        [kept]: { enabled: false },
+      });
+
+      const builtIn = ProviderInstanceId.make("codex");
+      const reset = ServerSettingsModule.applyProviderInstanceMutation(
+        {
+          ...DEFAULT_SERVER_SETTINGS,
+          providerInstances: { [builtIn]: { driver: ProviderDriverKind.make("codex") } },
+          projectSettingsOverrides: {
+            [project]: { providerInstances: { [builtIn]: { enabled: false } } },
+          },
+        },
+        { operation: "remove", instanceId: builtIn },
+      );
+      assert.deepEqual(reset.projectSettingsOverrides[project]?.providerInstances, {
+        [builtIn]: { enabled: false },
+      });
+    }),
+  );
+
   it.effect("moves an idle compaction mode saved in the legacy switch to its own field", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
@@ -314,6 +353,129 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.equal(settings.idleCompaction, "onReturn");
       assert.strictEqual(settings.compactIdleThreads, false);
     }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("saves telescope settings with default camera fields omitted and reloads them", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      const initial = (yield* service.getSettings).observatory;
+      const observatory = {
+        ...initial,
+        cameraServer: { ...initial.cameraServer, camera: "test-pattern" as const },
+      };
+      yield* service.updateSettings({ observatory });
+      const persisted = yield* fs.readFileString(config.settingsPath);
+      const reloaded = yield* decodeServerSettingsJson(persisted);
+      assert.deepStrictEqual(reloaded.observatory, observatory);
+      yield* service.updateSettings({ observatory: { ...observatory, provider: "nina" } });
+      assert.equal(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath))).observatory
+          .provider,
+        "nina",
+      );
+      const usb = {
+        ...observatory,
+        cameraServer: {
+          ...observatory.cameraServer,
+          camera: "usb" as const,
+          deviceId: "USB Camera #1",
+          autoWhiteBalance: false,
+        },
+      };
+      yield* service.updateSettings({ observatory: usb });
+      assert.deepStrictEqual(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath)))
+          .observatory,
+        usb,
+      );
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("persists observatory sequences and startup/teardown steps under spaced paths", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      assert.isTrue(config.settingsPath.includes("Ryan Astro-settings-"));
+
+      const initial = (yield* service.getSettings).observatory;
+      const m31 = {
+        name: "M31 LRGB",
+        target: {
+          name: "Andromeda Galaxy",
+          raDeg: 10.6847,
+          decDeg: 41.2687,
+          positionAngleDeg: 35,
+        },
+        exposures: [
+          { filter: "L", exposureSec: 300, count: 20, gain: 100, binning: 1 },
+          { filter: "Ha", exposureSec: 600, count: 10 },
+        ],
+        coolToC: -10,
+        autofocus: true,
+        center: true,
+        ditherEvery: 3,
+        park: true,
+        startup: ["waitUntilSafe", "connectAll", "cool", "openCover", "unpark"] as const,
+        teardown: ["park", "closeCover", "warm", "disconnectAll"] as const,
+      };
+      const withSequence = {
+        ...initial,
+        provider: "nina" as const,
+        nina: {
+          ...initial.nina,
+          executablePath: "C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe",
+          port: 1888,
+          autoStart: true,
+        },
+        sequences: [m31],
+      };
+
+      yield* service.updateSettings({ observatory: withSequence });
+      const reloaded = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.deepStrictEqual(reloaded.observatory, withSequence);
+
+      const updated = {
+        ...withSequence,
+        cameraServer: { ...withSequence.cameraServer, autoWhiteBalance: false },
+        sequences: [
+          ...withSequence.sequences,
+          {
+            name: "Orion",
+            target: { name: "M42", raDeg: 83.8221, decDeg: -5.3911 },
+            exposures: [{ exposureSec: 60, count: 30 }],
+            autofocus: true,
+            center: true,
+            park: true,
+          },
+        ],
+      };
+      yield* service.updateSettings({ observatory: updated });
+      assert.deepStrictEqual(
+        (yield* decodeServerSettingsJson(yield* fs.readFileString(config.settingsPath)))
+          .observatory,
+        updated,
+      );
+    }).pipe(
+      Effect.provide(
+        ServerSettingsModule.layer.pipe(
+          Layer.provide(ServerSecretStore.layer),
+          Layer.provide(ManagedPolicy.layerTest()),
+          Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
+          Layer.provideMerge(
+            Layer.fresh(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "Ryan Astro-settings-",
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   it.effect("sends clients a known secret provider's config but never an unknown kind's", () =>
@@ -997,6 +1159,27 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("keeps legacy custom models when the default instance has only an enabled flag", () =>
+    Effect.gen(function* () {
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+      yield* fileSystem.writeFileString(
+        serverConfig.settingsPath,
+        JSON.stringify({
+          providers: { claudeAgent: { customModels: ["kimi-code-cn/model-a"] } },
+          providerInstances: { claudeAgent: { driver: "claudeAgent", enabled: true } },
+        }),
+      );
+
+      const settings = yield* serverSettings.getSettings;
+
+      assert.deepEqual(settings.providerInstances[ProviderInstanceId.make("claudeAgent")]?.config, {
+        customModels: ["kimi-code-cn/model-a"],
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("enables previously used optional providers while migrating legacy settings", () =>
     Effect.gen(function* () {
       const serverConfig = yield* ServerConfig.ServerConfig;
@@ -1174,6 +1357,29 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         driver: ProviderDriverKind.make("cursor"),
         config: { enabled: "nope" },
       });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("does not keep a top-level instance binaryPath on disk while ignoring it", () =>
+    Effect.gen(function* () {
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+
+      yield* fileSystem.writeFileString(
+        serverConfig.settingsPath,
+        '{"providerInstances":{"codex":{"driver":"codex","enabled":true,"binaryPath":"/opt/codex/bin/codex"}}}',
+      );
+
+      const settings = yield* serverSettings.getSettings;
+      const codex = settings.providerInstances[ProviderInstanceId.make("codex")];
+      const honored =
+        (codex?.config as { readonly binaryPath?: unknown } | undefined)?.binaryPath ===
+        "/opt/codex/bin/codex";
+      const persisted = JSON.parse(yield* fileSystem.readFileString(serverConfig.settingsPath));
+      const keptOnDisk = persisted.providerInstances?.codex?.binaryPath !== undefined;
+
+      assert.isTrue(honored || !keptOnDisk);
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
@@ -1867,6 +2073,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
               maxLeaseMinutes: 60,
             },
           ],
+          observatory: {
+            ...DEFAULT_OBSERVATORY_SETTINGS,
+            remoteRigs: [
+              {
+                id: "pier",
+                name: "Pier PC",
+                url: "http://pier.test:3790",
+                token: easReference,
+              },
+            ],
+          },
           providerInstances: {
             [antigravity]: {
               driver: ProviderDriverKind.make("antigravity"),
@@ -1905,6 +2122,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         assert.equal(legacy.textGenerators[router]?.apiKey, SECRET_REDACTED);
         assert.equal(legacy.easDeviceHosts[0]?.accessToken, SECRET_REDACTED);
         assert.equal(legacy.simlockDeviceHosts[0]?.agentToken, SECRET_REDACTED);
+        assert.equal(legacy.observatory.remoteRigs[0]?.token, SECRET_REDACTED);
         const configOf = (settings: ServerSettings, id: ProviderInstanceId) =>
           settings.providerInstances[id]?.config as Record<string, unknown> | undefined;
         assert.equal(configOf(legacy, antigravity)?.apiKey, SECRET_REDACTED);
@@ -1916,6 +2134,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           textGenerators: legacy.textGenerators,
           easDeviceHosts: legacy.easDeviceHosts,
           simlockDeviceHosts: legacy.simlockDeviceHosts,
+          observatory: legacy.observatory,
           providerInstances: legacy.providerInstances,
         });
         assert.deepEqual(echoed.sourceControlHosts.bitbucket?.accessToken, reference);
@@ -1933,6 +2152,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         });
         assert.deepEqual(echoed.easDeviceHosts[0]?.accessToken, easReference);
         assert.deepEqual(echoed.simlockDeviceHosts[0]?.agentToken, simlockReference);
+        assert.deepEqual(echoed.observatory.remoteRigs[0]?.token, easReference);
         assert.deepEqual(configOf(echoed, antigravity)?.apiKey, antigravityReference);
         assert.deepEqual(configOf(echoed, openCode)?.serverPassword, openCodeReference);
         assert.isTrue(Option.isSome(yield* stored("github", "tokens", "ghe.acme.test")));
@@ -2140,6 +2360,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
             maxConcurrentSessions: 2,
           },
         ],
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier",
+              name: "Pier",
+              url: "http://pier.test:3790",
+              token: personal("Observatory/token"),
+            },
+          ],
+        },
       });
 
       // An older client's save echoes a reference it cannot decode as the redacted marker.
@@ -2167,6 +2398,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.equal(removed.usageLimitSources[hub]?.managementKey, "");
       assert.deepEqual(removed.cloudSpeechCredentials, { openai: "", xai: work, openrouter: "" });
       assert.equal(removed.easDeviceHosts[0]?.accessToken, "");
+      assert.equal(removed.observatory.remoteRigs[0]?.token, "");
       assert.deepEqual(Object.keys(removed.secretProviders), ["work"]);
     }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
@@ -2175,6 +2407,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     Effect.sync(() => {
       // Shipped clients decode these as strings. Each must be covered by the older-client case above.
       assert.deepEqual(strictSecretReferencePaths(ServerSettings.ast), [
+        "observatory.remoteRigs.[].token",
         "cloudSpeechCredentials.openai",
         "cloudSpeechCredentials.xai",
         "cloudSpeechCredentials.openrouter",
@@ -2184,6 +2417,61 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         "textGenerators.*.apiKey",
       ]);
     }),
+  );
+
+  it.effect("redacts observatory remote rig tokens and drops kept tokens when URL changes", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const saved = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Backyard Pier",
+              url: "http://100.124.45.120:3790",
+              token: "rig-secret-token",
+            },
+          ],
+        },
+      });
+      assert.equal(saved.observatory.remoteRigs[0]?.token, "rig-secret-token");
+      const redacted = ServerSettingsModule.redactServerSettingsForClient(saved, {
+        secretReferences: true,
+      });
+      assert.equal(redacted.observatory.remoteRigs[0]?.token, SECRET_REDACTED);
+      assert.notInclude(JSON.stringify(redacted), "rig-secret-token");
+
+      const preserved = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Renamed Pier",
+              url: "http://100.124.45.120:3790/",
+              token: SECRET_REDACTED,
+            },
+          ],
+        },
+      });
+      assert.equal(preserved.observatory.remoteRigs[0]?.token, "rig-secret-token");
+
+      const movedUrl = yield* service.updateSettings({
+        observatory: {
+          ...DEFAULT_OBSERVATORY_SETTINGS,
+          remoteRigs: [
+            {
+              id: "pier-1",
+              name: "Renamed Pier",
+              url: "http://100.99.99.99:3790",
+              token: SECRET_REDACTED,
+            },
+          ],
+        },
+      });
+      assert.equal(movedUrl.observatory.remoteRigs[0]?.token, "");
+    }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
 
   it.effect(

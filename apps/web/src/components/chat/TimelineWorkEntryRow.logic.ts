@@ -118,7 +118,10 @@ export function buildToolCallExpandedBody(
           ? workEntry.toolData.input
           : undefined;
     if (input !== undefined) {
-      addBlock(resolve(msg("Tool input\n{input}", { input: JSON.stringify(input, null, 2) })));
+      addBlock(
+        resolve(msg`Tool input
+${{ input: JSON.stringify(input, null, 2) }}`),
+      );
     }
   }
   const command = workEntry.command?.trim();
@@ -151,6 +154,13 @@ export function buildToolCallExpandedBody(
   }
   return blocks.length > 0 ? blocks.join("\n\n") : null;
 }
+
+const isObservatoryToolEntry = (
+  workEntry: Pick<TimelineWorkEntry, "structuredPayload" | "toolTitle">,
+): boolean =>
+  (workEntry.structuredPayload?.type === "dynamic_tool" &&
+    workEntry.structuredPayload.toolName?.includes("t3_observatory_") === true) ||
+  workEntry.toolTitle?.includes("t3_observatory_") === true;
 
 export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconName {
   if (workEntry.structuredPayload?.type === "notification") {
@@ -189,6 +199,7 @@ export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconNa
     isJavaScriptReplTool(workEntry.structuredPayload.toolName)
   )
     return "code";
+  if (isObservatoryToolEntry(workEntry)) return "telescope";
   const toolPresentation = resolveWorkEntryToolPresentation(workEntry, undefined, m);
   if (toolPresentation) return toolPresentation.icon;
   const action = toolGroupAction(workEntry);

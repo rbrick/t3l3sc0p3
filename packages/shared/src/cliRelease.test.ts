@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { cliArchiveTarCommand, newestCliReleaseVersion, parseChecksums } from "./cliRelease.ts";
+import {
+  CLI_RELEASE_REPOSITORY,
+  CLI_RELEASES_PAGE_URL,
+  cliArchiveTarCommand,
+  cliReleaseIndexPageUrl,
+  newestCliReleaseVersion,
+  parseChecksums,
+} from "./cliRelease.ts";
 
 describe("cliRelease", () => {
+  it("targets the fork release repository", () => {
+    expect(CLI_RELEASE_REPOSITORY).toBe("rbrick/t3l3sc0p3");
+    expect(CLI_RELEASES_PAGE_URL).toBe("https://github.com/rbrick/t3l3sc0p3/releases");
+    expect(cliReleaseIndexPageUrl(1)).toBe(
+      "https://api.github.com/repos/rbrick/t3l3sc0p3/releases?per_page=100&page=1",
+    );
+  });
+
   it("parses sha256sum output including binary-mode markers", () => {
     const checksums = parseChecksums(
       [

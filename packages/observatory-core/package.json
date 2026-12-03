@@ -1,0 +1,36 @@
+{
+  "name": "@t3tools/observatory-core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./driver": {
+      "types": "./src/driver.ts",
+      "import": "./src/driver.ts"
+    },
+    "./framing": {
+      "types": "./src/framing.ts",
+      "import": "./src/framing.ts"
+    },
+    "./planner": {
+      "types": "./src/planner.ts",
+      "import": "./src/planner.ts"
+    },
+    "./target": {
+      "types": "./src/target.ts",
+      "import": "./src/target.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "astronomy-engine": "2.1.19",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

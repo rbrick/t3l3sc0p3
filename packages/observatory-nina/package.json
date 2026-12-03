@@ -1,0 +1,28 @@
+{
+  "name": "@t3tools/observatory-nina",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./NinaDriver": {
+      "types": "./src/NinaDriver.ts",
+      "import": "./src/NinaDriver.ts"
+    },
+    "./ObservatoryImageQueue": {
+      "types": "./src/ObservatoryImageQueue.ts",
+      "import": "./src/ObservatoryImageQueue.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@t3tools/observatory-core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -16,6 +16,7 @@ import {
   SearchIcon,
   SmartphoneIcon,
   SquarePenIcon,
+  TelescopeIcon,
   TerminalIcon,
   HammerIcon,
   WrenchIcon,
@@ -52,6 +53,7 @@ export type WorkEntryIconName =
   | "terminal"
   | "pull-request"
   | "t3-code"
+  | "telescope"
   | "wrench"
   | "x"
   | "zap";
@@ -246,6 +248,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <SmartphoneIcon className={className} aria-hidden />;
     case "t3-code":
       return <T3Wordmark className={className} aria-hidden />;
+    case "telescope":
+      return <TelescopeIcon className={className} aria-hidden />;
     case "check":
       return <CheckIcon className={className} aria-hidden />;
     case "list-todo":

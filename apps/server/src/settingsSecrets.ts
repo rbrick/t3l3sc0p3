@@ -4,6 +4,7 @@ import {
   CloudSpeechCredentials,
   CodexSettings,
   EasDeviceHostConfig,
+  ObservatoryRemoteRig,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
   type ServerSettings,
@@ -45,6 +46,7 @@ const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
+const observatoryRemoteRigSecretFields = secretSettingsFields(ObservatoryRemoteRig);
 const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
 export interface SettingsSecret {
@@ -241,8 +243,23 @@ function mapSecretFieldGroups(
       ) as SimlockDeviceHostConfig,
   );
 
+  const remoteRigs = settings.observatory.remoteRigs.map(
+    (rig) =>
+      mapFields(
+        rig,
+        observatoryRemoteRigSecretFields,
+        (field, serverHost) =>
+          `observatory-remote-rig-${encode(rig.id)}-${encode(field)}` +
+          (serverHost === null ? "" : `-${encode(serverHost)}`),
+      ) as ObservatoryRemoteRig,
+  );
+
   return {
     ...settings,
+    observatory: {
+      ...settings.observatory,
+      remoteRigs,
+    },
     cloudSpeechCredentials: mapFields(
       settings.cloudSpeechCredentials,
       voiceSecretFields,
@@ -329,8 +346,15 @@ export function withoutRedirectedSecrets(
       : entry;
   };
   const simlockHosts = new Map(current.simlockDeviceHosts.map((host) => [host.id, host]));
+  const remoteRigs = new Map(current.observatory.remoteRigs.map((rig) => [rig.id, rig]));
   return {
     ...next,
+    observatory: {
+      ...next.observatory,
+      remoteRigs: next.observatory.remoteRigs.map((rig) =>
+        rebound(rig, remoteRigs.get(rig.id), "token", "url"),
+      ),
+    },
     providerInstances: Object.fromEntries(
       Object.entries(next.providerInstances).map(([instanceId, instance]) => {
         const fields = providerSecretDestinations.get(instance.driver);

@@ -26,6 +26,7 @@ const RIGHT_PANEL_KINDS = [
   "file",
   "preview",
   "device",
+  "telescope",
   "terminal",
   "pull-request",
   "pull-requests",
@@ -58,6 +59,7 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  | { id: "telescope"; kind: "telescope" }
   | {
       id: "files";
       kind: "files";
@@ -195,7 +197,7 @@ interface RightPanelStoreState {
   openProactive: (
     ref: ScopedThreadRef,
     request:
-      | Extract<RightPanelSurface, { kind: "pull-request" | "pull-requests" }>
+      | Extract<RightPanelSurface, { kind: "pull-request" | "pull-requests" | "telescope" }>
       | { kind: "diff"; turnId: RunId },
     expectedUserActionRevision: number,
     activateExisting?: boolean,
@@ -333,6 +335,8 @@ const singletonSurface = (
       return { id: "pull-requests", kind };
     case "device":
       return { id: "device", kind };
+    case "telescope":
+      return { id: "telescope", kind };
   }
 };
 
@@ -960,7 +964,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                     title:
                       title.trim() ||
                       surface.target?.name ||
-                      m(msg("Device", { $context: "a simulator or emulator" })),
+                      m(msg({ context: "a simulator or emulator" })`Device`),
                   }
                 : surface,
             ),
@@ -1532,6 +1536,19 @@ useRightPanelStore.subscribe((next, previous) => {
     }
   }
 });
+
+export function closeWorkflowRunTab() {
+  const panels = useRightPanelStore.getState();
+  const panel = selectThreadRightPanelState(panels.byThreadKey, WORKFLOWS_PANEL_REF);
+  const surface = panel.surfaces[0];
+  if (!panel.isOpen || surface?.kind !== "workflow-run") return;
+  useClosedViewStore.getState().remember({
+    kind: "panel-tab",
+    threadRef: WORKFLOWS_PANEL_REF,
+    surface,
+  });
+  panels.close(WORKFLOWS_PANEL_REF);
+}
 
 export function selectThreadRightPanelState(
   byThreadKey: Record<string, ThreadRightPanelState>,

@@ -1,0 +1,31 @@
+{
+  "name": "@t3tools/observatory-camera",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./h264": {
+      "types": "./src/h264.ts",
+      "import": "./src/h264.ts"
+    },
+    "./rtsp": {
+      "types": "./src/rtsp.ts",
+      "import": "./src/rtsp.ts"
+    },
+    "./RtspSession": {
+      "types": "./src/RtspSession.ts",
+      "import": "./src/RtspSession.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
