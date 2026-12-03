@@ -171,7 +171,7 @@ const PlanTool = Tool.make("t3_observatory_plan", {
 const TargetsTool = Tool.make("t3_observatory_targets", {
   ...shared,
   description:
-    "Find deep-sky targets up in the rig's sky now (at dusk when it isn't dark yet), ranked for tonight by dark time left above `minAltitudeDeg` and how well they fill the camera's field. Searches a bundled catalog of about 4,000 objects: Messier, Caldwell, NGC/IC, Sharpless, LBN, Barnard and LDN dark nebulae, van den Bergh, Abell and other planetaries, and optical supernova remnants. With `query`, searches names and designations across the whole sky instead. Put `block` in your reply verbatim: the chat shows each target with a sky preview at the rig's framing, and the user picks one to frame or image.",
+    "Find deep-sky targets up in the rig's sky now (at dusk when it isn't dark yet), ranked for tonight by dark time left above `minAltitudeDeg` and how well they fill the camera's field. Searches a bundled catalog of about 4,000 objects: Messier, Caldwell, NGC/IC, Sharpless, LBN, Barnard and LDN dark nebulae, van den Bergh, Abell and other planetaries, and optical supernova remnants. With `query`, searches names and designations across the whole sky instead. Put `block` in your reply verbatim: the chat shows each target with a sky preview at the rig's framing, and the user picks one to frame or image. Use it whenever the user asks what to image, or wants to image tonight without naming a target, then end your turn for their pick.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     instance: instanceParam,
