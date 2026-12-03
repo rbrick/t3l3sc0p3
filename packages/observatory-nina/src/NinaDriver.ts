@@ -224,18 +224,41 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
     ),
   );
 
-  /** The active profile's telescope focal length; the camera itself reports its sensor. */
-  const focalLength = call("read profile", "/profile/show", { active: true }).pipe(
+  /**
+   * From the active profile: the telescope's focal length (the camera reports its sensor) and
+   * the observatory's location, which stands in for the mount's while it is disconnected.
+   */
+  const profileFacts = call("read profile", "/profile/show", { active: true }).pipe(
     Effect.map((profile) => {
-      const telescope =
-        typeof profile === "object" && profile !== null && "TelescopeSettings" in profile
-          ? profile.TelescopeSettings
-          : undefined;
-      const value =
-        typeof telescope === "object" && telescope !== null && "FocalLength" in telescope
-          ? telescope.FocalLength
-          : undefined;
-      return typeof value === "number" && value > 0 ? value : undefined;
+      const section = (name: string): Record<string, unknown> => {
+        const value =
+          typeof profile === "object" && profile !== null
+            ? (profile as Record<string, unknown>)[name]
+            : undefined;
+        return typeof value === "object" && value !== null
+          ? (value as Record<string, unknown>)
+          : {};
+      };
+      const number = (value: unknown) =>
+        typeof value === "number" && Number.isFinite(value) ? value : undefined;
+      const focalLengthMm = number(section("TelescopeSettings")["FocalLength"]);
+      const astrometry = section("AstrometrySettings");
+      const latitudeDeg = number(astrometry["Latitude"]);
+      const longitudeDeg = number(astrometry["Longitude"]);
+      return {
+        focalLengthMm: focalLengthMm !== undefined && focalLengthMm > 0 ? focalLengthMm : undefined,
+        // NINA's default profile leaves both at 0, which is no real site.
+        site:
+          latitudeDeg !== undefined &&
+          longitudeDeg !== undefined &&
+          (latitudeDeg !== 0 || longitudeDeg !== 0)
+            ? {
+                latitudeDeg,
+                longitudeDeg,
+                elevationM: number(astrometry["Elevation"]) ?? 0,
+              }
+            : undefined,
+      };
     }),
   );
 
@@ -265,7 +288,9 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         Effect.orElseSucceed(() => undefined),
       ),
       recentImages: recentImages.pipe(Effect.orElseSucceed(() => [])),
-      focalLengthMm: focalLength.pipe(Effect.orElseSucceed(() => undefined)),
+      profile: profileFacts.pipe(
+        Effect.orElseSucceed(() => ({ focalLengthMm: undefined, site: undefined })),
+      ),
     },
     { concurrency: "unbounded" },
   ).pipe(
@@ -280,8 +305,9 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
         others,
         sequence,
         recentImages,
-        focalLengthMm,
+        profile,
       }): ObservatoryStatus => {
+        const focalLengthMm = profile.focalLengthMm;
         if (camera.Connected && camera.XSize !== undefined && camera.XSize > 0) {
           sensorWidthPx = camera.XSize;
         }
@@ -312,7 +338,7 @@ export const make = Effect.fn("NinaDriver.make")(function* (baseUrl: string) {
                   longitudeDeg: reading(mount.SiteLongitude),
                   elevationM: reading(mount.SiteElevation),
                 }
-              : undefined,
+              : profile.site,
           mount: {
             connected: mount.Connected,
             raDeg: reading(mount.RightAscension) * 15,

@@ -107,6 +107,27 @@ describe("NinaDriver", () => {
     }),
   );
 
+  it.effect("takes the site from the profile while the mount is disconnected", () =>
+    Effect.gen(function* () {
+      const routes = (astrometry: unknown) => ({
+        "/equipment/mount/info": { body: ok({ Connected: false }) },
+        "/equipment/camera/info": { body: ok({ Connected: false }) },
+        "/equipment/filterwheel/info": { body: ok({ Connected: false }) },
+        "/equipment/safetymonitor/info": { body: ok({ Connected: false }) },
+        "/profile/show": { body: ok({ AstrometrySettings: astrometry }) },
+      });
+      const located = driverWith(routes({ Latitude: 31.5, Longitude: -97.1, Elevation: 210 }));
+      expect((yield* (yield* located.driver).status).site).toEqual({
+        latitudeDeg: 31.5,
+        longitudeDeg: -97.1,
+        elevationM: 210,
+      });
+      // A fresh NINA profile leaves the location at 0, 0.
+      const unset = driverWith(routes({ Latitude: 0, Longitude: 0, Elevation: 0 }));
+      expect((yield* (yield* unset.driver).status).site).toBeUndefined();
+    }),
+  );
+
   it.effect("reads the guide graph with the guider's state, and nothing without a guider", () =>
     Effect.gen(function* () {
       const guided = driverWith({

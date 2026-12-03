@@ -476,7 +476,8 @@ export const make = Effect.gen(function* () {
     if (status.site === undefined) {
       return yield* new ObservatoryDriverError({
         operation: "find targets",
-        detail: "The mount's site is unknown. Connect the mount, then try again.",
+        detail:
+          "The rig's location is unknown. Set it in NINA's profile (Options > General > Astrometry) or connect the mount.",
         reason: "refused",
       });
     }
