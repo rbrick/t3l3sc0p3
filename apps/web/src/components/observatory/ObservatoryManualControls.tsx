@@ -14,9 +14,11 @@ import {
   CompassIcon,
   HomeIcon,
   LightbulbIcon,
+  PlugIcon,
   RefreshCwIcon,
   SquareIcon,
   ThermometerSnowflakeIcon,
+  UnplugIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -41,8 +43,7 @@ type Outcome =
   | { readonly type: "failed"; readonly message: string };
 
 interface PendingConfirm {
-  readonly command: ObservatoryEquipmentCommand;
-  readonly done: string;
+  readonly run: () => void;
 }
 
 const DEVICE_LABELS: Record<ObservatoryDeviceKind, string> = {
@@ -94,6 +95,7 @@ function DeviceSection({
   readonly onToggleConnection: () => void;
   readonly children?: ReactNode;
 }) {
+  const gt = useGT();
   return (
     <section
       className={
@@ -133,7 +135,22 @@ function DeviceSection({
           >
             {connected ? <T>Disconnect</T> : <T>Connect</T>}
           </Button>
-        ) : null}
+        ) : (
+          <span className="pr-1.5">
+            <Button
+              size="icon-xs"
+              variant="ghost-muted"
+              disabled={busy}
+              aria-label={
+                connected ? gt`Disconnect ${{ device: title }}` : gt`Connect ${{ device: title }}`
+              }
+              title={connected ? gt`Disconnect` : gt`Connect`}
+              onClick={onToggleConnection}
+            >
+              {connected ? <UnplugIcon /> : <PlugIcon />}
+            </Button>
+          </span>
+        )}
       </div>
       {expanded && connected && children !== undefined ? (
         <div className="mt-2 grid gap-2">{children}</div>
@@ -226,10 +243,56 @@ export function ObservatoryManualControls({
 
   const requestCommand = (command: ObservatoryEquipmentCommand, done: string) => {
     if (otherControllerId !== undefined && !isImmediateEquipmentStop(command)) {
-      setPendingConfirm({ command, done });
+      setPendingConfirm({ run: () => send(command, done) });
       return;
     }
     send(command, done);
+  };
+
+  const anyDisconnected = chosen.some((device) => !device.connected);
+
+  // One device at a time, like NINA's own Connect All, so one failure doesn't stop the rest.
+  const setAllConnected = async (connect: boolean) => {
+    if (prepared._tag === "None") return;
+    setPendingConfirm(null);
+    setOutcome({ type: "busy" });
+    const failed: string[] = [];
+    for (const device of chosen.filter((candidate) => candidate.connected !== connect)) {
+      const label = resolve(DEVICE_LABELS[device.kind]);
+      try {
+        const result = await runEnvironmentSpeech(
+          sendObservatoryEquipmentCommand(
+            prepared.value,
+            { target: "device", kind: device.kind, action: connect ? "connect" : "disconnect" },
+            { instance: instanceId },
+          ),
+        );
+        if (!result.ok) failed.push(`${label}: ${result.detail}`);
+      } catch {
+        failed.push(label);
+      }
+    }
+    setOutcome(
+      failed.length > 0
+        ? {
+            type: "failed",
+            message: gt`Some devices did not respond: ${{ devices: failed.join("; ") }}`,
+          }
+        : {
+            type: "done",
+            message: connect ? gt`Connected all devices.` : gt`Disconnected all devices.`,
+          },
+    );
+    onAfterCommand?.();
+  };
+
+  const requestAllConnected = (connect: boolean) => {
+    const run = () => void setAllConnected(connect);
+    if (otherControllerId !== undefined) {
+      setPendingConfirm({ run });
+      return;
+    }
+    run();
   };
 
   const toggleDevice = (kind: ObservatoryDeviceKind) => {
@@ -389,6 +452,15 @@ export function ObservatoryManualControls({
           />
           <T>Manual controls</T>
         </button>
+        <Button
+          size="xs"
+          variant={anyDisconnected ? "outline" : "ghost-muted"}
+          disabled={busy}
+          onClick={() => requestAllConnected(anyDisconnected)}
+        >
+          <PlugIcon className="size-3" />
+          {anyDisconnected ? <T>Connect all</T> : <T>Disconnect all</T>}
+        </Button>
         {onAfterCommand ? (
           <Button
             size="icon-xs"
@@ -418,12 +490,7 @@ export function ObservatoryManualControls({
                 )}
               </span>
               <span className="flex gap-1">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => send(confirmNotice.command, confirmNotice.done)}
-                >
+                <Button size="xs" variant="outline" disabled={busy} onClick={confirmNotice.run}>
                   <T>Confirm</T>
                 </Button>
                 <Button size="xs" variant="ghost-muted" onClick={() => setPendingConfirm(null)}>
